@@ -24,6 +24,20 @@ export async function withAdmin<T>(
   }
 }
 
+/** One login attempt; true if the role can connect with this URL. */
+export async function canLogin(url: string | undefined): Promise<boolean> {
+  if (!url) return false;
+  const c = new pg.Client(pgConnection(url));
+  try {
+    await c.connect();
+    return true;
+  } catch {
+    return false;
+  } finally {
+    await c.end().catch(() => undefined);
+  }
+}
+
 const ident = (s: string) => {
   if (!/^[a-z_][a-z0-9_]*$/.test(s)) throw new Error(`unsafe identifier: ${s}`);
   return `"${s}"`;
@@ -45,20 +59,27 @@ export async function ensureRolesAndDatabase(dbName: string) {
   const auth = requireEnv("DB_AUTH_PASSWORD");
   const shared = dbName === "postgres";
   await withAdmin(async (c) => {
-    const roles: [string, string, string][] = [
-      ["homediza_owner", owner, "LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOREPLICATION"],
+    const roles: [string, string, string, string | undefined][] = [
+      [
+        "homediza_owner",
+        owner,
+        "LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOREPLICATION",
+        process.env.MIGRATION_DATABASE_URL,
+      ],
       [
         "homediza_app",
         app,
         "LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION NOINHERIT",
+        process.env.DATABASE_URL,
       ],
       [
         "homediza_auth",
         auth,
         "LOGIN NOSUPERUSER NOBYPASSRLS NOCREATEROLE NOCREATEDB NOREPLICATION NOINHERIT",
+        process.env.AUTH_DATABASE_URL,
       ],
     ];
-    for (const [name, pw, attrs] of roles) {
+    for (const [name, pw, attrs, url] of roles) {
       const found = await c.query<{
         rolsuper: boolean;
         rolbypassrls: boolean;
@@ -77,7 +98,12 @@ export async function ensureRolesAndDatabase(dbName: string) {
         );
       }
       const safe = attrs.replace(/\b(NOSUPERUSER|NOBYPASSRLS|NOREPLICATION)\b\s*/g, "").trim();
-      await c.query(`ALTER ROLE ${ident(name)} WITH ${safe} PASSWORD ${literal(pw)}`);
+      // Re-setting an unchanged password gives it a new salt, which connection poolers that cache
+      // credentials (Supabase Supavisor) reject for a while. Only set it when login fails.
+      const keep = await canLogin(url);
+      await c.query(
+        `ALTER ROLE ${ident(name)} WITH ${safe}${keep ? "" : ` PASSWORD ${literal(pw)}`}`,
+      );
     }
     if (shared) {
       await c.query(`GRANT CONNECT, CREATE ON DATABASE ${ident(dbName)} TO homediza_owner`);
