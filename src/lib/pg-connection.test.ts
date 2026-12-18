@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
-import { normalizePem, pgConnection } from "./pg-connection";
+import { describeCertText, normalizePem, pgConnection } from "./pg-connection";
 
-const PEM = "-----BEGIN CERTIFICATE-----\\nabc\\n-----END CERTIFICATE-----";
+// Self-signed test certificate (no private key kept); stands in for a provider CA.
+const BODY =
+  "MIIBeDCCAR+gAwIBAgIUfRxt/GDP57LTbGWGILormZ467KwwCgYIKoZIzj0EAwIwEjEQMA4GA1UEAwwHVGVzdCBDQTAeFw0yNjEyMTgyMTA2MThaFw0zNjEyMTUyMTA2MThaMBIxEDAOBgNVBAMMB1Rlc3QgQ0EwWTATBgcqhkjOPQIBBggqhkjOPQMBBwNCAASTTeRqOEItAHuzQbb/w0twE0WEK4Iv0oMxlBxzkSjVlXXrdwcK2q5NUFpDuMpDRzWU1CbCecUihItUuDuhFspFo1MwUTAdBgNVHQ4EFgQUQVWckmu7lh0qqsQpVlYnYB/YHQwwHwYDVR0jBBgwFoAUQVWckmu7lh0qqsQpVlYnYB/YHQwwDwYDVR0TAQH/BAUwAwEB/zAKBggqhkjOPQQDAgNHADBEAiALgBjTmYZ5WO7wNzefo55+OdFHYTuCJ/eEvmGNFe7NlAIgYee+aU1GW/ocFNXMHG6fP5LgTkcyNb4jRQzVQUtjJvU=";
+const LINES = BODY.match(/.{1,64}/g) ?? [];
+const EXPECTED = ["-----BEGIN CERTIFICATE-----", ...LINES, "-----END CERTIFICATE-----"].join("\n");
 
 describe("pgConnection", () => {
   it("leaves local URLs alone without a CA", () => {
@@ -13,35 +17,43 @@ describe("pgConnection", () => {
   it("verifies TLS with the provider CA plus public roots and strips URL ssl options", () => {
     const c = pgConnection(
       "postgres://a:b@db.example.com:6543/postgres?sslmode=require&application_name=x",
-      PEM,
+      EXPECTED,
     );
     expect(c.connectionString).toBe(
       "postgres://a:b@db.example.com:6543/postgres?application_name=x",
     );
     expect(c.ssl?.rejectUnauthorized).toBe(true);
-    expect(c.ssl?.ca.at(-1)).toBe("-----BEGIN CERTIFICATE-----\nabc\n-----END CERTIFICATE-----");
+    expect(c.ssl?.ca.at(-1)).toBe(EXPECTED);
     expect(c.ssl?.ca.length).toBeGreaterThan(1);
   });
 });
 
 describe("normalizePem", () => {
-  const body = "A".repeat(100);
-  const expected = `-----BEGIN CERTIFICATE-----\n${"A".repeat(64)}\n${"A".repeat(36)}\n-----END CERTIFICATE-----`;
-  it("accepts newlines, escaped newlines, spaces or a single line", () => {
-    expect(normalizePem(`-----BEGIN CERTIFICATE-----\n${body}\n-----END CERTIFICATE-----\n`)).toBe(
-      expected,
-    );
-    expect(normalizePem(`-----BEGIN CERTIFICATE-----\\n${body}\\n-----END CERTIFICATE-----`)).toBe(
-      expected,
-    );
-    expect(
-      normalizePem(
-        `-----BEGIN CERTIFICATE----- ${body.slice(0, 50)} ${body.slice(50)} -----END CERTIFICATE-----`,
-      ),
-    ).toBe(expected);
+  it("accepts the certificate however it was pasted", () => {
+    const variants = [
+      EXPECTED,
+      EXPECTED.replace(/\n/g, "\r\n") + "\r\n",
+      EXPECTED.replace(/\n/g, "\\n"),
+      `-----BEGIN CERTIFICATE----- ${BODY} -----END CERTIFICATE-----`,
+      EXPECTED.replace(/-----/g, "\u2014\u2014\u2014\u2014\u2014"),
+      "\uFEFF" + EXPECTED,
+      LINES.join("\n"),
+    ];
+    for (const v of variants) expect(normalizePem(v)).toBe(EXPECTED);
   });
-  it("rejects text without a certificate", () => {
+
+  it("rejects text that is not a certificate", () => {
     expect(normalizePem("not a cert")).toBeUndefined();
     expect(normalizePem("")).toBeUndefined();
+    expect(
+      normalizePem(`-----BEGIN CERTIFICATE-----\n${"A".repeat(300)}\n-----END CERTIFICATE-----`),
+    ).toBeUndefined();
+  });
+
+  it("describes rejected text without echoing it", () => {
+    expect(describeCertText("")).toBe("it is empty");
+    expect(describeCertText("secret-ish\ntext")).toBe(
+      "15 characters on 2 line(s), without a BEGIN line",
+    );
   });
 });

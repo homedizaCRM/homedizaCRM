@@ -7,7 +7,7 @@
 import { spawnSync } from "node:child_process";
 import { dbNameFrom, ensureRolesAndDatabase, requireEnv } from "./lib/db-admin";
 import { runMigrations } from "./migrate";
-import { normalizePem } from "../src/lib/pg-connection";
+import { describeCertText, normalizePem } from "../src/lib/pg-connection";
 
 /**
  * Supabase shortcut: with SUPABASE_PROJECT_REF, SUPABASE_POOLER_HOST and SUPABASE_DB_PASSWORD set,
@@ -36,7 +36,8 @@ if (!["demo", "staging", "production"].includes(appEnv)) {
 }
 if (!normalizePem(process.env.DATABASE_CA_CERT ?? "")) {
   console.error(
-    "DATABASE_CA_CERT is missing or is not a certificate. Paste the whole .crt file, including the BEGIN and END lines.",
+    `DATABASE_CA_CERT is missing or is not a certificate (${describeCertText(process.env.DATABASE_CA_CERT)}). ` +
+      "Open the .crt file with Notepad or TextEdit and paste all of it, including the BEGIN and END lines.",
   );
   process.exit(1);
 }
