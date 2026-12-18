@@ -51,7 +51,25 @@ export function describeCertText(text: string | undefined): string {
   if (!text?.trim()) return "it is empty";
   const hasBegin = /BEGIN/i.test(text);
   const lines = text.split(/\r?\n/).length;
-  return `${text.length} characters on ${lines} line(s), ${hasBegin ? "with" : "without"} a BEGIN line`;
+  const parts = [
+    `${text.length} characters on ${lines} line(s), ${hasBegin ? "with" : "without"} a BEGIN line`,
+  ];
+  // Only the PEM labels (e.g. "PUBLIC KEY"), sizes and parser messages; never the contents.
+  const labels = [...text.matchAll(/BEGIN\s+([A-Z0-9 ]{1,40}?)\s*-/gi)].map((m) => m[1]);
+  if (labels.length > 0) parts.push(`labels: ${labels.join(", ")}`);
+  const blocks = [...text.matchAll(/-+\s*BEGIN[^-]*-+([\s\S]*?)-+\s*END/gi)].map((m) => m[1] ?? "");
+  blocks.forEach((b, i) => {
+    const body = b.replace(/[^A-Za-z0-9+/=]/g, "");
+    const der = Buffer.from(body, "base64");
+    let parse = "parses";
+    try {
+      new X509Certificate(der);
+    } catch (e) {
+      parse = `does not parse (${e instanceof Error ? e.message : "unknown"})`;
+    }
+    parts.push(`block ${i + 1}: ${body.length} base64 chars, ${der.length} bytes, ${parse}`);
+  });
+  return parts.join("; ");
 }
 
 export function pgConnection(url: string, caCert = process.env.DATABASE_CA_CERT): PgConnection {
