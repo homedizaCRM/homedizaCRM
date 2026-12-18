@@ -1,6 +1,7 @@
 # One-click database setup for the Vercel + Supabase demo (docs/deploy-vercel.md).
 # Run it from GitHub: Actions → "Set up demo database" → Run workflow.
-# Settings come from two repository secrets: DEMO_SETUP_ENV and SUPABASE_CA_CERT.
+# Settings come from the repository secret DEMO_SETUP_ENV. The database is verified against
+# Supabase's public CA, built into src/lib/known-cas.ts.
 name: Set up demo database
 
 on:
@@ -34,12 +35,8 @@ jobs:
       - name: Check the secrets are there
         env:
           DEMO_SETUP_ENV: ${{ secrets.DEMO_SETUP_ENV }}
-          SUPABASE_CA_CERT: ${{ secrets.SUPABASE_CA_CERT }}
         run: |
-          missing=0
-          [ -n "$DEMO_SETUP_ENV" ] || { echo "::error::Add the repository secret DEMO_SETUP_ENV (see docs/deploy-vercel.md)"; missing=1; }
-          [ -n "$SUPABASE_CA_CERT" ] || { echo "::error::Add the repository secret SUPABASE_CA_CERT (see docs/deploy-vercel.md)"; missing=1; }
-          exit $missing
+          [ -n "$DEMO_SETUP_ENV" ] || { echo "::error::Add the repository secret DEMO_SETUP_ENV (see docs/deploy-vercel.md)"; exit 1; }
 
       - name: Write settings file (deleted when the run ends)
         env:
@@ -48,7 +45,7 @@ jobs:
 
       - name: Create roles, tables and (optionally) the sample firm
         env:
-          DATABASE_CA_CERT: ${{ secrets.SUPABASE_CA_CERT }}
+          DATABASE_CA_CERT: supabase
           APP_URL: https://setup.invalid
         run: pnpm deploy:db ${{ inputs.seed && '--seed' || '' }}
 

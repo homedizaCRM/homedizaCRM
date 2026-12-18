@@ -1,13 +1,14 @@
 /**
  * Connection settings shared by the app, the worker and the scripts.
  *
- * When DATABASE_CA_CERT (PEM) is set, TLS is required and the server certificate is verified
+ * When DATABASE_CA_CERT (PEM, or a provider name such as "supabase") is set, TLS is required and the server certificate is verified
  * against it (Supabase: Project Settings → Database → SSL certificate). Any sslmode in the URL is
  * removed, because node-postgres lets URL options override the ssl object. The public root CAs
  * are trusted as well, since a provider's pooler may present a publicly issued certificate.
  */
 import { X509Certificate } from "node:crypto";
 import { rootCertificates } from "node:tls";
+import { KNOWN_DATABASE_CAS } from "./known-cas";
 
 export type PgConnection = {
   connectionString: string;
@@ -32,11 +33,12 @@ function toPem(base64Body: string): string | undefined {
 /**
  * Rebuild a PEM certificate however it was pasted: real or "\n" newlines, Windows line endings,
  * spaces, all on one line, dashes changed by an editor, or the base64 body without the BEGIN/END
- * lines. Every block must parse as an X.509 certificate. Returns undefined otherwise.
+ * lines. A provider name from known-cas (e.g. "supabase") stands for its public CA. Every block must parse as an X.509 certificate. Returns undefined otherwise.
  */
 export function normalizePem(text: string | undefined): string | undefined {
   if (!text) return undefined;
-  const cleaned = text
+  const source = KNOWN_DATABASE_CAS[text.trim().toLowerCase()] ?? text;
+  const cleaned = source
     .replace(/\\r\\n|\\n/g, "\n")
     .replace(/[\u2010-\u2015\u2212]/g, "-")
     .replace(/^\uFEFF/, "");

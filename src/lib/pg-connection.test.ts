@@ -1,3 +1,4 @@
+import { X509Certificate } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { describeCertText, normalizePem, pgConnection } from "./pg-connection";
 
@@ -40,6 +41,12 @@ describe("normalizePem", () => {
       LINES.join("\n"),
     ];
     for (const v of variants) expect(normalizePem(v)).toBe(EXPECTED);
+  });
+
+  it("accepts a known provider name for its public CA", () => {
+    const pem = normalizePem(" Supabase ");
+    expect(pem).toMatch(/^-----BEGIN CERTIFICATE-----\n/);
+    expect(new X509Certificate(pem ?? "").subject).toContain("CN=Supabase Root 2021 CA");
   });
 
   it("rejects text that is not a certificate", () => {

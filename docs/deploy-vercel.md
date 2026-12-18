@@ -20,9 +20,9 @@ database up) and **Vercel** (the website).
    - Click **Create new project** and wait about 2 minutes.
 2. Left menu → **Project Settings** (gear) → **Data API**. Turn **Enable Data API** off and save.
    The app talks to the database directly, so this public door should stay closed.
-3. **Project Settings → Database → SSL Configuration**:
-   - Click **Download certificate**. A file named like `prod-ca-2021.crt` lands in your Downloads.
-   - Turn on **Enforce SSL on incoming connections**.
+3. **Project Settings → Database → SSL Configuration**: turn on **Enforce SSL on incoming
+   connections**. (No need to download the certificate: Supabase's public certificate is built
+   into the app.)
 4. Click **Connect** at the top of the page. Under **Session pooler** you see a line like
    `postgresql://postgres.abcdefghijklmnop:[YOUR-PASSWORD]@aws-0-ap-south-1.pooler.supabase.com:5432/postgres`.
    Write down two parts of it:
@@ -43,16 +43,10 @@ Supabase password yourself.
    - Secret: paste **block A**, with your Supabase password filled in after
      `SUPABASE_DB_PASSWORD=`.
    - Click **Add secret**.
-3. Secret 2:
-   - Name: `SUPABASE_CA_CERT`
-   - Secret: open the downloaded `.crt` file with Notepad (Windows) or TextEdit (Mac), select all,
-     copy and paste it here. Include the `-----BEGIN CERTIFICATE-----` and `-----END CERTIFICATE-----`
-     lines.
-   - Click **Add secret**.
-4. Click the **Actions** tab at the top of the repository → **Set up demo database** on the left →
+3. Click the **Actions** tab at the top of the repository → **Set up demo database** on the left →
    **Run workflow** → choose the branch with this guide → leave **Add the fictional sample firm**
    ticked → **Run workflow**.
-5. Wait for a green tick (2–4 minutes). Click the run to see `Roles ready`, `Migrations applied`
+4. Wait for a green tick (2–4 minutes). Click the run to see `Roles ready`, `Migrations applied`
    and `Seeded Sabarmati Realty`. A red cross means something is wrong; open the run, and share the
    red error lines (they never show passwords).
 
@@ -64,10 +58,7 @@ It is safe to press the button again; it skips what already exists.
    the framework (Next.js) and build settings as they are.
 2. Open **Environment Variables**. Click inside the **Key** box and paste the whole of **block B**;
    Vercel splits it into rows by itself.
-3. Add one more row by hand:
-   - Key: `DATABASE_CA_CERT`
-   - Value: the same certificate text you pasted into GitHub.
-4. Click **Deploy** and wait for the confetti (3–5 minutes).
+3. Click **Deploy** and wait for the confetti (3–5 minutes).
 
 Do **not** add the Supabase password, `DATABASE_ADMIN_URL`, `MIGRATION_DATABASE_URL` or the
 `DB_*_PASSWORD` values to Vercel. The website never needs owner access to the database.
@@ -87,8 +78,7 @@ Other sample users (`agent@sabarmati.example.com` and the rest in the README) ne
 ## For developers
 
 - **What the button runs:** `.github/workflows/setup-demo-db.yml` writes `DEMO_SETUP_ENV` to a
-  temporary `.env.deploy` and runs `pnpm deploy:db --seed` with `SUPABASE_CA_CERT` as
-  `DATABASE_CA_CERT`. With `SUPABASE_PROJECT_REF`, `SUPABASE_POOLER_HOST` and `SUPABASE_DB_PASSWORD`
+  temporary `.env.deploy` and runs `pnpm deploy:db --seed` with `DATABASE_CA_CERT=supabase`. With `SUPABASE_PROJECT_REF`, `SUPABASE_POOLER_HOST` and `SUPABASE_DB_PASSWORD`
   set, `scripts/deploy-db.ts` builds the four session-pooler URLs (port 5432, user `role.<ref>`).
   You can run the same command from a clone with your own `.env.deploy`.
 - **Block A** holds: `APP_ENV=demo`, `KEY_PROVIDER=local`, `EMAIL_PROVIDER=console`,
@@ -99,10 +89,12 @@ Other sample users (`agent@sabarmati.example.com` and the rest in the README) ne
 - **Block B** holds: `APP_ENV`, `KEY_PROVIDER`, `EMAIL_PROVIDER`, `SMS_PROVIDER`, the same three app
   secrets, `CRON_SECRET`, `DB_POOL_MAX=3`, and
   `DATABASE_URL=postgresql://homediza_app.<ref>:<DB_APP_PASSWORD>@<host>:6543/postgres` plus
-  `AUTH_DATABASE_URL` for `homediza_auth` (**transaction pooler, port 6543**).
+  `AUTH_DATABASE_URL` for `homediza_auth` (**transaction pooler, port 6543**), and
+  `DATABASE_CA_CERT=supabase`.
 - **APP_URL** is optional on Vercel: it falls back to `https://$VERCEL_PROJECT_PRODUCTION_URL`. Set
   it if you add a custom domain. Sign-in works on the production URL only, not on preview URLs.
-- **Certificates** can be pasted in any layout (line breaks, `\n` or one line); `normalizePem()`
+- **`DATABASE_CA_CERT=supabase`** uses Supabase's public Root 2021 CA from `src/lib/known-cas.ts`
+  (valid until 26 Apr 2031). A pasted PEM still works, in any layout (line breaks, `\n` or one line); `normalizePem()`
   rebuilds them, and connections verify the server with `rejectUnauthorized: true`.
 - **Nightly jobs:** Vercel Cron calls `/api/cron/nightly` at 02:15 IST with `CRON_SECRET`. See
   **Settings → Cron Jobs**.
