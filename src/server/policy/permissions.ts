@@ -1,0 +1,103 @@
+/** Every permission in the product. Add new ones here and to the default matrix. */
+export const PERMISSIONS = [
+  // Every active member
+  "app.access",
+  // Firm and people
+  "settings.read",
+  "settings.manage",
+  "user.read",
+  "user.invite",
+  "user.manage",
+  "team.manage",
+  "role.manage",
+  "audit.read",
+  "privacy.manage",
+  "export.run",
+  // Leads and contacts (M2+)
+  "lead.read",
+  "lead.read.team",
+  "lead.read.all",
+  "lead.create",
+  "lead.update",
+  "lead.delete",
+  "lead.reassign",
+  "lead.import",
+  "lead.export",
+  "contact.phone.reveal",
+  "channel.lead.register",
+  // Follow-ups (M4)
+  "task.manage",
+  "visit.read",
+  "visit.manage",
+  // Inventory (M5)
+  "inventory.read",
+  "inventory.manage",
+  // Bookings and brokerage (M7)
+  "booking.read",
+  "booking.manage",
+  "invoice.read",
+  "invoice.manage",
+  // Reports (M8)
+  "report.read",
+] as const;
+
+export type Permission = (typeof PERMISSIONS)[number];
+
+export const ROLES = [
+  "owner",
+  "admin",
+  "sales_manager",
+  "sales_agent",
+  "telecaller",
+  "accounts",
+  "channel_partner",
+] as const;
+
+export type Role = (typeof ROLES)[number];
+
+export const isPermission = (v: string): v is Permission =>
+  (PERMISSIONS as readonly string[]).includes(v);
+export const isRole = (v: string): v is Role => (ROLES as readonly string[]).includes(v);
+
+/** Grouping for the permissions screen. */
+export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
+  {
+    key: "firm",
+    permissions: [
+      "app.access",
+      "settings.read",
+      "settings.manage",
+      "user.read",
+      "user.invite",
+      "user.manage",
+      "team.manage",
+      "role.manage",
+      "audit.read",
+      "privacy.manage",
+      "export.run",
+    ],
+  },
+  {
+    key: "leads",
+    permissions: [
+      "lead.read",
+      "lead.read.team",
+      "lead.read.all",
+      "lead.create",
+      "lead.update",
+      "lead.delete",
+      "lead.reassign",
+      "lead.import",
+      "lead.export",
+      "contact.phone.reveal",
+      "channel.lead.register",
+    ],
+  },
+  { key: "followups", permissions: ["task.manage", "visit.read", "visit.manage"] },
+  { key: "inventory", permissions: ["inventory.read", "inventory.manage"] },
+  {
+    key: "bookings",
+    permissions: ["booking.read", "booking.manage", "invoice.read", "invoice.manage"],
+  },
+  { key: "reports", permissions: ["report.read"] },
+];

@@ -1,0 +1,9 @@
+/** Every pg-boss queue. Queues are created by `pnpm db:migrate` (DDL runs as the owner, never the app). */
+export const QUEUES = {
+  retentionSweep: "retention.sweep",
+  auditChainVerify: "audit.chain-verify",
+} as const;
+
+export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];
+export const ALL_QUEUES: QueueName[] = Object.values(QUEUES);
+export const JOB_SCHEMA = "pgboss";

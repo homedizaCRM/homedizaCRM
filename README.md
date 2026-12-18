@@ -1,0 +1,109 @@
+# HomedizaCRM
+
+A multi-tenant CRM for real estate firms in India, starting with broker firms. Lakh and crore prices,
+RERA numbers, GST, +91 phones and IST dates are built in. The design matches homediza.com.
+
+Read [CLAUDE.md](./CLAUDE.md) (project rules) and [ARCHITECTURE.md](./ARCHITECTURE.md) before
+changing anything.
+
+## Status
+
+| Milestone | Scope | State |
+|---|---|---|
+| **M1 Foundation** | Auth (email/phone OTP, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
+| M2 to M8 | Leads, inbound, follow-ups and visits, inventory, matching, bookings and GST, reports | Next |
+
+## Run it locally
+
+You need Node 22, pnpm 10 and Docker (or a local Postgres 16).
+
+```bash
+pnpm install
+```
+
+```bash
+cp .env.example .env
+```
+
+Fill the three secrets in `.env` with `openssl rand -base64 32`: `BETTER_AUTH_SECRET`,
+`LOCAL_MASTER_KEY` and `BLIND_INDEX_SECRET`.
+
+```bash
+pnpm db:up
+```
+
+```bash
+pnpm db:reset
+```
+
+```bash
+pnpm dev
+```
+
+`pnpm db:reset` creates the three database roles, the database and the schema, then seeds a sample
+firm. Open http://localhost:3000. OTP codes print in the `pnpm dev` terminal (`EMAIL_PROVIDER=console`).
+Run `pnpm worker` in another terminal for nightly jobs.
+
+### Sample firm: Sabarmati Realty, Ahmedabad (fictional)
+
+| Email | Role | 2FA |
+|---|---|---|
+| owner@sabarmati.example.com | Owner | yes |
+| admin@sabarmati.example.com | Admin | yes |
+| manager@sabarmati.example.com | Sales Manager | |
+| agent@sabarmati.example.com, agent2@… | Sales Agent | |
+| telecaller@sabarmati.example.com | Telecaller | |
+| accounts@sabarmati.example.com | Accounts | |
+| partner@sabarmati.example.com | Channel Partner | |
+
+For Owner and Admin, add the seed TOTP key `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` to any authenticator
+app. It is for local seed data only; the seed refuses to run outside `APP_ENV=development` or `test`.
+The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chandkheda.
+
+## What to click (M1)
+
+1. Sign in as the owner, enter the emailed code, then the authenticator code. You land on **Today**.
+2. **Inventory** lists the six projects with RERA numbers and `₹1.85 – 2.72 Cr` style prices; open one.
+3. **Ctrl K** searches projects.
+4. **Settings → Members**: invite someone. The link is in the email in your terminal. Open it in
+   another browser, sign in with that email and accept.
+5. **Settings → Roles**: toggle a permission for a role; **Teams**: create a team.
+6. **Settings → Security**: your devices with remote sign-out, 2FA, and the firm's idle timeout.
+7. **Settings → Privacy**: publish a new privacy notice version and set retention.
+8. **Settings → Audit log**: everything above, plus sign-ins, filterable.
+9. Sign in as `agent@…`: Settings is not in the nav, and `/settings/roles` says you don't have access.
+10. Sign up with a new email: create a firm, set up 2FA (required for owners), and see an empty firm.
+11. **More → Design system** (`/design`): every token and component.
+
+## Commands
+
+| Command | Does |
+|---|---|
+| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js app |
+| `pnpm worker` | pg-boss worker (retention sweep, audit chain check) |
+| `pnpm db:up` | Postgres 16, MinIO and Mailpit in Docker |
+| `pnpm db:roles` | Create or update the roles `homediza_owner`, `homediza_app` and `homediza_auth` |
+| `pnpm db:generate` | drizzle-kit generate (then add FORCE RLS and grants by hand) |
+| `pnpm db:migrate` | Apply migrations as the owner, set up the job schema |
+| `pnpm db:seed` / `pnpm db:reset` | Seed the sample firm / drop, recreate, migrate and seed |
+| `pnpm typecheck` / `pnpm lint` | TypeScript strict, ESLint (including project security rules) |
+| `pnpm test` | Unit tests and database tests (uses `homediza_test`) |
+| `pnpm test:isolation` | Tenant isolation suite: every action, query and route, plus RLS catalogue checks |
+| `pnpm e2e` | Playwright against a production build on port 3100 with `homediza_e2e` |
+
+## Security in one screen
+
+- **Tenant isolation:** Postgres RLS (ENABLE + FORCE) on every business table, driven by
+  `app.tenant_id`. The app connects as `homediza_app`, which cannot bypass RLS and owns nothing.
+  `pnpm test:isolation` proves firm A cannot read or change firm B's data through any action, query
+  or route, or through raw SQL.
+- **Access control:** one policy module (`src/server/policy`); every action and route declares a
+  permission. Owners and admins must use TOTP.
+- **Encryption:** AES-256-GCM per-tenant data keys wrapped by KMS (local key in development). Login
+  emails and phones are encrypted too, with HMAC blind indexes for lookup.
+- **Audit:** append-only, hash-chained `audit_events`, verified nightly.
+- **Web:** nonce-based strict CSP, HSTS and security headers, HttpOnly SameSite cookies, Origin checks,
+  rate limits, idle timeout, device list with remote sign-out.
+- **DPDP:** [docs/dpdp.md](./docs/dpdp.md) and the
+  [breach-response runbook](./docs/breach-response-runbook.md). Decisions are in
+  [docs/decisions](./docs/decisions).

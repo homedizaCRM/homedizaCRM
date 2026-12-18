@@ -22,44 +22,54 @@ pnpm typecheck  pnpm lint  pnpm test  pnpm test:isolation  pnpm e2e
 ## Security rules (non-negotiable)
 
 ### 1. Tenant isolation
-- Every business table has `tenant_id uuid NOT NULL`, `ENABLE` **and** `FORCE ROW LEVEL SECURITY`, and a `tenant_isolation` policy on `current_setting('app.tenant_id', true)::uuid` with both `USING` and `WITH CHECK`. Write that SQL in the same migration that creates the table.
+
+- Every business table has `tenant_id uuid NOT NULL`, `ENABLE` **and** `FORCE ROW LEVEL SECURITY`, and a `tenant_isolation` policy on `app_current_tenant()` (`current_setting('app.tenant_id', true)`, fails closed when unset) with both `USING` and `WITH CHECK`. Declare the policy with `tenantIsolation()` in the Drizzle schema; add `FORCE`, the tenant FK and grants to `homediza_app` in a hand-written migration in the same milestone.
 - The app connects as `homediza_app` (NOBYPASSRLS, owns no tables). Never connect the app as the owner or a superuser. Never add `BYPASSRLS`, `SECURITY DEFINER` functions that read business tables, or policies that use `true`.
 - All business queries run inside `withTenant(ctx, tx => ...)`. Never use the root `db` handle for business tables. Never take `tenant_id` from client input; it comes from the session membership or from a server-verified token (webhook secret, share token).
 - Every server action uses `defineAction` and every route handler uses `defineRoute`, so it is registered for the isolation test. A new table must be added to the isolation test fixtures. `pnpm test:isolation` runs in CI and must stay green.
 
 ### 2. Access control
-- Roles: `owner`, `admin`, `sales_manager`, `sales_agent`, `telecaller`, `accounts`, `channel_partner`.
+
+- Roles: `owner`, `admin`, `sales_manager`, `sales_agent`, `telecaller`, `accounts`, `channel_partner`. Every role holds `app.access`; it cannot be removed in Settings → Roles.
+- After sign-in, 2FA, sign-out or switching firm, navigate with `hardNavigate()` so no client cache from the previous session or firm survives.
 - **All** permission decisions go through `src/server/policy`. No `if (role === 'admin')` anywhere else. Every action and route declares its permission; the wrapper enforces it server-side. UI hiding is a convenience, not a control.
 - Lists and lookups of leads, contacts, tasks and visits must apply `policy.leadScope(ctx)` (own + team by default; `lead.read.all` widens it). Fetching a record outside scope returns not found.
 - Owner and Admin must have TOTP 2FA enrolled before reaching the app.
 
 ### 3. Encryption and PII
+
 - Phone, email, PAN, bank details and sensitive document metadata are stored only as AES-256-GCM envelope-encrypted `*_enc` columns via `src/server/crypto`. Never store or log them in plaintext; never put them in URLs, job names, audit diffs or error messages.
 - Duplicate search uses the blind-index columns (`phone_hash`, `email_hash`) from `crypto.blindIndex()`. Normalise phones to E.164 (+91 default) first.
 - **Never store a full Aadhaar number.** Only `aadhaar_last4`. Reject 12-digit Aadhaar-shaped values in Zod schemas for free text and imports.
 - Files go to a private S3 bucket with SSE-KMS under `tenant/<tenantId>/...`; access only via presigned URLs (60 s), issued after a policy check, and audited.
 
 ### 4. Audit
+
 - Every create, update, delete, reassign, merge, login, role or grant change, settings change and **export** calls `audit.record()` in the same transaction. Diffs hold masked values for PII.
 - `audit_events` is append-only. Never write code or migrations that update or delete it.
 
 ### 5. DPDP
+
 - Every contact has consent records (source, purpose, timestamp, notice version). Inbound and import flows must record consent.
 - Access, correction and erasure requests go through `data_requests`. Erasure anonymises; it is audited.
 - Respect per-tenant retention settings; never add a table holding personal data without adding it to the retention job.
 
 ### 6. Masking and exports
+
 - Phones display as `98XXXXXX21` unless the user has `contact.phone.reveal`. Masking happens on the server in the serialiser; the full number must not reach the browser. Click-to-call and WhatsApp for masked users go through server-side provider calls.
 - Exports need `export.run` plus the entity permission, are rate-limited, carry a watermark (user name, email, timestamp IST) and are audited.
 
 ### 7. Web security
-- Cookies: `__Host-`, Secure, HttpOnly, SameSite=Lax. Mutating route handlers check Origin. Webhooks verify signatures or per-tenant secrets.
+
+- Cookies: `__Secure-` prefix in production (Better Auth; ADR 0002), Secure, HttpOnly, SameSite=Lax, Path=/. Mutating route handlers check Origin. Webhooks verify signatures or per-tenant secrets.
 - Strict CSP with nonce, no `unsafe-inline` scripts, no `unsafe-eval` in production. Keep the security headers in middleware.
 - Rate-limit auth, public forms, webhooks, share pages and exports.
 - Idle session timeout and the device list with remote logout must keep working.
-- **No secrets in the repo.** Only `.env.example` with placeholder values. Env is parsed by Zod at startup.
+- **No secrets in the repo.** Only `.env.example` with placeholder values. Env is parsed by Zod at startup. `APP_ENV` is required; `staging` and `production` refuse local keys, console OTP providers and plain http.
+- Background jobs carry a server-written `tenantId`, are validated with Zod and run inside `withTenant()` in the worker (`pnpm worker`).
 
 ### General
+
 - Zod at every boundary: actions, routes, webhooks, job payloads, imports, env.
 - TypeScript strict; no `any` (use `unknown` and narrow); no `@ts-ignore`.
 - Never disable a test, an RLS policy or a lint rule to get green.

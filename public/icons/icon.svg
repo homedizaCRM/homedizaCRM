@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="HomedizaCRM">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F4C42"/><stop offset="1" stop-color="#072A24"/></linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#g)"/>
+  <path d="M128 252 256 148l128 104v124a20 20 0 0 1-20 20h-68v-92h-80v92h-68a20 20 0 0 1-20-20z" fill="#A7D7C2"/>
+</svg>

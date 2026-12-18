@@ -1,0 +1,448 @@
+import {
+  Building2,
+  CalendarCheck2,
+  IndianRupee,
+  MapPinned,
+  Phone,
+  Plus,
+  Search,
+  UsersRound,
+} from "lucide-react";
+import { getTranslations } from "next-intl/server";
+import { EmptyState, KpiCard, PageHeader, SectionTitle } from "@/components/crm/blocks";
+import { PerSqftText, PriceText } from "@/components/crm/price";
+import { ProjectCard } from "@/components/crm/project-card";
+import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
+import { InteractiveSamples } from "@/components/design/interactive";
+import { Button } from "@/components/ui/button";
+import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Field, Input, Select, Textarea } from "@/components/ui/input";
+import { Alert, Avatar, Kbd, Skeleton } from "@/components/ui/misc";
+import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import {
+  formatDate,
+  formatDateTime,
+  formatINR,
+  formatINRFull,
+  formatPerSqft,
+  formatPriceRange,
+  financialYear,
+} from "@/lib/format";
+import { maskPhone } from "@/lib/phone";
+
+export const metadata = { title: "Design system" };
+
+const cr = (n: number) => BigInt(Math.round(n * 1e9));
+const lakh = (n: number) => BigInt(Math.round(n * 1e7));
+
+const BRAND = [
+  ["50", "#EFF6F2"],
+  ["100", "#DDEEE6"],
+  ["200", "#C3E3D4"],
+  ["500", "#3C9A7F"],
+  ["600", "#1F7A63"],
+  ["700", "#17614F"],
+  ["800", "#0F4C42"],
+  ["900", "#0B3D35"],
+  ["950", "#072A24"],
+] as const;
+const ACCENTS = [
+  ["mint", "#A7D7C2", "Highlights, active nav, hover on dark"],
+  ["ivory", "#F6F8F5", "Page background"],
+  ["ink", "#1F2937", "Body text"],
+  ["ink-soft", "#4B5563", "Secondary text"],
+  ["ink-muted", "#6B7280", "Meta text"],
+  ["line", "#E5E7EB", "Borders"],
+  ["whatsapp", "#1FAF38", "WhatsApp actions only"],
+] as const;
+const CHIPS: [ChipTone, string][] = [
+  ["emerald", "Available · Won"],
+  ["amber", "Hold · Follow-up due"],
+  ["orange", "Hot"],
+  ["rose", "Lost · Overdue"],
+  ["sky", "New"],
+  ["violet", "Site visit"],
+];
+
+function Section({
+  title,
+  children,
+  id,
+}: {
+  title: string;
+  children: React.ReactNode;
+  id: string;
+}) {
+  return (
+    <section aria-labelledby={id} className="space-y-4">
+      <SectionTitle>
+        <span id={id}>{title}</span>
+      </SectionTitle>
+      {children}
+    </section>
+  );
+}
+
+export default async function DesignPage() {
+  const t = await getTranslations("design");
+  const sample = {
+    id: "sample",
+    name: "Sabarmati Skyline",
+    locality: "Motera",
+    city: "Ahmedabad",
+    developerName: "Riverfront Developers",
+    status: "under_construction" as const,
+    bhkOptions: [3, 4],
+    minPricePaise: cr(1.85),
+    maxPricePaise: cr(2.72),
+    possessionDate: "2028-06-30",
+    reraNumber: "PR/GJ/AHMEDABAD/AUDA/RAA01234/2025",
+  };
+  return (
+    <div className="app-backdrop min-h-dvh">
+      <header className="glass-dark px-6 py-10 text-white sm:px-10">
+        <p className="text-mint text-[12px] font-medium tracking-widest uppercase">
+          Find It, Make It Yours
+        </p>
+        <h1 className="mt-2 text-[32px] font-semibold tracking-tight text-white">{t("title")}</h1>
+        <p className="mt-1 max-w-2xl text-[15px] text-white/75">{t("body")}</p>
+      </header>
+      <main className="mx-auto max-w-6xl space-y-12 px-4 py-10 sm:px-8">
+        <Section title="Colour · brand green" id="c-brand">
+          <div className="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-9">
+            {BRAND.map(([k, hex]) => (
+              <div
+                key={k}
+                className="border-line overflow-hidden rounded-[var(--radius-media)] border bg-white"
+              >
+                <div className="h-16" style={{ background: hex }} />
+                <div className="p-2 text-[12px]">
+                  <div className="font-medium">
+                    brand-{k}
+                    {k === "900" ? " ★" : ""}
+                  </div>
+                  <div className="text-ink-muted font-mono">{hex}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+          <p className="text-ink-muted text-[12px]">
+            ★ brand-900 is the primary colour and theme-color. Prices use it too.
+          </p>
+        </Section>
+
+        <Section title="Colour · accents and text" id="c-accent">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {ACCENTS.map(([k, hex, use]) => (
+              <div
+                key={k}
+                className="border-line flex items-center gap-3 rounded-[var(--radius-media)] border bg-white p-3"
+              >
+                <span
+                  className="border-line size-10 shrink-0 rounded-xl border"
+                  style={{ background: hex }}
+                />
+                <div className="text-[12px]">
+                  <div className="font-medium">
+                    {k} <span className="text-ink-muted font-mono">{hex}</span>
+                  </div>
+                  <div className="text-ink-muted">{use}</div>
+                </div>
+              </div>
+            ))}
+          </div>
+        </Section>
+
+        <Section title="Type · Poppins (ss01)" id="type">
+          <Card>
+            <CardBody className="space-y-3">
+              <p className="text-brand-900 text-[30px] font-semibold tracking-tight">
+                Page title 30 / semibold
+              </p>
+              <p className="text-brand-900 text-xl font-semibold tracking-tight">
+                Section title · text-xl
+              </p>
+              <p className="text-body">
+                Body 15px. Short, plain and friendly copy: “Find It, Make It Yours”.
+              </p>
+              <p className="text-meta text-ink-muted">
+                Meta 12px · 18 Dec 2026 · Motera, Ahmedabad
+              </p>
+              <p className="text-kpi text-price font-semibold">
+                ₹1.85 – 2.72 Cr{" "}
+                <span className="text-ink-muted text-[13px] font-normal">
+                  KPI and prices · 22px
+                </span>
+              </p>
+              <p className="text-ink-soft text-[14px]">
+                Weights: <span className="font-normal">400</span> ·{" "}
+                <span className="font-medium">500</span> ·{" "}
+                <span className="font-semibold">600</span> · <span className="font-bold">700</span>
+              </p>
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section title="India formats" id="fmt">
+          <Table>
+            <THead>
+              <tr>
+                <TH>Helper</TH>
+                <TH>Output</TH>
+              </tr>
+            </THead>
+            <TBody>
+              {[
+                ["formatINR(96 lakh)", formatINR(lakh(96))],
+                ["formatINR(1.85 crore)", formatINR(cr(1.85))],
+                ["formatPriceRange", formatPriceRange(cr(1.85), cr(2.72))],
+                ["formatPriceRange (L → Cr)", formatPriceRange(lakh(96), cr(1.2))],
+                ["formatPerSqft", formatPerSqft(599_300n)],
+                ["formatINRFull (invoices)", formatINRFull(cr(1.85))],
+                ["formatDate (Asia/Kolkata)", formatDate("2026-12-18T10:00:00Z")],
+                ["formatDateTime", formatDateTime("2026-12-18T10:00:00Z")],
+                ["financialYear", financialYear("2026-12-18T10:00:00Z")],
+                ["maskPhone", maskPhone("+919876543221")],
+              ].map(([k, v]) => (
+                <TR key={k}>
+                  <TD className="font-mono text-[13px]">{k}</TD>
+                  <TD className="font-medium">{v}</TD>
+                </TR>
+              ))}
+            </TBody>
+          </Table>
+        </Section>
+
+        <Section title="Surfaces and shape" id="surf">
+          <div className="grid gap-4 md:grid-cols-4">
+            <div className="glass-shine rounded-[var(--radius-card)] p-5">
+              <p className="font-medium">glass-shine</p>
+              <p className="text-ink-muted text-[12px]">Cards and panels · 22px</p>
+            </div>
+            <div className="glass-inset rounded-[var(--radius-card)] p-5">
+              <p className="font-medium">glass-inset</p>
+              <p className="text-ink-muted text-[12px]">Inputs and sub-panels</p>
+            </div>
+            <div className="glass-green rounded-[var(--radius-card)] p-5 text-white">
+              <p className="font-medium">glass-green</p>
+              <p className="text-[12px] text-white/70">Heroes and top bar</p>
+            </div>
+            <div className="glass-dark rounded-[var(--radius-card)] p-5 text-white">
+              <p className="font-medium">glass-dark</p>
+              <p className="text-[12px] text-white/70">Sidebar · brand-800 → 950</p>
+            </div>
+          </div>
+          <div className="text-ink-muted flex flex-wrap items-center gap-4 text-[12px]">
+            <span className="border-line inline-flex size-16 items-center justify-center rounded-[var(--radius-card)] border bg-white">
+              22px card
+            </span>
+            <span className="border-line inline-flex size-16 items-center justify-center rounded-[var(--radius-media)] border bg-white">
+              16px media
+            </span>
+            <span className="border-line inline-flex h-10 items-center rounded-xl border bg-white px-3">
+              12px control
+            </span>
+            <span className="border-line inline-flex h-8 items-center rounded-full border bg-white px-3">
+              pill
+            </span>
+            <span className="surface-solid inline-flex h-16 items-center rounded-[var(--radius-card)] px-4">
+              surface-solid (long tables, no blur)
+            </span>
+          </div>
+        </Section>
+
+        <Section title="Buttons" id="btn">
+          <div className="flex flex-wrap items-center gap-3">
+            <Button>
+              <Plus aria-hidden /> Primary
+            </Button>
+            <Button variant="secondary">Secondary</Button>
+            <Button variant="outline">Outline</Button>
+            <Button variant="ghost">Ghost</Button>
+            <Button variant="danger">Danger</Button>
+            <Button variant="whatsapp">WhatsApp</Button>
+            <Button loading>Saving</Button>
+            <Button size="sm">Small</Button>
+            <Button size="lg">Large</Button>
+            <Button size="icon" variant="secondary" aria-label="Call">
+              <Phone aria-hidden />
+            </Button>
+            <span className="glass-dark inline-flex rounded-xl p-2">
+              <Button variant="onDark">On dark</Button>
+            </span>
+          </div>
+          <p className="text-ink-muted text-[12px]">
+            Buttons press to 0.98. Focus shows ring-2 brand-600; tab through to check.
+          </p>
+        </Section>
+
+        <Section title="Status chips" id="chips">
+          <div className="flex flex-wrap gap-2">
+            {CHIPS.map(([tone, label]) => (
+              <StatusChip key={tone} tone={tone}>
+                {label}
+              </StatusChip>
+            ))}
+            <StatusChip tone="neutral">Neutral</StatusChip>
+          </div>
+        </Section>
+
+        <Section title="Forms" id="forms">
+          <Card>
+            <CardBody className="grid gap-4 sm:grid-cols-2">
+              <Field label="Buyer name" htmlFor="d-name">
+                <Input id="d-name" placeholder="Asha Patel" />
+              </Field>
+              <Field label="Budget" htmlFor="d-budget" hint="Lakh or crore, e.g. 1.2 Cr">
+                <Input id="d-budget" placeholder="₹96 L" />
+              </Field>
+              <Field label="Property type" htmlFor="d-type">
+                <Select id="d-type">
+                  <option>Apartment</option>
+                  <option>Villa</option>
+                </Select>
+              </Field>
+              <Field label="Phone" htmlFor="d-phone" error="Enter a 10-digit mobile number">
+                <Input id="d-phone" aria-invalid defaultValue="98765" />
+              </Field>
+              <Field label="Notes" htmlFor="d-notes" className="sm:col-span-2">
+                <Textarea id="d-notes" placeholder="Prefers east facing, near metro" />
+              </Field>
+              <div className="relative sm:col-span-2">
+                <Search className="text-ink-muted absolute top-3 left-3 size-4" aria-hidden />
+                <Input
+                  aria-label="Search"
+                  className="pl-9"
+                  placeholder="Search leads, units and projects"
+                />
+                <span className="absolute top-2.5 right-3">
+                  <Kbd>Ctrl K</Kbd>
+                </span>
+              </div>
+            </CardBody>
+          </Card>
+          <div className="grid gap-2 sm:grid-cols-3">
+            <Alert tone="info">Code sent to your email.</Alert>
+            <Alert tone="success">Saved</Alert>
+            <Alert tone="error">That code didn&apos;t work.</Alert>
+          </div>
+        </Section>
+
+        <Section title="Cards, prices and KPIs" id="cards">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <KpiCard label="New leads today" value="18" hint="+4 vs yesterday" icon={UsersRound} />
+            <KpiCard label="Site visits today" value="6" icon={MapPinned} />
+            <KpiCard label="Bookings this month" value="3" icon={CalendarCheck2} />
+            <KpiCard label="Brokerage due" value={formatINR(lakh(12.4))} icon={IndianRupee} />
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <ProjectCard p={sample} />
+            <Card interactive>
+              <CardHeader>
+                <div>
+                  <CardTitle>Card title</CardTitle>
+                  <CardDescription>glass-shine card that lifts on hover</CardDescription>
+                </div>
+              </CardHeader>
+              <CardBody className="space-y-1">
+                <PriceText min={lakh(96)} max={cr(1.2)} />
+                <div>
+                  <PerSqftText value={493_800n} />
+                </div>
+              </CardBody>
+            </Card>
+            <Card>
+              <CardBody className="space-y-3">
+                <div className="flex items-center gap-3">
+                  <Avatar name="Asha Patel" />
+                  <div>
+                    <p className="font-medium">Asha Patel</p>
+                    <p className="text-ink-muted text-[12px]">Sales Agent</p>
+                  </div>
+                </div>
+                <Skeleton className="h-4 w-3/4" />
+                <Skeleton className="h-4 w-1/2" />
+              </CardBody>
+            </Card>
+          </div>
+        </Section>
+
+        <Section title="Table (desktop lists)" id="table">
+          <Table>
+            <THead>
+              <tr>
+                <TH>Lead</TH>
+                <TH>Budget</TH>
+                <TH>Stage</TH>
+                <TH>Next</TH>
+              </tr>
+            </THead>
+            <TBody>
+              <TR>
+                <TD>Rohan Shah</TD>
+                <TD>
+                  <PriceText min={lakh(85)} max={cr(1.1)} size="sm" />
+                </TD>
+                <TD>
+                  <StatusChip tone="sky">New</StatusChip>
+                </TD>
+                <TD className="text-ink-soft text-[13px]">Call · today 4:00 pm</TD>
+              </TR>
+              <TR>
+                <TD>Meera Desai</TD>
+                <TD>
+                  <PriceText min={cr(1.85)} max={cr(2.4)} size="sm" />
+                </TD>
+                <TD>
+                  <StatusChip tone="violet">Site visit</StatusChip>
+                </TD>
+                <TD className="text-ink-soft text-[13px]">Visit · 20 Dec 2026</TD>
+              </TR>
+              <TR>
+                <TD>Kunal Joshi</TD>
+                <TD>
+                  <PriceText value={lakh(62)} size="sm" />
+                </TD>
+                <TD>
+                  <StatusChip tone="rose">Overdue</StatusChip>
+                </TD>
+                <TD className="text-ink-soft text-[13px]">Follow-up · yesterday</TD>
+              </TR>
+            </TBody>
+          </Table>
+        </Section>
+
+        <Section title="Interactive" id="inter">
+          <Card>
+            <CardBody>
+              <InteractiveSamples />
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section title="Empty state and page header" id="empty">
+          <Card>
+            <CardBody>
+              <PageHeader
+                eyebrow="Inventory"
+                title="Projects"
+                description="Projects your firm sells, across developers."
+                actions={
+                  <Button>
+                    <Plus aria-hidden /> Add project
+                  </Button>
+                }
+              />
+            </CardBody>
+          </Card>
+          <EmptyState
+            icon={Building2}
+            title="No projects yet"
+            body="Add your first project to start matching buyers."
+            action={<Button>Add project</Button>}
+          />
+        </Section>
+      </main>
+    </div>
+  );
+}

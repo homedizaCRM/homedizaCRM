@@ -1,0 +1,47 @@
+import type { z } from "zod";
+import type { TenantContext, UserContext } from "@/server/context";
+import type { Permission } from "@/server/policy";
+
+export type OpKind = "action" | "query" | "route";
+export type OpAuth = "tenant" | "user" | "public";
+
+/** Fixture ids handed to probes by the isolation test (all belong to the *other* tenant, B). */
+export type IsolationFixture = {
+  tenantId: string;
+  ownerUserId: string;
+  ownerSessionId: string;
+  agentUserId: string;
+  membershipId: string;
+  teamId: string;
+  inviteId: string;
+  inviteToken: string;
+  developerId: string;
+  projectId: string;
+  noticeId: string;
+  auditEventId: string;
+};
+
+/** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */
+export type Probe<_I = unknown> = (other: IsolationFixture) => unknown;
+
+export type RegisteredOp = {
+  name: string;
+  kind: OpKind;
+  auth: OpAuth;
+  permission: Permission | null;
+  input: z.ZodType;
+  /** Builds inputs aimed at the other tenant. null only with a documented exemption. */
+  probe: Probe<unknown> | null;
+  probeExemptReason?: string;
+  invoke: (ctx: TenantContext | UserContext | null, input: unknown) => Promise<unknown>;
+};
+
+const g = globalThis as unknown as { __hdzOps?: Map<string, RegisteredOp> };
+export const registry: Map<string, RegisteredOp> = (g.__hdzOps ??= new Map());
+
+export function register(op: RegisteredOp) {
+  const existing = registry.get(op.name);
+  if (existing && existing.kind !== op.kind)
+    throw new Error(`Duplicate operation name: ${op.name}`);
+  registry.set(op.name, op);
+}

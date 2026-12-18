@@ -1,0 +1,53 @@
+import { getTranslations } from "next-intl/server";
+import { MobileNav, Sidebar } from "@/components/shell/sidebar";
+import { TopBar } from "@/components/shell/topbar";
+import type { NavKey } from "@/components/shell/nav-config";
+import { getTenantContext, listMyTenants } from "@/server/context";
+import { load } from "@/server/ops/page";
+import { can, type PolicySubject } from "@/server/policy";
+
+export const dynamic = "force-dynamic";
+
+function allowedNav(s: PolicySubject): NavKey[] {
+  const out: NavKey[] = ["today"];
+  if (can(s, "lead.read") || can(s, "channel.lead.register")) out.push("leads");
+  if (can(s, "inventory.read")) out.push("inventory");
+  if (can(s, "visit.read")) out.push("visits");
+  if (can(s, "booking.read")) out.push("bookings");
+  if (can(s, "report.read")) out.push("reports");
+  if (can(s, "settings.read") || can(s, "user.read") || can(s, "audit.read")) out.push("settings");
+  return out;
+}
+
+export default async function AppLayout({ children }: { children: React.ReactNode }) {
+  const ctx = await load(() => getTenantContext());
+  const firms = await listMyTenants(ctx.userId);
+  const t = await getTranslations();
+  const allowed = allowedNav(ctx);
+  return (
+    <div className="app-backdrop flex min-h-dvh">
+      <a
+        href="#main"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-50 focus:rounded-xl focus:bg-white focus:px-4 focus:py-2"
+      >
+        {t("nav.skipToContent")}
+      </a>
+      <Sidebar allowed={allowed} firmName={ctx.tenant.name} />
+      <div className="flex min-w-0 flex-1 flex-col">
+        <TopBar
+          firms={firms}
+          currentTenantId={ctx.tenantId}
+          userName={ctx.userName || ctx.email}
+          roleLabel={t(`roles.${ctx.role}`)}
+        />
+        <main
+          id="main"
+          className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12"
+        >
+          {children}
+        </main>
+      </div>
+      <MobileNav allowed={allowed} />
+    </div>
+  );
+}

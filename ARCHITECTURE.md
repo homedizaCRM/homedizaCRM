@@ -8,22 +8,22 @@ This document describes how the system is built. The rules every change must fol
 
 ## 1. Stack
 
-| Concern | Choice | Why |
-|---|---|---|
-| Web framework | Next.js 15 (App Router, server actions, React 19) + TypeScript strict | Same stack as homediza.com |
-| Styling | Tailwind CSS v4 with Homediza tokens as CSS variables, shadcn/ui primitives restyled, lucide-react | Shared look with homediza.com |
-| Font | Poppins via `next/font/google` (400/500/600/700), `font-feature-settings: "ss01"` | Site font |
-| Database | PostgreSQL 16, Drizzle ORM, checked-in SQL migrations (`drizzle-kit generate`, plus hand-written SQL for RLS, roles and triggers) | RLS is plain SQL; Drizzle keeps types close to the schema |
-| Auth | **Better Auth**: `emailOTP`, `phoneNumber` (OTP), `twoFactor` (TOTP) plugins, Drizzle adapter, database sessions | All three flows built in; sessions in our DB, so devices can be listed and revoked |
-| Jobs | pg-boss in a separate worker process (`pnpm worker`) | No extra infrastructure; jobs share the Postgres transaction model |
-| Files | S3 private bucket (MinIO locally), SSE-KMS, presigned URLs that live 60 s | Data stays in ap-south-1 |
-| Validation | Zod at every boundary (actions, routes, webhooks, imports, env, job payloads) | |
-| i18n | next-intl, `messages/en.json` first; `hi` and `gu` added later | |
-| Tests | Vitest (unit and DB integration against a real Postgres), Playwright (E2E) | |
-| Quality | ESLint (flat config, with custom rules below), Prettier, `tsc --noEmit` | |
-| CI | GitHub Actions: install, typecheck, lint, migrate, unit, tenant-isolation, E2E, `pnpm audit --audit-level=high` | |
-| Package manager | pnpm | |
-| PWA | Web app manifest + a small service worker (app-shell cache only, never caches API or PII responses) | |
+| Concern         | Choice                                                                                                                                                                                    | Why                                                                                |
+| --------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------- |
+| Web framework   | Next.js 15 (App Router, server actions, React 19) + TypeScript strict                                                                                                                     | Same stack as homediza.com                                                         |
+| Styling         | Tailwind CSS v4 with Homediza tokens as CSS variables, shadcn/ui primitives restyled, lucide-react                                                                                        | Shared look with homediza.com                                                      |
+| Font            | Poppins via `next/font/google` (400/500/600/700), `font-feature-settings: "ss01"`                                                                                                         | Site font                                                                          |
+| Database        | PostgreSQL 16, Drizzle ORM, checked-in SQL migrations (`drizzle-kit generate`, plus hand-written SQL for RLS, roles and triggers)                                                         | RLS is plain SQL; Drizzle keeps types close to the schema                          |
+| Auth            | **Better Auth**: `emailOTP` and `phoneNumber` (OTP) plugins, Drizzle adapter wrapped to encrypt identity PII, database sessions; TOTP is our own (`src/server/auth/mfa.ts`, see ADR 0001) | All three flows built in; sessions in our DB, so devices can be listed and revoked |
+| Jobs            | pg-boss in a separate worker process (`pnpm worker`)                                                                                                                                      | No extra infrastructure; jobs share the Postgres transaction model                 |
+| Files           | S3 private bucket (MinIO locally), SSE-KMS, presigned URLs that live 60 s                                                                                                                 | Data stays in ap-south-1                                                           |
+| Validation      | Zod at every boundary (actions, routes, webhooks, imports, env, job payloads)                                                                                                             |                                                                                    |
+| i18n            | next-intl, `messages/en.json` first; `hi` and `gu` added later                                                                                                                            |                                                                                    |
+| Tests           | Vitest (unit and DB integration against a real Postgres), Playwright (E2E)                                                                                                                |                                                                                    |
+| Quality         | ESLint (flat config, with custom rules below), Prettier, `tsc --noEmit`                                                                                                                   |                                                                                    |
+| CI              | GitHub Actions: install, typecheck, lint, migrate, unit, tenant-isolation, E2E, `pnpm audit --audit-level=high`                                                                           |                                                                                    |
+| Package manager | pnpm                                                                                                                                                                                      |                                                                                    |
+| PWA             | Web app manifest + a small service worker (app-shell cache only, never caches API or PII responses)                                                                                       |                                                                                    |
 
 **Hosting (target):** AWS ap-south-1 (Mumbai). Containers (Dockerfile) on ECS Fargate for `web` and `worker`, RDS PostgreSQL 16 (storage encrypted with KMS, automated encrypted snapshots, PITR), S3 with SSE-KMS, AWS KMS for envelope keys, SES for OTP email, an Indian DLT-registered SMS provider for phone OTP. All environments use TLS only (ALB with ACM cert, HSTS).
 
@@ -79,11 +79,11 @@ This document describes how the system is built. The rules every change must fol
 
 Three roles, created by `scripts/create-db-roles.sql` and by the first migration:
 
-| Role | Attributes | Used by |
-|---|---|---|
-| `homediza_owner` | Owns all tables, runs migrations | `pnpm db:migrate` only, never the running app |
-| `homediza_app` | `NOSUPERUSER NOBYPASSRLS NOCREATEROLE`, not table owner | The web app and worker for all business data |
-| `homediza_auth` | `NOBYPASSRLS`, only granted access to the global identity tables | Better Auth adapter |
+| Role             | Attributes                                                       | Used by                                       |
+| ---------------- | ---------------------------------------------------------------- | --------------------------------------------- |
+| `homediza_owner` | Owns all tables, runs migrations                                 | `pnpm db:migrate` only, never the running app |
+| `homediza_app`   | `NOSUPERUSER NOBYPASSRLS NOCREATEROLE`, not table owner          | The web app and worker for all business data  |
+| `homediza_auth`  | `NOBYPASSRLS`, only granted access to the global identity tables | Better Auth adapter                           |
 
 Every business table has `tenant_id uuid NOT NULL REFERENCES tenants(id)` and:
 
@@ -184,7 +184,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 
 ## 8. Web security
 
-- Better Auth session cookie: `__Host-` prefix, `Secure`, `HttpOnly`, `SameSite=Lax`.
+- Better Auth session cookie: `__Secure-hdz.session_token` in production (`hdz.session_token` on http localhost), `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` (see ADR 0002).
 - CSRF: server actions rely on Next's Origin/Host check; route handlers that mutate check `Origin` against an allow-list, and Better Auth's own CSRF checks stay on. Webhooks are exempt but require HMAC signatures or per-tenant secrets.
 - Strict CSP with a per-request nonce (middleware), `frame-ancestors 'none'` (except the embeddable form route, which allows the tenant's listed domains), HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`.
 - Rate limits (Postgres token buckets keyed by IP and identifier): OTP send/verify, signup, invite accept, public form, webhooks, share pages, exports.
@@ -200,6 +200,7 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 **Tenancy and people:** `tenants (kind: broker | mandate_broker | developer)`, `tenant_settings`, `tenant_keys`, `users`, `memberships`, `teams`, `team_members`, `invites`, `role_grants`.
 
 **CRM core:**
+
 - `contacts`: a person (name, phones_enc[], email_enc, hashes, PAN_enc, language, consent link). One contact can have many leads.
 - `leads`: an enquiry (contact_id, owner_id, stage_id, source, sub_source, budget_min/max, bhk[], property_types[], purpose `buy|rent|invest`, localities[], possession_timeline, tags[], first_response_due_at / first_responded_at, `pipeline_id`).
 - `pipelines (kind: new_sale | resale | rental)` + `pipeline_stages`: custom stages per tenant. Phase 2's separate rental and resale pipelines are more rows, not a new table.
@@ -208,6 +209,7 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 - `tasks`, `site_visits`, `calls`, `whatsapp_templates`, `messages` (channel, provider id, delivery status history) (M4).
 
 **Inventory (M5):** `developers` (a tenant's record of a developer, with nullable `linked_tenant_id` for Phase 2), `projects` (RERA, geo point, amenities, possession date, nullable `owner_tenant_id`), `towers`, `floors`, `units` (`listing_kind: primary | resale | rental`, nullable `project_id` for resale, BHK, carpet/SBU, facing, floor, base price, PLC, status `available|hold|blocked|booked|sold`), `price_sheets`, `media`.
+
 - **Phase 2 hooks (tables created empty, no screens):** `project_shares (project_id, from_tenant_id, to_tenant_id, revoked_at)` with RLS that allows the shared broker to read; `mandates (developer, project, start/end, target units/value, unit block, commission_slabs jsonb)`; `owners` and rental columns on `units` (rent, deposit, maintenance, furnishing, available_from) stay nullable.
 
 **Matching (M6):** computed on demand by SQL plus a TypeScript scorer, which returns a score and reasons. `share_links` (token hash, unit ids, expires_at, view count).
@@ -247,22 +249,22 @@ Formatting helpers (`src/lib/format`): `formatINR(paise)` gives ₹96 L, ₹1.85
 
 Each milestone ends with: migrations and seed updated, unit + E2E + isolation tests green, audit entries for new actions, zero type or lint errors, README updated, a commit, and a stop for review.
 
-| # | Scope | Key deliverables |
-|---|---|---|
-| **M1** | Foundation | pnpm Next app, Tailwind tokens, `/design`; docker-compose (Postgres 16, MinIO, Mailpit); DB roles, RLS, `withTenant`; Better Auth (email OTP, phone OTP, TOTP, required for Owner/Admin); tenant signup, invites, memberships, teams; policy module + default matrix + grants UI; crypto module + blind index; audit log + admin viewer; rate limiting; CSP/headers; idle timeout + device list; app shell (sidebar, top bar, Ctrl+K stub, mobile nav), settings pages; i18n wiring; PWA manifest; seed: "Sabarmati Realty" Ahmedabad broker with users for every role, projects in Motera, Koteshwar and Chandkheda; isolation test suite; CI workflow; DPDP tables + runbook. |
-| **M2** | Leads and contacts | Lead/contact CRUD, custom pipeline stages, tags, notes, voice notes and documents (S3), duplicate detection by phone/email hash with merge, reassign + bulk reassign, CSV/XLSX import with column mapping and a dedupe preview (pg-boss job), masked phones, lead list (table/cards) and lead detail layout. |
-| **M3** | Capture and routing | Inbound endpoints and email parsers for 99acres, MagicBricks and Housing.com; Meta, Google, website embed form, missed call, walk-in; raw payload storage; routing rules (round robin, project, source, locality, sticky owner); first-response SLA timer + breach alerts. |
-| **M4** | Follow-ups and visits | Tasks, smart lists, site visit scheduling with pickup, WhatsApp Cloud API templates + delivery status, click-to-call + outcomes, "My day" agenda. |
-| **M5** | Inventory | Developers, projects (RERA, map pin, amenities, brochures, price sheet), towers, floors, units, resale units, Excel bulk unit upload. |
-| **M6** | Matching | Lead→units and unit→leads ranking with reasons; expiring public share page in Homediza style; WhatsApp share. |
-| **M7** | Bookings and brokerage | Bookings with stages, receipts, daily nudges; commission rules, GST invoices (CGST/SGST/IGST), FY numbering, PDF, payment tracking. |
-| **M8** | Custom fields and reports | Custom fields on 5 entities, dashboard KPIs, report builder with watermarked, logged exports. |
+| #      | Scope                     | Key deliverables                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+| ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **M1** | Foundation                | pnpm Next app, Tailwind tokens, `/design`; docker-compose (Postgres 16, MinIO, Mailpit); DB roles, RLS, `withTenant`; Better Auth (email OTP, phone OTP, TOTP, required for Owner/Admin); tenant signup, invites, memberships, teams; policy module + default matrix + grants UI; crypto module + blind index; audit log + admin viewer; rate limiting; CSP/headers; idle timeout + device list; app shell (sidebar, top bar, Ctrl+K stub, mobile nav), settings pages; i18n wiring; PWA manifest; seed: "Sabarmati Realty" Ahmedabad broker with users for every role, projects in Motera, Koteshwar and Chandkheda; isolation test suite; CI workflow; DPDP tables + runbook. |
+| **M2** | Leads and contacts        | Lead/contact CRUD, custom pipeline stages, tags, notes, voice notes and documents (S3), duplicate detection by phone/email hash with merge, reassign + bulk reassign, CSV/XLSX import with column mapping and a dedupe preview (pg-boss job), masked phones, lead list (table/cards) and lead detail layout.                                                                                                                                                                                                                                                                                                                                                                    |
+| **M3** | Capture and routing       | Inbound endpoints and email parsers for 99acres, MagicBricks and Housing.com; Meta, Google, website embed form, missed call, walk-in; raw payload storage; routing rules (round robin, project, source, locality, sticky owner); first-response SLA timer + breach alerts.                                                                                                                                                                                                                                                                                                                                                                                                      |
+| **M4** | Follow-ups and visits     | Tasks, smart lists, site visit scheduling with pickup, WhatsApp Cloud API templates + delivery status, click-to-call + outcomes, "My day" agenda.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| **M5** | Inventory                 | Developers, projects (RERA, map pin, amenities, brochures, price sheet), towers, floors, units, resale units, Excel bulk unit upload.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
+| **M6** | Matching                  | Lead→units and unit→leads ranking with reasons; expiring public share page in Homediza style; WhatsApp share.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+| **M7** | Bookings and brokerage    | Bookings with stages, receipts, daily nudges; commission rules, GST invoices (CGST/SGST/IGST), FY numbering, PDF, payment tracking.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             |
+| **M8** | Custom fields and reports | Custom fields on 5 entities, dashboard KPIs, report builder with watermarked, logged exports.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 
 ---
 
 ## 13. Assumptions and open questions
 
-1. **Auth library:** Better Auth (not Auth.js), because it has email OTP, phone OTP, TOTP and a session list built in.
+1. **Auth library:** Better Auth (not Auth.js), because it has email OTP, phone OTP and a session list built in. TOTP is our own because its two-factor plugin does not gate OTP sign-ins (ADR 0001).
 2. **Providers:** SES (email), MSG91 (SMS OTP, DLT), Exotel (click-to-call, missed call), Meta WhatsApp Cloud API. All sit behind interfaces, so they can be swapped.
 3. **Hosting:** AWS ECS Fargate + RDS + S3 + KMS in ap-south-1. Deployment IaC is not in Phase 1 scope; the repo ships a Dockerfile and documented env vars.
 4. **Portal access:** email parsing is the default; webhook adapters are added where the firm's account provides one. Parsers are built from sample emails. **Real samples from your accounts would improve accuracy.**

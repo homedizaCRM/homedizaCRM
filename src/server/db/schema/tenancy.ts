@@ -1,0 +1,206 @@
+import { sql } from "drizzle-orm";
+import {
+  boolean,
+  index,
+  integer,
+  jsonb,
+  pgEnum,
+  pgPolicy,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
+
+export const tenantKind = pgEnum("tenant_kind", ["broker", "mandate_broker", "developer"]);
+
+export const memberRole = pgEnum("member_role", [
+  "owner",
+  "admin",
+  "sales_manager",
+  "sales_agent",
+  "telecaller",
+  "accounts",
+  "channel_partner",
+]);
+
+export const memberStatus = pgEnum("member_status", ["active", "disabled"]);
+
+/**
+ * A firm. Visible when it is the bound tenant, or (read-only) when the signed-in user is an active
+ * member, so the tenant switcher can list a user's firms and nothing else.
+ */
+export const tenants = pgTable(
+  "tenants",
+  {
+    id: uuid().primaryKey(),
+    slug: text().notNull().unique(),
+    name: text().notNull(),
+    kind: tenantKind().notNull().default("broker"),
+    createdAt: createdAt(),
+  },
+  () => [
+    pgPolicy("tenant_isolation", {
+      as: "permissive",
+      for: "all",
+      using: sql`id = app_current_tenant()`,
+      withCheck: sql`id = app_current_tenant()`,
+    }),
+    pgPolicy("member_self_read", {
+      as: "permissive",
+      for: "select",
+      using: sql`id IN (SELECT m.tenant_id FROM memberships m WHERE m.user_id = app_current_user() AND m.status = 'active')`,
+    }),
+  ],
+);
+
+export type RetentionSettings = {
+  closedLeadsMonths: number;
+  rawInboundPayloadMonths: number;
+  callRecordingsMonths: number;
+  auditLogMonths: number;
+};
+
+export const DEFAULT_RETENTION: RetentionSettings = {
+  closedLeadsMonths: 36,
+  rawInboundPayloadMonths: 12,
+  callRecordingsMonths: 12,
+  auditLogMonths: 84,
+};
+
+export const tenantSettings = pgTable(
+  "tenant_settings",
+  {
+    tenantId: uuid().primaryKey(),
+    legalName: text(),
+    gstin: text(),
+    /** Two-digit GST state code, e.g. "24" for Gujarat. Decides CGST+SGST vs IGST. */
+    stateCode: text().notNull().default("24"),
+    city: text().notNull().default("Ahmedabad"),
+    address: text(),
+    reraAgentNumber: text(),
+    idleTimeoutMinutes: integer().notNull().default(30),
+    retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
+    locale: text().notNull().default("en"),
+    updatedAt: updatedAt(),
+  },
+  () => [tenantIsolation()],
+);
+
+/** Per-tenant data encryption keys, stored only wrapped by KMS (or the local KEK in dev). */
+export const tenantKeys = pgTable(
+  "tenant_keys",
+  {
+    tenantId: tenantId(),
+    version: integer().notNull(),
+    wrappedDek: text().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.version] }), tenantIsolation()],
+);
+
+export const memberships = pgTable(
+  "memberships",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    userId: uuid().notNull(),
+    role: memberRole().notNull(),
+    status: memberStatus().notNull().default("active"),
+    /** Member's email, encrypted with this tenant's key, for member lists without touching identity tables. */
+    emailEnc: text(),
+    invitedBy: uuid(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("memberships_tenant_user_uq").on(t.tenantId, t.userId),
+    index("memberships_user_idx").on(t.userId),
+    tenantIsolation(),
+    pgPolicy("member_self_read", {
+      as: "permissive",
+      for: "select",
+      using: sql`user_id = app_current_user()`,
+    }),
+  ],
+);
+
+export const teams = pgTable(
+  "teams",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    name: text().notNull(),
+    managerUserId: uuid(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [uniqueIndex("teams_tenant_name_uq").on(t.tenantId, t.name), tenantIsolation()],
+);
+
+export const teamMembers = pgTable(
+  "team_members",
+  {
+    tenantId: tenantId(),
+    teamId: uuid()
+      .notNull()
+      .references(() => teams.id, { onDelete: "cascade" }),
+    userId: uuid().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    primaryKey({ columns: [t.teamId, t.userId] }),
+    index("team_members_user_idx").on(t.userId),
+    tenantIsolation(),
+  ],
+);
+
+export const invites = pgTable(
+  "invites",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    emailEnc: text().notNull(),
+    emailHash: text().notNull(),
+    role: memberRole().notNull(),
+    teamId: uuid(),
+    tokenHash: text().notNull().unique(),
+    invitedBy: uuid().notNull(),
+    expiresAt: timestamp({ withTimezone: true }).notNull(),
+    acceptedAt: timestamp({ withTimezone: true }),
+    acceptedBy: uuid(),
+    revokedAt: timestamp({ withTimezone: true }),
+    createdAt: createdAt(),
+  },
+  (t) => [index("invites_tenant_email_idx").on(t.tenantId, t.emailHash), tenantIsolation()],
+);
+
+/** Tenant overrides of the default role matrix in src/server/policy/defaults.ts. */
+export const roleGrants = pgTable(
+  "role_grants",
+  {
+    tenantId: tenantId(),
+    role: memberRole().notNull(),
+    permission: text().notNull(),
+    granted: boolean().notNull(),
+    updatedBy: uuid(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.role, t.permission] }), tenantIsolation()],
+);
+
+/** Extra permissions granted to one user ("unless granted more"). */
+export const userGrants = pgTable(
+  "user_grants",
+  {
+    tenantId: tenantId(),
+    userId: uuid().notNull(),
+    permission: text().notNull(),
+    grantedBy: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.userId, t.permission] }), tenantIsolation()],
+);
