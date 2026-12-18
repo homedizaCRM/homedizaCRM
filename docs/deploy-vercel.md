@@ -102,3 +102,21 @@ Other sample users (`agent@sabarmati.example.com` and the rest in the README) ne
   only, which is one reason `APP_ENV=demo` must never hold real data.
 - Tested against a local Postgres 16 set up like Supabase (TLS with a private CA, non-superuser admin,
   `anon` default privileges). Not yet tested against a real Supabase project or its pooler.
+
+## How Claude runs this for you (automation)
+
+Claude Code works from a cloud session, not your browser. It reaches each service through its
+official API with a key you entered once in a secure form (Claude never sees the key's value):
+
+| Service  | How Claude reaches it                     | What it does                                                    |
+| -------- | ----------------------------------------- | --------------------------------------------------------------- |
+| GitHub   | Built-in GitHub access to this repository | Commits, pushes, runs **Set up demo database**, reads its logs  |
+| Supabase | Management API with your access token     | Checks health, restarts, runs read-only checks on the database  |
+| Vercel   | Vercel API with your access token         | Sets environment variables, deploys, reads logs (sign-in codes) |
+
+- Keys live on the cloud environment **homedizaCRM** (Claude → Settings → environments). Create
+  them with an expiry (30 days) and replace them there when they expire.
+- Every push to the branch deploys automatically on Vercel. After a deploy, Claude signs in to the
+  live demo with the sample users to check it.
+- The live demo is at `https://homediza-crm.vercel.app` (and `crm.homediza.com`, which redirects
+  there).
