@@ -1,4 +1,4 @@
-import { readFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { generate } from "otplib";
@@ -52,9 +52,23 @@ export async function waitForEmail(
   return found!;
 }
 
-/** Current TOTP for the seeded owner/admin. */
+const LAST_TOTP = path.join(process.cwd(), ".tmp", "e2e-last-totp");
+
+/**
+ * A TOTP for the seeded owner/admin that no earlier test has used. The server
+ * rejects a replayed code, so when two specs sign in within one 30 s window we
+ * wait for the next one.
+ */
 export async function seedTotp(): Promise<string> {
-  return generate({ secret: SEED_TOTP_SECRET });
+  const last = await readFile(LAST_TOTP, "utf8").catch(() => "");
+  let code = await generate({ secret: SEED_TOTP_SECRET });
+  while (code === last) {
+    await new Promise((r) => setTimeout(r, 1000));
+    code = await generate({ secret: SEED_TOTP_SECRET });
+  }
+  await mkdir(path.dirname(LAST_TOTP), { recursive: true });
+  await writeFile(LAST_TOTP, code);
+  return code;
 }
 
 export async function totpFor(secret: string): Promise<string> {

@@ -3,7 +3,10 @@
  * The isolation test fails if a server-action file is missing here.
  */
 import "./account";
+import "./imports";
+import "./leads";
 import "./members";
+import "./pipelines";
 import "./roles";
 import "./search";
 import "./settings";

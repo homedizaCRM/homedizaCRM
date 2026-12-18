@@ -1,20 +1,71 @@
-import { Users } from "lucide-react";
+import { Plus, Upload } from "lucide-react";
+import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { EmptyState, PageHeader } from "@/components/crm/blocks";
-import { getTenantContext } from "@/server/context";
+import { PageHeader } from "@/components/crm/blocks";
+import { LeadList } from "@/components/leads/lead-list";
+import { Button } from "@/components/ui/button";
 import { load } from "@/server/ops/page";
-import { assert } from "@/server/policy";
+import { listLeads } from "@/server/queries/leads";
 
 export const metadata = { title: "Leads" };
 
-export default async function Page() {
-  const ctx = await load(() => getTenantContext());
-  await load(async () => assert(ctx, "lead.read"));
+type Search = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) || undefined;
+
+export default async function Page({ searchParams }: { searchParams: Promise<Search> }) {
+  const sp = await searchParams;
+  const filters = {
+    q: one(sp.q),
+    stageId: one(sp.stageId),
+    ownerId: one(sp.ownerId),
+    source: one(sp.source),
+    tag: one(sp.tag),
+    view: one(sp.view),
+    page: one(sp.page),
+  };
+  // Bad filter values (hand-edited URLs) fall back to the default list instead of an error page.
+  const data = await load(() =>
+    listLeads
+      .run(filters as Parameters<typeof listLeads.run>[0])
+      .catch((e: unknown) =>
+        (e as { code?: string }).code === "validation" ? listLeads.run({}) : Promise.reject(e),
+      ),
+  );
   const t = await getTranslations("leads");
   return (
     <>
-      <PageHeader title={t("title")} />
-      <EmptyState icon={Users} title={t("emptyTitle")} body={t("emptyBody")} />
+      <PageHeader
+        title={t("title")}
+        description={t("description")}
+        actions={
+          <>
+            {data.can.import ? (
+              <Button asChild variant="secondary">
+                <Link href="/leads/import">
+                  <Upload aria-hidden /> {t("import")}
+                </Link>
+              </Button>
+            ) : null}
+            {data.can.create ? (
+              <Button asChild>
+                <Link href="/leads/new">
+                  <Plus aria-hidden /> {data.can.partner ? t("register") : t("new")}
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+      <LeadList
+        items={data.items}
+        total={data.total}
+        page={data.page}
+        pageSize={data.pageSize}
+        stages={data.stages}
+        members={data.members}
+        can={data.can}
+        filters={filters}
+      />
     </>
   );
 }

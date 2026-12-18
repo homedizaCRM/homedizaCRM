@@ -11,7 +11,8 @@ changing anything.
 | Milestone         | Scope                                                                                                                                         | State    |
 | ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | **M1 Foundation** | Auth (email/phone OTP, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
-| M2 to M8          | Leads, inbound, follow-ups and visits, inventory, matching, bookings and GST, reports                                                         | Next     |
+| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones      | **Done** |
+| M3 to M8          | Inbound, follow-ups and visits, inventory, matching, bookings and GST, reports                                                                | Next     |
 
 ## Run it locally
 
@@ -75,6 +76,27 @@ The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chand
 10. Sign up with a new email: create a firm, set up 2FA (required for owners), and see an empty firm.
 11. **More → Design system** (`/design`): every token and component.
 
+## What to click (M2)
+
+1. **Leads** as the owner: 11 sample leads. Switch between Open, Won, Lost and All, search by name or
+   by phone number, and filter by stage, owner, source or tag.
+2. Open **Rohan Bhatt**: sticky header with call and WhatsApp, tabs on the left, stage and owner on the
+   right. Add a note in **Activity**, change the stage, and upload a PDF in **Documents** (or record a
+   voice note). Open the file: the audit log shows `attachment.view`.
+3. Search **Manish Agarwal**: two leads share a phone. Open one and press **Merge into this lead**.
+4. **New lead** with the phone `70000 00102`: the form warns about the existing contact and lets you
+   add the enquiry to it. Consent is required.
+5. **Import** (on the Leads page): upload a CSV or Excel file, check the column mapping, press
+   **Check rows** to see new, duplicate and invalid counts, then import.
+6. Tick several leads in the list and **Reassign** them in one go.
+7. **Settings → Pipeline**: rename, recolour, reorder, add or delete stages.
+8. Sign in as `telecaller@…`: only their own leads, with phones shown as `70XXXXXX06`. As
+   `partner@…`: only the leads they registered.
+
+Files are stored on disk locally (`STORAGE_PROVIDER=disk`, `.data/files`). Use `s3` with MinIO
+(`pnpm db:up`) or AWS; see ADR 0008. The live demo has no file storage yet, so Documents shows a
+notice there.
+
 ## Deploy a demo (Vercel + Supabase)
 
 Step by step: [docs/deploy-vercel.md](./docs/deploy-vercel.md). In short: create a Supabase project
@@ -87,7 +109,7 @@ paste the listed environment variables. No terminal is needed. A demo holds fict
 | Command                                  | Does                                                                             |
 | ---------------------------------------- | -------------------------------------------------------------------------------- |
 | `pnpm dev` / `pnpm build` / `pnpm start` | Next.js app                                                                      |
-| `pnpm worker`                            | pg-boss worker (retention sweep, audit chain check)                              |
+| `pnpm worker`                            | pg-boss worker (lead imports, retention sweep, audit chain check)                |
 | `pnpm db:up`                             | Postgres 16, MinIO and Mailpit in Docker                                         |
 | `pnpm db:roles`                          | Create or update the roles `homediza_owner`, `homediza_app` and `homediza_auth`  |
 | `pnpm db:generate`                       | drizzle-kit generate (then add FORCE RLS and grants by hand)                     |

@@ -112,5 +112,50 @@ export function ownerScope(s: PolicySubject, ownerColumn: AnyColumn): SQL {
   return sql`${ownerColumn} = ${s.userId}`;
 }
 
+/**
+ * THE lead visibility rule. Every list, lookup, search and get of leads (and of the contacts, notes,
+ * documents and timeline hanging off them) must AND this in. Own scope also includes the leads the
+ * subject registered (createdBy), which is how channel partners see their buyers. Soft-deleted and
+ * merged-away leads are never visible.
+ */
+export function leadScope(
+  s: PolicySubject,
+  cols: { ownerId: AnyColumn | SQL; createdBy: AnyColumn | SQL; deletedAt: AnyColumn | SQL },
+): SQL {
+  const own = sql`(${cols.ownerId} = ${s.userId} OR ${cols.createdBy} = ${s.userId})`;
+  const live = sql`${cols.deletedAt} IS NULL`;
+  const scope = recordScope(s);
+  if (scope === "all") return live;
+  if (scope === "team" && s.teamIds.length > 0) {
+    return sql`(${live} AND (${own} OR ${cols.ownerId} IN (SELECT tm.user_id FROM team_members tm WHERE tm.team_id IN (${sql.join(
+      s.teamIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    )}))))`;
+  }
+  return sql`(${live} AND ${own})`;
+}
+
+/**
+ * Contacts are visible through a lead the subject can see. `contactId` is the contact id column of
+ * the outer query.
+ */
+export function contactScope(s: PolicySubject, contactId: AnyColumn | SQL): SQL {
+  if (recordScope(s) === "all") return sql`true`;
+  const inner = leadScope(s, {
+    ownerId: sql.raw("l.owner_id"),
+    createdBy: sql.raw("l.created_by"),
+    deletedAt: sql.raw("l.deleted_at"),
+  });
+  return sql`EXISTS (SELECT 1 FROM leads l WHERE l.contact_id = ${contactId} AND ${inner})`;
+}
+
+/** Whether the subject can add leads (staff) or register buyers (channel partners). */
+export const canCreateLead = (s: PolicySubject) =>
+  can(s, "lead.create") || can(s, "channel.lead.register");
+
+/** Channel partners register buyers; everything else about a lead is staff work. */
+export const isPartnerOnly = (s: PolicySubject) =>
+  can(s, "channel.lead.register") && !can(s, "lead.create");
+
 /** Whether phone numbers are shown in full to this subject. */
 export const canRevealPhone = (s: PolicySubject) => can(s, "contact.phone.reveal");

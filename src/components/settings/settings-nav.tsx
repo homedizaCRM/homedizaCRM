@@ -4,12 +4,14 @@ import { usePathname } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
-export type SettingsKey = "firm" | "members" | "teams" | "roles" | "security" | "privacy" | "audit";
+export type SettingsKey =
+  "firm" | "members" | "teams" | "roles" | "pipeline" | "security" | "privacy" | "audit";
 const HREF: Record<SettingsKey, string> = {
   firm: "/settings",
   members: "/settings/members",
   teams: "/settings/teams",
   roles: "/settings/roles",
+  pipeline: "/settings/pipeline",
   security: "/settings/security",
   privacy: "/settings/privacy",
   audit: "/settings/audit",

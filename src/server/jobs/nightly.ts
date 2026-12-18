@@ -6,6 +6,7 @@ import { QUEUES } from "./queues";
 export type NightlyReport = {
   tenants: number;
   invitesDeleted: number;
+  leadsPurged: number;
   chainsBroken: number;
   failures: number;
 };
@@ -17,7 +18,13 @@ export type NightlyReport = {
  */
 export async function runNightly(): Promise<NightlyReport> {
   const boss = await jobs();
-  const report: NightlyReport = { tenants: 0, invitesDeleted: 0, chainsBroken: 0, failures: 0 };
+  const report: NightlyReport = {
+    tenants: 0,
+    invitesDeleted: 0,
+    leadsPurged: 0,
+    chainsBroken: 0,
+    failures: 0,
+  };
 
   const tenantIds = new Set<string>();
   for (const queue of [QUEUES.retentionSweep, QUEUES.auditChainVerify]) {
@@ -30,7 +37,9 @@ export async function runNightly(): Promise<NightlyReport> {
   for (const tenantId of tenantIds) {
     report.tenants++;
     try {
-      report.invitesDeleted += (await runRetentionSweep(tenantId)).invitesDeleted;
+      const sweep = await runRetentionSweep(tenantId);
+      report.invitesDeleted += sweep.invitesDeleted;
+      report.leadsPurged += sweep.leadsPurged;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
     } catch (e) {
       report.failures++;

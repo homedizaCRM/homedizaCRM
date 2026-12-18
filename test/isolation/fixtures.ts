@@ -2,11 +2,21 @@ import { createHash, randomBytes } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { auth } from "@/server/auth";
 import { loadTenantContext, type TenantContext, type UserContext } from "@/server/context";
-import { emailHash, encryptField } from "@/server/crypto";
+import { blindIndex, emailHash, encryptField } from "@/server/crypto";
 import { authDb, withTenant } from "@/server/db/client";
 import {
+  activities,
+  attachments,
   authSessions,
+  consents,
+  contacts,
   developers,
+  leadImportRows,
+  leadImports,
+  leadMerges,
+  leadProjects,
+  leads,
+  notes,
   invites,
   memberships,
   projects,
@@ -15,6 +25,7 @@ import {
   teams,
   userGrants,
 } from "@/server/db/schema";
+import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
 import { uuidv7 } from "@/lib/uuid";
@@ -105,7 +116,138 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
     await tx
       .insert(userGrants)
       .values({ tenantId, userId: agent.userId, permission: "lead.read.all" });
-    return { membershipId, teamId, inviteId, developerId, projectId };
+    // CRM core (M2): one row in every table.
+    const pipeline = await ensureDefaultPipeline(tx, tenantId);
+    const stageId = pipeline.stages[0]!.id;
+    const phone = `+9199${stamp.slice(-8).replace(/\D/g, "7").padStart(8, "7")}`;
+    const mkContact = async (name: string, p: string) => {
+      const id = uuidv7();
+      await tx.insert(contacts).values({
+        id,
+        tenantId,
+        name,
+        phoneEnc: await encryptField(tx, tenantId, { table: "contacts", column: "phone" }, p),
+        phoneHash: blindIndex(tenantId, "phone", p),
+        createdBy: owner.userId,
+      });
+      return id;
+    };
+    const contactId = await mkContact(`${marker} Buyer`, phone);
+    const contactId2 = await mkContact(`${marker} Second Buyer`, phone.replace(/\d$/, "1"));
+    const mkLead = async (cid: string) => {
+      const id = uuidv7();
+      await tx.insert(leads).values({
+        id,
+        tenantId,
+        contactId: cid,
+        pipelineId: pipeline.id,
+        stageId,
+        ownerId: agent.userId,
+        createdBy: owner.userId,
+        source: "walk_in",
+        tags: [marker.toLowerCase()],
+        localities: [`${marker}nagar`],
+      });
+      return id;
+    };
+    const leadId = await mkLead(contactId);
+    const leadId2 = await mkLead(contactId2);
+    await tx.insert(leadProjects).values({ tenantId, leadId, projectId });
+    const noteId = uuidv7();
+    await tx
+      .insert(notes)
+      .values({ id: noteId, tenantId, leadId, authorId: owner.userId, body: `${marker} note` });
+    const attachmentId = uuidv7();
+    await tx.insert(attachments).values({
+      id: attachmentId,
+      tenantId,
+      entityType: "lead",
+      entityId: leadId,
+      kind: "document",
+      fileNameEnc: await encryptField(
+        tx,
+        tenantId,
+        { table: "attachments", column: "file_name" },
+        `${marker}.pdf`,
+      ),
+      contentType: "application/pdf",
+      sizeBytes: 10,
+      storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
+      uploadedBy: owner.userId,
+    });
+    await tx.insert(activities).values({
+      id: uuidv7(),
+      tenantId,
+      leadId,
+      actorUserId: owner.userId,
+      kind: "created",
+    });
+    await tx.insert(leadMerges).values({
+      id: uuidv7(),
+      tenantId,
+      survivorLeadId: leadId,
+      mergedLeadId: leadId2,
+      survivorContactId: contactId,
+      mergedContactId: contactId2,
+      mergedBy: owner.userId,
+    });
+    const consentId = uuidv7();
+    await tx.insert(consents).values({
+      id: consentId,
+      tenantId,
+      contactId,
+      purpose: "servicing",
+      source: "walk_in",
+      recordedBy: owner.userId,
+    });
+    const importId = uuidv7();
+    await tx.insert(leadImports).values({
+      id: importId,
+      tenantId,
+      createdBy: owner.userId,
+      fileName: `${marker}.csv`,
+      status: "previewed",
+      headers: ["Name", "Phone"],
+      mapping: { name: 0, phone: 1 },
+      defaults: {
+        ownerId: null,
+        stageId,
+        source: "other",
+        consentSource: "import",
+        consentPurposes: ["servicing"],
+        duplicateMode: "skip",
+      },
+      totalRows: 1,
+    });
+    await tx.insert(leadImportRows).values({
+      id: uuidv7(),
+      tenantId,
+      importId,
+      rowNumber: 2,
+      status: "new",
+      dataEnc: await encryptField(
+        tx,
+        tenantId,
+        { table: "lead_import_rows", column: "data" },
+        JSON.stringify([`${marker} Imported`, "9000000003"]),
+      ),
+    });
+    return {
+      membershipId,
+      teamId,
+      inviteId,
+      developerId,
+      projectId,
+      pipelineId: pipeline.id,
+      stageId,
+      contactId,
+      leadId,
+      leadId2,
+      noteId,
+      attachmentId,
+      consentId,
+      importId,
+    };
   });
 
   const [noticeId, auditEventId] = await asAdmin(async (c) => [

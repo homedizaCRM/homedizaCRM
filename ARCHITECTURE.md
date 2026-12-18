@@ -145,6 +145,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 - **Permissions** are strings such as `lead.read`, `lead.read.all`, `lead.update`, `lead.reassign`, `lead.export`, `contact.phone.reveal`, `unit.update`, `booking.create`, `invoice.issue`, `audit.read`, `settings.manage`, `user.invite`, `export.run`.
 - **Default matrix** lives in code (`policy/defaults.ts`). Tenants can grant extra permissions per role or per user in `role_grants` (Owner/Admin only, audited). Owner always keeps all permissions.
 - **Record scope** for leads, contacts, tasks and visits: `own` (owner_id = me), `team` (owner in my teams), `all`. Agents and telecallers default to `own + team` as the brief says. Channel partners see only leads they registered. The policy module returns a Drizzle `where` fragment (`policy.leadScope(ctx)`) that every list and get query must include.
+- **How scope is built (M2):** `own` = `owner_id = me OR created_by = me`; `team` adds leads owned by members of my teams; `all` (`lead.read.all`) = every live lead. Soft-deleted leads are always excluded. Contacts are visible only through a visible lead (`policy.contactScope`). A record outside scope answers _not found_. Duplicate warnings say how many matches are hidden from you, never who.
 - **2FA:** Owner and Admin must enrol TOTP before they can reach the app; the wrapper enforces it.
 
 ---
@@ -156,7 +157,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 - **Encrypted fields:** phone numbers, emails, PAN, bank account and IFSC, buyer address, document metadata where sensitive. Key rotation: new DEK version, lazy re-encrypt on write plus a background job.
 - **Duplicate search:** blind index `HMAC-SHA256(pepper_tenant, normalised value)`, where phone is normalised to E.164 (+91 by default) and email is lowercased and trimmed. Stored as `phone_hash` / `email_hash` with an index. The pepper is derived per tenant from a KMS-protected secret, so hashes do not match across tenants.
 - **Aadhaar:** never stored in full. Only `aadhaar_last4` is allowed. Zod schemas reject 12-digit Aadhaar-shaped values in free-text fields and imports; uploaded Aadhaar documents must be masked copies (UI notice).
-- **Documents:** S3 with SSE-KMS (per-tenant encryption context), private bucket, object keys `tenant/<tenantId>/...`, presigned GET/PUT URLs that live 60 s, issued only after a policy check. Content type and size are checked; downloads are audited.
+- **Documents:** S3 with SSE-KMS (per-tenant encryption context), private bucket, object keys `tenant/<tenantId>/...`, uploads go through the server (type sniffed from the bytes, 4 MB cap), and reads use presigned GET URLs that live 60 s, issued by `/api/files/<id>` only after a policy and scope check. Every view or download is audited (ADR 0008).
 - **Masking:** the serialiser for contacts returns `98XXXXXX21` unless `contact.phone.reveal` is granted. Click-to-call for masked roles uses the telephony provider's bridge API (server dials agent then buyer), so the full number never reaches the browser. WhatsApp actions go through server-side sends for the same reason.
 
 ---
@@ -207,6 +208,8 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 - `lead_projects` (interested projects), `notes`, `attachments` (documents and voice notes, polymorphic `entity_type/entity_id`), `activities` (timeline), `lead_merges` (merge history).
 - `inbound_leads`: raw payload, channel, received_at, dedupe result, resulting lead_id (M3). `routing_rules`, `routing_state` (round-robin cursor).
 - `tasks`, `site_visits`, `calls`, `whatsapp_templates`, `messages` (channel, provider id, delivery status history) (M4).
+
+**Lead import (M2):** upload (CSV or XLSX, 2 MB, 5,000 rows) → rows stored encrypted in `lead_import_rows` → column mapping (guessed from headers) → preview validates every row, dedupes against the firm and within the file, and shows counts (new, duplicate, invalid) → commit queues the `lead.import` pg-boss job with a server-written `tenantId`. The job claims the import, creates leads in chunks of 100 inside `withTenant`, records consent for every new contact, audits each lead and the summary, and is safe to run twice. Import rows are deleted after 30 days.
 
 **Inventory (M5):** `developers` (a tenant's record of a developer, with nullable `linked_tenant_id` for Phase 2), `projects` (RERA, geo point, amenities, possession date, nullable `owner_tenant_id`), `towers`, `floors`, `units` (`listing_kind: primary | resale | rental`, nullable `project_id` for resale, BHK, carpet/SBU, facing, floor, base price, PLC, status `available|hold|blocked|booked|sold`), `price_sheets`, `media`.
 

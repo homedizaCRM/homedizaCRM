@@ -146,3 +146,27 @@ export function formatBhk(bhk: readonly number[]): string {
   const sorted = [...bhk].sort((a, b) => a - b);
   return `${sorted.join(", ")} BHK`;
 }
+
+/**
+ * Parse an amount typed the Indian way into paise: "96 L", "96 lakh", "1.85 Cr", "1,85,00,000",
+ * "₹45000", "2.5cr". Returns null when it isn't a positive amount.
+ */
+export function parseINR(input: string): bigint | null {
+  const s = input
+    .trim()
+    .toLowerCase()
+    .replace(/[₹,\s]/g, "")
+    .replace(/^rs\.?/, "");
+  const m = /^(\d+(?:\.\d+)?)(cr|crore|crores|l|lac|lacs|lakh|lakhs|k)?$/.exec(s);
+  if (!m) return null;
+  const n = Number(m[1]);
+  const mult = m[2]?.startsWith("c")
+    ? CRORE
+    : m[2]?.startsWith("l")
+      ? LAKH
+      : m[2] === "k"
+        ? 1_000
+        : 1;
+  const r = Math.round(n * mult * 100);
+  return Number.isFinite(r) && r > 0 ? BigInt(r) : null;
+}

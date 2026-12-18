@@ -79,7 +79,7 @@ describe("background jobs", () => {
           )
         ).rows,
     );
-    expect(audit[0]?.after).toEqual({ invitesDeleted: 1 });
+    expect(audit[0]?.after).toMatchObject({ invitesDeleted: 1 });
   });
 });
 

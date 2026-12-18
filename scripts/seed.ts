@@ -4,14 +4,18 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
+  activities,
   developers,
   invites,
+  leadProjects,
+  leads,
+  notes,
   memberships,
   projects,
   teamMembers,
@@ -20,12 +24,20 @@ import {
   tenants,
   userMfa,
 } from "@/server/db/schema";
+import {
+  addActivity,
+  ensureDefaultPipeline,
+  insertContact,
+  recordConsents,
+} from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
+import { normalizePhone, maskPhone } from "@/lib/phone";
 import type { Role } from "@/server/policy/permissions";
 import { stopJobs } from "@/server/jobs/boss";
 import { uuidv7 } from "@/lib/uuid";
 import {
   SEED_DEVELOPERS,
+  SEED_LEADS,
   SEED_PROJECTS,
   SEED_TENANT_ID,
   SEED_TENANT_SLUG,
@@ -102,6 +114,116 @@ async function enrolTotp(userId: string) {
     });
 }
 
+/** Sample leads (M2). Idempotent: skipped when the firm already has leads. */
+async function seedLeads() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const created = await withTenant({ tenantId: SEED_TENANT_ID, userId: ids.owner }, async (tx) => {
+    const tenantId = SEED_TENANT_ID;
+    const [{ n }] = (await tx.select({ n: sql<number>`count(*)::int` }).from(leads)) as [
+      { n: number },
+    ];
+    if (n > 0) return 0;
+    const pipeline = await ensureDefaultPipeline(tx, tenantId);
+    const stageId = (name: string) => pipeline.stages.find((s) => s.name === name)!;
+    const projectRows = await tx.select({ id: projects.id, name: projects.name }).from(projects);
+    const contactByPhone = new Map<string, string>();
+    for (const l of SEED_LEADS) {
+      const by = l.owner ? ids[l.owner] : ids.partner;
+      const actor: AuditActor = { tenantId, userId: by, kind: "user", requestId: "seed" };
+      const phone = normalizePhone(l.phone)!;
+      const email = "email" in l ? l.email : null;
+      const at = new Date(Date.now() - l.days * 86_400_000 - 3_600_000);
+      const isRepeat = contactByPhone.has(phone);
+      // The repeat enquiry is a separate contact on purpose: it shows up as a duplicate to merge.
+      const contactId = await insertContact(tx, tenantId, by, {
+        name: l.name,
+        phone,
+        altPhone: null,
+        email,
+        pan: null,
+        aadhaarLast4: null,
+        language: null,
+        city: "Ahmedabad",
+      });
+      if (!isRepeat) contactByPhone.set(phone, contactId);
+      await recordConsents(
+        tx,
+        tenantId,
+        contactId,
+        by,
+        {
+          source: "partner" in l ? "channel_partner" : l.source === "walk_in" ? "walk_in" : "form",
+          purposes: ["servicing"],
+        },
+        { via: "seed" },
+      );
+      await record(tx, actor, {
+        action: "contact.create",
+        entityType: "contact",
+        entityId: contactId,
+        after: { name: l.name, phone: maskPhone(phone) },
+      });
+      const stage = stageId(l.stage);
+      const leadId = uuidv7();
+      await tx.insert(leads).values({
+        id: leadId,
+        tenantId,
+        contactId,
+        pipelineId: pipeline.id,
+        stageId: stage.id,
+        ownerId: l.owner ? ids[l.owner] : null,
+        createdBy: by,
+        source: l.source,
+        subSource: l.sub,
+        budgetMinPaise: l.min,
+        budgetMaxPaise: l.max,
+        bhk: [...l.bhk],
+        propertyTypes: ["apartment"],
+        localities: [...l.loc],
+        tags: [...l.tags],
+        closedAt: stage.category === "open" ? null : at,
+        lostReason: stage.category === "lost" ? "Bought elsewhere" : null,
+        createdAt: at,
+        lastActivityAt: at,
+        stageChangedAt: at,
+      });
+      const project = l.project ? projectRows.find((p) => p.name === l.project) : undefined;
+      if (project)
+        await tx.insert(leadProjects).values({ tenantId, leadId, projectId: project.id });
+      await tx.insert(activities).values({
+        id: uuidv7(),
+        tenantId,
+        leadId,
+        actorUserId: by,
+        kind: "created",
+        data: { stage: stage.name, source: l.source },
+        createdAt: at,
+      });
+      if (l.stage !== "New") {
+        const noteId = uuidv7();
+        await tx.insert(notes).values({
+          id: noteId,
+          tenantId,
+          leadId,
+          authorId: by,
+          body: "Spoke on the phone. Wants a corner unit with good ventilation; visiting this weekend.",
+        });
+        await addActivity(tx, tenantId, leadId, by, "note_added", { noteId });
+      }
+      await record(tx, actor, {
+        action: "lead.create",
+        entityType: "lead",
+        entityId: leadId,
+        after: { contactId, source: l.source, stageId: stage.id },
+      });
+    }
+    return SEED_LEADS.length;
+  });
+  if (created)
+    console.log(`Seeded ${created} sample leads (two share a phone number, to show merge).`);
+}
+
 async function main() {
   const exists = await withTenant({ tenantId: SEED_TENANT_ID }, (tx) =>
     tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, SEED_TENANT_ID)).limit(1),
@@ -111,6 +233,7 @@ async function main() {
     console.log(
       `Sabarmati Realty is already seeded${seedPassword ? "; sample user passwords are set" : ""}.`,
     );
+    await seedLeads();
     return;
   }
 
@@ -269,6 +392,7 @@ async function main() {
   console.log(
     "Seeded Sabarmati Realty (Ahmedabad): 8 users, 2 teams, 3 developers, 6 projects in Motera, Koteshwar and Chandkheda.",
   );
+  await seedLeads();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

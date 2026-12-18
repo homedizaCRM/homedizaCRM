@@ -7,7 +7,13 @@ import { useCallback, useEffect, useRef, useState, useTransition } from "react";
 import { commandSearch } from "@/server/actions/search";
 import { cn } from "@/lib/cn";
 
-type Result = { type: "project"; id: string; title: string; subtitle: string; href: string };
+type Result = {
+  type: "project" | "lead";
+  id: string;
+  title: string;
+  subtitle: string;
+  href: string;
+};
 
 export function useCommandPalette() {
   const [isOpen, setOpen] = useState(false);

@@ -1,0 +1,24 @@
+import { notFound } from "next/navigation";
+import { LeadDetailView } from "@/components/leads/lead-detail";
+import { load } from "@/server/ops/page";
+import { getLead, leadFormOptions } from "@/server/queries/leads";
+import { storageEnabled } from "@/server/storage";
+
+export const metadata = { title: "Lead" };
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!UUID.test(id)) notFound();
+  const d = await load(() => getLead.run({ leadId: id }));
+  const opts = await load(() => leadFormOptions.run({}));
+  return (
+    <LeadDetailView
+      d={d}
+      members={opts.members}
+      projectOptions={opts.projects}
+      storage={storageEnabled()}
+    />
+  );
+}

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { storageOrigin } from "@/lib/storage-origin";
 
 /**
  * Per-request CSP nonce and request id. Static security headers live in next.config.ts.
@@ -8,6 +9,8 @@ import { NextResponse, type NextRequest } from "next/server";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
+  // Voice notes play from 60-second presigned URLs on the storage host.
+  const files = storageOrigin(process.env);
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
@@ -15,6 +18,7 @@ export function proxy(request: NextRequest) {
     "style-src-attr 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
+    `media-src 'self' blob:${files ? ` ${files}` : ""}`,
     `connect-src 'self'${isDev ? " ws:" : ""}`,
     "object-src 'none'",
     "base-uri 'self'",

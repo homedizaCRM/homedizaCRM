@@ -17,6 +17,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "lead.create",
     "lead.update",
     "lead.reassign",
+    "lead.merge",
     "lead.import",
     "lead.export",
     "contact.phone.reveal",

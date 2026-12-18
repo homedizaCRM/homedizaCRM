@@ -23,5 +23,7 @@ export function applyTestEnv() {
     EMAIL_PROVIDER: "outbox",
     SMS_PROVIDER: "outbox",
     KEY_PROVIDER: "local",
+    STORAGE_PROVIDER: "disk",
+    STORAGE_DISK_DIR: ".tmp/test-files",
   });
 }

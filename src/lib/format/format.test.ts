@@ -56,3 +56,17 @@ describe("dates", () => {
     expect(formatBhk([3, 2])).toBe("2, 3 BHK");
   });
 });
+
+describe("parseINR", () => {
+  it("reads Indian amounts", async () => {
+    const { parseINR } = await import("./index");
+    expect(parseINR("96 L")).toBe(9_600_000_00n);
+    expect(parseINR("1.85 Cr")).toBe(18_500_000_00n);
+    expect(parseINR("1,85,00,000")).toBe(18_500_000_00n);
+    expect(parseINR("₹45000")).toBe(45_000_00n);
+    expect(parseINR("2.5cr")).toBe(25_000_000_00n);
+    expect(parseINR("80 lakh")).toBe(8_000_000_00n);
+    expect(parseINR("abc")).toBeNull();
+    expect(parseINR("0")).toBeNull();
+  });
+});

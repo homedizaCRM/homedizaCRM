@@ -34,6 +34,24 @@ const EnvSchema = z
     SMS_PROVIDER: z.enum(["console", "outbox", "msg91"]).default("console"),
     MSG91_AUTH_KEY: z.string().optional(),
     MSG91_TEMPLATE_ID: z.string().optional(),
+    /**
+     * Where documents and voice notes are kept. none: uploads are switched off. disk: a local
+     * folder, development and test only. s3: a private bucket (AWS S3, MinIO, or any S3 API).
+     */
+    STORAGE_PROVIDER: z.enum(["none", "disk", "s3"]).default("none"),
+    STORAGE_DISK_DIR: z.string().default(".data/files"),
+    S3_BUCKET: z.string().optional(),
+    S3_REGION: z.string().optional(),
+    S3_ENDPOINT: z.url().optional(),
+    S3_FORCE_PATH_STYLE: z
+      .enum(["true", "false"])
+      .default("false")
+      .transform((v) => v === "true"),
+    S3_ACCESS_KEY_ID: z.string().optional(),
+    S3_SECRET_ACCESS_KEY: z.string().optional(),
+    /** Server-side encryption. aws:kms (with S3_KMS_KEY_ID) is required in staging and production. */
+    S3_SSE: z.enum(["aws:kms", "AES256", "none"]).default("aws:kms"),
+    S3_KMS_KEY_ID: z.string().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.KEY_PROVIDER === "local" && !env.LOCAL_MASTER_KEY) {
@@ -48,6 +66,24 @@ const EnvSchema = z
         code: "custom",
         path: ["KMS_KEY_ID"],
         message: "required when KEY_PROVIDER=kms",
+      });
+    }
+    if (env.STORAGE_PROVIDER === "s3" && !env.S3_BUCKET) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["S3_BUCKET"],
+        message: "required when STORAGE_PROVIDER=s3",
+      });
+    }
+    if (
+      env.STORAGE_PROVIDER === "disk" &&
+      env.APP_ENV !== "development" &&
+      env.APP_ENV !== "test"
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["STORAGE_PROVIDER"],
+        message: "disk storage is for development and test only",
       });
     }
     const deployed =
@@ -75,6 +111,13 @@ const EnvSchema = z
           code: "custom",
           path: ["KEY_PROVIDER"],
           message: "staging and production must use kms",
+        });
+      }
+      if (env.STORAGE_PROVIDER === "s3" && (env.S3_SSE !== "aws:kms" || !env.S3_KMS_KEY_ID)) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["S3_SSE"],
+          message: "staging and production must use SSE-KMS (S3_SSE=aws:kms and S3_KMS_KEY_ID)",
         });
       }
       if (env.EMAIL_PROVIDER !== "ses" || env.SMS_PROVIDER !== "msg91") {

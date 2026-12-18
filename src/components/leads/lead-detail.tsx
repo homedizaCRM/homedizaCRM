@@ -1,0 +1,196 @@
+"use client";
+import { ArrowLeft, CalendarClock, MessageCircle, Phone, Sparkles } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { useState } from "react";
+import { EmptyState } from "@/components/crm/blocks";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Field, Select } from "@/components/ui/input";
+import { Alert, Avatar } from "@/components/ui/misc";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/server/actions/leads";
+import type { LeadDetail } from "@/server/queries/leads";
+import { formatDate } from "@/lib/format";
+import { StageChip } from "./bits";
+import {
+  ConsentPanel,
+  ContactPanel,
+  DocumentsPanel,
+  DuplicatesPanel,
+  RequirementPanel,
+  Timeline,
+  useRun,
+} from "./lead-panels";
+
+export function LeadDetailView({
+  d,
+  members,
+  projectOptions,
+  storage,
+}: {
+  d: LeadDetail;
+  members: { userId: string; name: string }[];
+  projectOptions: { id: string; name: string }[];
+  storage: boolean;
+}) {
+  const t = useTranslations("leads");
+  const td = useTranslations("leads.detail");
+  const router = useRouter();
+  const phone = d.contact.phone;
+  const { run, pending, error } = useRun();
+  const [owner, setOwner] = useState(d.lead.ownerId ?? "");
+
+  const changeStage = (stageId: string) => {
+    const s = d.stages.find((x) => x.id === stageId);
+    const lostReason = s?.category === "lost" ? (prompt(td("lostReasonPrompt")) ?? null) : null;
+    run(() => changeStageAction({ leadId: d.lead.id, stageId, lostReason }));
+  };
+
+  return (
+    <div className="space-y-5">
+      {/* Sticky header: name, stage, owner, call, WhatsApp */}
+      <div className="glass-shine sticky top-2 z-20 rounded-[var(--radius-card)] p-4 sm:p-5">
+        <Link
+          href="/leads"
+          className="text-ink-muted hover:text-brand-900 mb-2 inline-flex items-center gap-1 text-[13px]"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> {td("back")}
+        </Link>
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-brand-900 truncate text-2xl font-semibold tracking-tight">
+                {d.contact.name}
+              </h1>
+              {d.stage ? <StageChip name={d.stage.name} tone={d.stage.tone} /> : null}
+            </div>
+            <p className="text-ink-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
+              {phone ? <span className="text-ink-soft tabular-nums">{phone.display}</span> : null}
+              <span className="inline-flex items-center gap-1.5">
+                <Avatar name={d.lead.ownerName ?? "?"} className="size-5 text-[9px]" />
+                {d.lead.ownerName ?? t("unassigned")}
+              </span>
+              <span>{td("createdOn", { date: formatDate(d.lead.createdAt) })}</span>
+            </p>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {phone?.tel ? (
+              <>
+                <Button asChild variant="secondary">
+                  <a href={`tel:${phone.tel}`}>
+                    <Phone aria-hidden /> {td("call")}
+                  </a>
+                </Button>
+                <Button asChild variant="whatsapp">
+                  <a href={`https://wa.me/${phone.wa}`} target="_blank" rel="noopener noreferrer">
+                    <MessageCircle aria-hidden /> {td("whatsapp")}
+                  </a>
+                </Button>
+              </>
+            ) : phone?.masked ? (
+              <p className="text-ink-muted max-w-xs text-[12px]">{td("maskedHint")}</p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {error ? <Alert tone="error">{error}</Alert> : null}
+
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
+        <Tabs defaultValue="details" className="min-w-0">
+          <TabsList className="mb-4 max-w-full overflow-x-auto">
+            <TabsTrigger value="details">{td("tabs.details")}</TabsTrigger>
+            <TabsTrigger value="activity">{td("tabs.activity")}</TabsTrigger>
+            <TabsTrigger value="matches">{td("tabs.matches")}</TabsTrigger>
+            <TabsTrigger value="documents">{td("tabs.documents")}</TabsTrigger>
+          </TabsList>
+          <TabsContent value="details" className="space-y-5">
+            <RequirementPanel d={d} projectOptions={projectOptions} />
+            <ContactPanel d={d} />
+            <ConsentPanel d={d} />
+            <DuplicatesPanel d={d} />
+          </TabsContent>
+          <TabsContent value="activity">
+            <Timeline d={d} />
+          </TabsContent>
+          <TabsContent value="matches">
+            <EmptyState icon={Sparkles} title={td("matchesTitle")} body={td("matchesBody")} />
+          </TabsContent>
+          <TabsContent value="documents">
+            <DocumentsPanel d={d} storage={storage} />
+          </TabsContent>
+        </Tabs>
+
+        {/* Right rail: next task, stage, owner */}
+        <aside className="space-y-4" aria-label={td("actions")}>
+          <Card className="p-5">
+            <h2 className="text-brand-900 mb-2 flex items-center gap-2 text-[17px] font-semibold">
+              <CalendarClock className="text-brand-700 size-5" aria-hidden /> {td("nextTask")}
+            </h2>
+            <p className="text-ink-muted text-[13px]">{td("nextTaskEmpty")}</p>
+          </Card>
+          <Card className="space-y-4 p-5">
+            <Field label={td("stage")} htmlFor="rail-stage">
+              <Select
+                id="rail-stage"
+                value={d.lead.stageId}
+                disabled={!d.can.update || pending}
+                onChange={(e) => changeStage(e.target.value)}
+              >
+                {d.stages.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+            {d.can.reassign ? (
+              <Field label={td("owner")} htmlFor="rail-owner">
+                <div className="flex gap-2">
+                  <Select id="rail-owner" value={owner} onChange={(e) => setOwner(e.target.value)}>
+                    {!d.lead.ownerId ? <option value="">{t("unassigned")}</option> : null}
+                    {members.map((m) => (
+                      <option key={m.userId} value={m.userId}>
+                        {m.name}
+                      </option>
+                    ))}
+                  </Select>
+                  <Button
+                    variant="secondary"
+                    disabled={!owner || owner === d.lead.ownerId || pending}
+                    onClick={() =>
+                      run(() => reassignLeadsAction({ leadIds: [d.lead.id], ownerId: owner }))
+                    }
+                  >
+                    {t("reassign")}
+                  </Button>
+                </div>
+              </Field>
+            ) : null}
+            <p className="text-ink-muted text-[12px]">
+              {td("lastActivity", { date: formatDate(d.lead.lastActivityAt) })}
+            </p>
+          </Card>
+          {d.can.remove ? (
+            <Button
+              variant="ghost"
+              className="w-full text-rose-700"
+              disabled={pending}
+              onClick={() =>
+                confirm(td("deleteConfirm")) &&
+                run(
+                  () => deleteLeadAction({ leadId: d.lead.id }),
+                  () => router.push("/leads"),
+                )
+              }
+            >
+              {td("delete")}
+            </Button>
+          ) : null}
+        </aside>
+      </div>
+    </div>
+  );
+}

@@ -25,6 +25,8 @@ export const E2E_ENV = {
   MIGRATION_DATABASE_URL: withDb(process.env.MIGRATION_DATABASE_URL),
   EMAIL_PROVIDER: "outbox",
   SMS_PROVIDER: "outbox",
+  STORAGE_PROVIDER: "disk",
+  STORAGE_DISK_DIR: ".tmp/e2e-files",
   NEXT_TELEMETRY_DISABLED: "1",
 };
 

@@ -19,6 +19,16 @@ export type IsolationFixture = {
   projectId: string;
   noticeId: string;
   auditEventId: string;
+  pipelineId: string;
+  stageId: string;
+  contactId: string;
+  leadId: string;
+  /** A second lead (own contact) so merge probes have two of B's leads. */
+  leadId2: string;
+  noteId: string;
+  attachmentId: string;
+  consentId: string;
+  importId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

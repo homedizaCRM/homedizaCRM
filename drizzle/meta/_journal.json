@@ -22,6 +22,20 @@
       "when": 1797620246710,
       "tag": "0002_m1_security",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797636087457,
+      "tag": "0003_m2_crm",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797636090101,
+      "tag": "0004_m2_security",
+      "breakpoints": true
     }
   ]
 }

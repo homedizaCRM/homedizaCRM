@@ -22,7 +22,8 @@ const nextConfig: NextConfig = {
   poweredByHeader: false,
   serverExternalPackages: ["pg", "pg-boss"],
   experimental: {
-    serverActions: { bodySizeLimit: "2mb" },
+    // Documents and voice notes go up to 4 MB (Vercel caps request bodies at 4.5 MB).
+    serverActions: { bodySizeLimit: "4.5mb" },
   },
   async headers() {
     return [
