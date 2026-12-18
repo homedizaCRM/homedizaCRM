@@ -1,0 +1,41 @@
+import "server-only";
+import { runAuditChainVerify, runRetentionSweep } from "./handlers";
+import { jobs, tenantJobPayload } from "./boss";
+import { QUEUES } from "./queues";
+
+export type NightlyReport = {
+  tenants: number;
+  invitesDeleted: number;
+  chainsBroken: number;
+  failures: number;
+};
+
+/**
+ * Run the nightly per-tenant jobs in one pass, for hosts without a long-running worker (Vercel Cron).
+ * Tenant ids come from the pg-boss schedules written by the server when each firm was created,
+ * never from the request. Each tenant runs in its own withTenant() transaction.
+ */
+export async function runNightly(): Promise<NightlyReport> {
+  const boss = await jobs();
+  const report: NightlyReport = { tenants: 0, invitesDeleted: 0, chainsBroken: 0, failures: 0 };
+
+  const tenantIds = new Set<string>();
+  for (const queue of [QUEUES.retentionSweep, QUEUES.auditChainVerify]) {
+    for (const s of await boss.getSchedules(queue)) {
+      const parsed = tenantJobPayload.safeParse(s.data);
+      if (parsed.success) tenantIds.add(parsed.data.tenantId);
+    }
+  }
+
+  for (const tenantId of tenantIds) {
+    report.tenants++;
+    try {
+      report.invitesDeleted += (await runRetentionSweep(tenantId)).invitesDeleted;
+      if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
+    } catch (e) {
+      report.failures++;
+      console.error("[nightly] tenant job failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+  return report;
+}

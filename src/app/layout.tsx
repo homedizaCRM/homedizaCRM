@@ -5,6 +5,7 @@ import { headers } from "next/headers";
 import { getMessages, getTranslations } from "next-intl/server";
 import { CspNonce } from "@/components/pwa/csp-nonce";
 import { RegisterServiceWorker } from "@/components/pwa/register-sw";
+import { env } from "@/server/env";
 import "./globals.css";
 
 const poppins = Poppins({
@@ -39,10 +40,20 @@ export default async function RootLayout({ children }: { children: React.ReactNo
   // per-request CSP nonce set in src/proxy.ts (static pages cannot carry a nonce).
   const nonce = (await headers()).get("x-nonce");
   const messages = await getMessages();
+  const t = await getTranslations("app");
+  const demo = env().APP_ENV === "demo";
   return (
     <html lang="en-IN" className={poppins.variable}>
       <body className="min-h-dvh">
         <CspNonce nonce={nonce} />
+        {demo ? (
+          <p
+            role="note"
+            className="bg-amber-50 px-4 py-1.5 text-center text-[12px] font-medium text-amber-900"
+          >
+            {t("demoBanner")}
+          </p>
+        ) : null}
         <NextIntlClientProvider messages={messages} timeZone="Asia/Kolkata" locale="en">
           {children}
           <RegisterServiceWorker />

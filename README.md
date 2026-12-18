@@ -8,10 +8,10 @@ changing anything.
 
 ## Status
 
-| Milestone | Scope | State |
-|---|---|---|
+| Milestone         | Scope                                                                                                                                         | State    |
+| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
 | **M1 Foundation** | Auth (email/phone OTP, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
-| M2 to M8 | Leads, inbound, follow-ups and visits, inventory, matching, bookings and GST, reports | Next |
+| M2 to M8          | Leads, inbound, follow-ups and visits, inventory, matching, bookings and GST, reports                                                         | Next     |
 
 ## Run it locally
 
@@ -46,15 +46,15 @@ Run `pnpm worker` in another terminal for nightly jobs.
 
 ### Sample firm: Sabarmati Realty, Ahmedabad (fictional)
 
-| Email | Role | 2FA |
-|---|---|---|
-| owner@sabarmati.example.com | Owner | yes |
-| admin@sabarmati.example.com | Admin | yes |
-| manager@sabarmati.example.com | Sales Manager | |
-| agent@sabarmati.example.com, agent2@… | Sales Agent | |
-| telecaller@sabarmati.example.com | Telecaller | |
-| accounts@sabarmati.example.com | Accounts | |
-| partner@sabarmati.example.com | Channel Partner | |
+| Email                                 | Role            | 2FA |
+| ------------------------------------- | --------------- | --- |
+| owner@sabarmati.example.com           | Owner           | yes |
+| admin@sabarmati.example.com           | Admin           | yes |
+| manager@sabarmati.example.com         | Sales Manager   |     |
+| agent@sabarmati.example.com, agent2@… | Sales Agent     |     |
+| telecaller@sabarmati.example.com      | Telecaller      |     |
+| accounts@sabarmati.example.com        | Accounts        |     |
+| partner@sabarmati.example.com         | Channel Partner |     |
 
 For Owner and Admin, add the seed TOTP key `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` to any authenticator
 app. It is for local seed data only; the seed refuses to run outside `APP_ENV=development` or `test`.
@@ -75,21 +75,27 @@ The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chand
 10. Sign up with a new email: create a firm, set up 2FA (required for owners), and see an empty firm.
 11. **More → Design system** (`/design`): every token and component.
 
+## Deploy a demo (Vercel + Supabase)
+
+Step by step: [docs/deploy-vercel.md](./docs/deploy-vercel.md). In short: create a Supabase project
+(Mumbai), run `pnpm deploy:db --seed` from your computer with a git-ignored `.env.deploy`, import the
+repository in Vercel and add the listed environment variables. A demo holds fictional data only.
+
 ## Commands
 
-| Command | Does |
-|---|---|
-| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js app |
-| `pnpm worker` | pg-boss worker (retention sweep, audit chain check) |
-| `pnpm db:up` | Postgres 16, MinIO and Mailpit in Docker |
-| `pnpm db:roles` | Create or update the roles `homediza_owner`, `homediza_app` and `homediza_auth` |
-| `pnpm db:generate` | drizzle-kit generate (then add FORCE RLS and grants by hand) |
-| `pnpm db:migrate` | Apply migrations as the owner, set up the job schema |
-| `pnpm db:seed` / `pnpm db:reset` | Seed the sample firm / drop, recreate, migrate and seed |
-| `pnpm typecheck` / `pnpm lint` | TypeScript strict, ESLint (including project security rules) |
-| `pnpm test` | Unit tests and database tests (uses `homediza_test`) |
-| `pnpm test:isolation` | Tenant isolation suite: every action, query and route, plus RLS catalogue checks |
-| `pnpm e2e` | Playwright against a production build on port 3100 with `homediza_e2e` |
+| Command                                  | Does                                                                             |
+| ---------------------------------------- | -------------------------------------------------------------------------------- |
+| `pnpm dev` / `pnpm build` / `pnpm start` | Next.js app                                                                      |
+| `pnpm worker`                            | pg-boss worker (retention sweep, audit chain check)                              |
+| `pnpm db:up`                             | Postgres 16, MinIO and Mailpit in Docker                                         |
+| `pnpm db:roles`                          | Create or update the roles `homediza_owner`, `homediza_app` and `homediza_auth`  |
+| `pnpm db:generate`                       | drizzle-kit generate (then add FORCE RLS and grants by hand)                     |
+| `pnpm db:migrate`                        | Apply migrations as the owner, set up the job schema                             |
+| `pnpm db:seed` / `pnpm db:reset`         | Seed the sample firm / drop, recreate, migrate and seed                          |
+| `pnpm typecheck` / `pnpm lint`           | TypeScript strict, ESLint (including project security rules)                     |
+| `pnpm test`                              | Unit tests and database tests (uses `homediza_test`)                             |
+| `pnpm test:isolation`                    | Tenant isolation suite: every action, query and route, plus RLS catalogue checks |
+| `pnpm e2e`                               | Playwright against a production build on port 3100 with `homediza_e2e`           |
 
 ## Security in one screen
 

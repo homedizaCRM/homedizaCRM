@@ -2,7 +2,7 @@
 import { dbNameFrom, dropDatabase, ensureRolesAndDatabase, requireEnv } from "./lib/db-admin";
 import { runMigrations } from "./migrate";
 
-if (process.env.APP_ENV !== "development" && process.env.APP_ENV !== "test") {
+if (!["development", "test"].includes(process.env.APP_ENV ?? "")) {
   console.error("Refusing to reset a database outside APP_ENV=development or test.");
   process.exit(1);
 }

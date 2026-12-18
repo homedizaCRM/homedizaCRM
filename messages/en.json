@@ -2,7 +2,8 @@
   "app": {
     "name": "HomedizaCRM",
     "tagline": "Find It, Make It Yours",
-    "description": "The CRM for Indian real estate firms. Leads, visits, inventory and brokerage in one place."
+    "description": "The CRM for Indian real estate firms. Leads, visits, inventory and brokerage in one place.",
+    "demoBanner": "Demo with sample data. Please don't enter real customer details."
   },
   "common": {
     "save": "Save",

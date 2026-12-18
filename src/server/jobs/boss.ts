@@ -2,6 +2,7 @@ import "server-only";
 import { PgBoss } from "pg-boss";
 import { z } from "zod";
 import { env } from "@/server/env";
+import { pgConnection } from "@/lib/pg-connection";
 import { JOB_SCHEMA, QUEUES } from "./queues";
 
 /**
@@ -10,7 +11,8 @@ import { JOB_SCHEMA, QUEUES } from "./queues";
  */
 export function createBoss(opts: { worker: boolean }) {
   return new PgBoss({
-    connectionString: env().DATABASE_URL,
+    ...pgConnection(env().DATABASE_URL, env().DATABASE_CA_CERT),
+    max: 2,
     schema: JOB_SCHEMA,
     migrate: false,
     createSchema: false,

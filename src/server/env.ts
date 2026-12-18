@@ -8,10 +8,20 @@ const base64Key = z
 const EnvSchema = z
   .object({
     /** Where this deployment runs. Required (no default) so a production deploy cannot fall back to dev keys. */
-    APP_ENV: z.enum(["development", "test", "staging", "production"]),
+    /**
+     * demo: a public deployment with fictional seed data only. https and a verified database TLS
+     * certificate are required, but local keys and console OTPs are allowed. Never load real data.
+     */
+    APP_ENV: z.enum(["development", "test", "demo", "staging", "production"]),
     APP_URL: z.url(),
     DATABASE_URL: z.string().min(1),
     AUTH_DATABASE_URL: z.string().min(1),
+    /** PEM of the database server's CA. When set, TLS is required and verified. */
+    DATABASE_CA_CERT: z.string().optional(),
+    /** Connections per pool. Keep low on serverless (Vercel) behind a pooler. */
+    DB_POOL_MAX: z.coerce.number().int().min(1).max(50).default(10),
+    /** Shared secret Vercel Cron sends as `Authorization: Bearer <secret>`. */
+    CRON_SECRET: z.string().min(32).optional(),
     BETTER_AUTH_SECRET: z.string().min(32),
     KEY_PROVIDER: z.enum(["local", "kms"]).default("local"),
     LOCAL_MASTER_KEY: base64Key.optional(),
@@ -38,6 +48,24 @@ const EnvSchema = z
         path: ["KMS_KEY_ID"],
         message: "required when KEY_PROVIDER=kms",
       });
+    }
+    const deployed =
+      env.APP_ENV === "demo" || env.APP_ENV === "staging" || env.APP_ENV === "production";
+    if (deployed) {
+      if (!env.APP_URL.startsWith("https://")) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["APP_URL"],
+          message: "deployed environments must use https",
+        });
+      }
+      if (!env.DATABASE_CA_CERT?.trim()) {
+        ctx.addIssue({
+          code: "custom",
+          path: ["DATABASE_CA_CERT"],
+          message: "deployed environments must verify database TLS",
+        });
+      }
     }
     if (env.APP_ENV === "production" || env.APP_ENV === "staging") {
       if (env.KEY_PROVIDER !== "kms") {

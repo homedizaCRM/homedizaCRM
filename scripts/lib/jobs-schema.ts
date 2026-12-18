@@ -1,11 +1,12 @@
 import { PgBoss } from "pg-boss";
 import pg from "pg";
+import { pgConnection } from "../../src/lib/pg-connection";
 import { ALL_QUEUES, JOB_SCHEMA } from "../../src/server/jobs/queues";
 
 /** Install or upgrade the pg-boss schema as the owner, create queues, then grant the app role DML only. */
 export async function setupJobSchema(ownerUrl: string) {
   const boss = new PgBoss({
-    connectionString: ownerUrl,
+    ...pgConnection(ownerUrl),
     schema: JOB_SCHEMA,
     supervise: false,
     schedule: false,
@@ -18,7 +19,7 @@ export async function setupJobSchema(ownerUrl: string) {
   }
   await boss.stop({ graceful: false });
 
-  const c = new pg.Client({ connectionString: ownerUrl });
+  const c = new pg.Client(pgConnection(ownerUrl));
   await c.connect();
   try {
     await c.query(`GRANT USAGE ON SCHEMA ${JOB_SCHEMA} TO homediza_app`);

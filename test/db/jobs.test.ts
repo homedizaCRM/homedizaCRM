@@ -82,3 +82,21 @@ describe("background jobs", () => {
     expect(audit[0]?.after).toEqual({ invitesDeleted: 1 });
   });
 });
+
+describe("nightly cron runner", () => {
+  it("runs the jobs for every scheduled tenant", async () => {
+    const { runNightly } = await import("@/server/jobs/nightly");
+    const t = await buildTenant("Nightly");
+    const report = await runNightly();
+    expect(report.tenants).toBeGreaterThanOrEqual(1);
+    const verified = await asAdmin(
+      async (c) =>
+        (
+          await c.query("SELECT count(*)::int AS n FROM pgboss.schedule WHERE key = $1", [
+            t.tenantId,
+          ])
+        ).rows[0].n,
+    );
+    expect(verified).toBe(2);
+  });
+});

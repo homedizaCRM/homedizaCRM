@@ -17,6 +17,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env scripts/seed.ts",
+    "deploy:db": "tsx --env-file=.env.deploy scripts/deploy-db.ts",
     "db:reset": "tsx --env-file-if-exists=.env scripts/db-reset.ts && pnpm db:seed",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",

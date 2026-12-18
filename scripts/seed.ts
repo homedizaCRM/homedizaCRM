@@ -34,8 +34,8 @@ import {
   type SeedUserKey,
 } from "./seed-data";
 
-if (process.env.APP_ENV !== "development" && process.env.APP_ENV !== "test") {
-  console.error("Refusing to seed sample data outside APP_ENV=development or test.");
+if (!["development", "test", "demo"].includes(process.env.APP_ENV ?? "")) {
+  console.error("Refusing to seed sample data outside APP_ENV=development, test or demo.");
   process.exit(1);
 }
 

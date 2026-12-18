@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import pg from "pg";
 import { isUuid } from "@/lib/uuid";
+import { pgConnection } from "@/lib/pg-connection";
 import { env } from "@/server/env";
 import * as schema from "./schema";
 
@@ -21,8 +22,8 @@ const pools: Pools = (g.__hdzPools ??= {});
 function appDb(): Db {
   if (!pools.app) {
     const pool = new pg.Pool({
-      connectionString: env().DATABASE_URL,
-      max: 10,
+      ...pgConnection(env().DATABASE_URL, env().DATABASE_CA_CERT),
+      max: env().DB_POOL_MAX,
       application_name: "homediza-app",
     });
     pools.app = { pool, db: drizzle(pool, { schema, casing: "snake_case" }) };
@@ -34,8 +35,8 @@ function appDb(): Db {
 export function authDb(): Db {
   if (!pools.auth) {
     const pool = new pg.Pool({
-      connectionString: env().AUTH_DATABASE_URL,
-      max: 5,
+      ...pgConnection(env().AUTH_DATABASE_URL, env().DATABASE_CA_CERT),
+      max: Math.min(5, env().DB_POOL_MAX),
       application_name: "homediza-auth",
     });
     pools.auth = { pool, db: drizzle(pool, { schema, casing: "snake_case" }) };
