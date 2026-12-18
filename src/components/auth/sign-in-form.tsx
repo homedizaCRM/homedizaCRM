@@ -1,173 +1,267 @@
 "use client";
-import { hardNavigate } from "@/lib/navigate";
-import { ArrowLeft, Mail, Smartphone } from "lucide-react";
-
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Field, Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { authClient } from "@/lib/auth-client";
-import { normalizePhone } from "@/lib/phone";
+import { hardNavigate } from "@/lib/navigate";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/password";
+
+const linkClass =
+  "text-brand-700 hover:text-brand-900 inline-flex min-h-10 items-center rounded-lg hover:underline focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none";
+
+/** Same-site relative paths only, so `next` cannot be an open redirect. */
+const withNext = (path: string, next: string) =>
+  next === "/today" ? path : `${path}?next=${encodeURIComponent(next)}`;
 
 export function SignInForm({ next }: { next: string }) {
   const t = useTranslations("auth");
-  return (
-    <Tabs defaultValue="email">
-      <TabsList className="mb-5 w-full">
-        <TabsTrigger value="email" className="flex-1">
-          <Mail className="mr-1.5 size-4" aria-hidden /> {t("useEmail")}
-        </TabsTrigger>
-        <TabsTrigger value="phone" className="flex-1">
-          <Smartphone className="mr-1.5 size-4" aria-hidden /> {t("usePhone")}
-        </TabsTrigger>
-      </TabsList>
-      <TabsContent value="email">
-        <OtpFlow kind="email" next={next} />
-      </TabsContent>
-      <TabsContent value="phone">
-        <OtpFlow kind="phone" next={next} />
-      </TabsContent>
-    </Tabs>
-  );
-}
-
-function OtpFlow({ kind, next }: { kind: "email" | "phone"; next: string }) {
-  const t = useTranslations("auth");
   const te = useTranslations("errors");
-  const [stage, setStage] = useState<"id" | "code">("id");
-  const [id, setId] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
 
-  const send = () =>
-    start(async () => {
-      setError(null);
-      if (kind === "email") {
-        const r = await authClient.emailOtp.sendVerificationOtp({
-          email: id.trim(),
-          type: "sign-in",
-        });
-        if (r.error) return setError(r.error.status === 429 ? te("rate_limited") : te("internal"));
-      } else {
-        const e164 = normalizePhone(id);
-        if (!e164) return setError(te("validation"));
-        setId(e164);
-        const r = await authClient.phoneNumber.sendOtp({ phoneNumber: e164 });
-        if (r.error) return setError(r.error.status === 429 ? te("rate_limited") : te("internal"));
-      }
-      setStage("code");
-    });
-
-  const verify = (code: string) =>
-    start(async () => {
-      setError(null);
-      const r =
-        kind === "email"
-          ? await authClient.signIn.emailOtp({ email: id.trim(), otp: code })
-          : await authClient.phoneNumber.verify({ phoneNumber: id, code });
-      if (r.error) return setError(r.error.status === 429 ? te("rate_limited") : t("invalidCode"));
-      hardNavigate(next);
-    });
-
-  if (stage === "id") {
-    return (
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          send();
-        }}
-      >
-        {kind === "email" ? (
-          <Field label={t("email")} htmlFor="signin-email">
-            <Input
-              id="signin-email"
-              type="email"
-              autoComplete="email"
-              inputMode="email"
-              required
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              placeholder="you@yourfirm.in"
-            />
-          </Field>
-        ) : (
-          <Field label={t("phone")} htmlFor="signin-phone" hint={t("phoneHint")}>
-            <div className="flex gap-2">
-              <span className="glass-inset text-ink-soft inline-flex h-10 items-center rounded-[var(--radius-control)] px-3 text-[15px]">
-                +91
-              </span>
-              <Input
-                id="signin-phone"
-                type="tel"
-                autoComplete="tel-national"
-                inputMode="tel"
-                required
-                value={id}
-                onChange={(e) => setId(e.target.value)}
-                placeholder="98765 43210"
-              />
-            </div>
-          </Field>
-        )}
-        {error ? <Alert tone="error">{error}</Alert> : null}
-        <Button type="submit" size="lg" className="w-full" loading={pending}>
-          {t("sendCode")}
-        </Button>
-      </form>
-    );
-  }
   return (
     <form
       className="space-y-4"
       onSubmit={(e) => {
         e.preventDefault();
-        verify(String(new FormData(e.currentTarget).get("code") ?? ""));
+        const f = new FormData(e.currentTarget);
+        start(async () => {
+          setError(null);
+          const r = await authClient.signIn.email({
+            email: String(f.get("email") ?? "").trim(),
+            password: String(f.get("password") ?? ""),
+          });
+          if (r.error)
+            return setError(r.error.status === 429 ? te("rate_limited") : t("invalidLogin"));
+          hardNavigate(next);
+        });
       }}
     >
-      <Alert tone="info">
-        {kind === "email" ? t("codeSentEmail", { email: id }) : t("codeSentPhone", { phone: id })}
-      </Alert>
-      <Field label={t("code")} htmlFor={`code-${kind}`}>
+      <Field label={t("email")} htmlFor="signin-email">
         <Input
-          id={`code-${kind}`}
-          name="code"
-          inputMode="numeric"
-          autoComplete="one-time-code"
-          pattern="\d{6}"
-          maxLength={6}
+          id="signin-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
           required
-          autoFocus
-          className="text-center text-[20px] tracking-[0.4em]"
+          placeholder="you@yourfirm.in"
+        />
+      </Field>
+      <Field label={t("password")} htmlFor="signin-password">
+        <Input
+          id="signin-password"
+          name="password"
+          type="password"
+          autoComplete="current-password"
+          required
+          maxLength={PASSWORD_MAX}
+        />
+      </Field>
+      <div className="-mt-2 flex justify-end text-[13px]">
+        <Link href="/forgot-password" className={linkClass}>
+          {t("forgot")}
+        </Link>
+      </div>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <Button type="submit" size="lg" className="w-full" loading={pending}>
+        {t("signIn")}
+      </Button>
+      <p className="text-ink-soft text-center text-[14px]">
+        {t("noAccount")}{" "}
+        <Link href={withNext("/sign-up", next)} className={linkClass}>
+          {t("createAccount")}
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export function SignUpForm({ next }: { next: string }) {
+  const t = useTranslations("auth");
+  const te = useTranslations("errors");
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        start(async () => {
+          setError(null);
+          const r = await authClient.signUp.email({
+            name: String(f.get("name") ?? "").trim(),
+            email: String(f.get("email") ?? "").trim(),
+            password: String(f.get("password") ?? ""),
+          });
+          if (r.error) {
+            if (r.error.status === 429) return setError(te("rate_limited"));
+            if (r.error.code === "USER_ALREADY_EXISTS" || r.error.status === 422)
+              return setError(t("emailTaken"));
+            return setError(t("signUpFailed", { min: PASSWORD_MIN }));
+          }
+          hardNavigate(next);
+        });
+      }}
+    >
+      <Field label={t("name")} htmlFor="signup-name">
+        <Input id="signup-name" name="name" autoComplete="name" required maxLength={120} />
+      </Field>
+      <Field label={t("email")} htmlFor="signup-email">
+        <Input
+          id="signup-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
+          placeholder="you@yourfirm.in"
+        />
+      </Field>
+      <NewPasswordField id="signup-password" />
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <Button type="submit" size="lg" className="w-full" loading={pending}>
+        {t("createAccount")}
+      </Button>
+      <p className="text-ink-soft text-center text-[14px]">
+        {t("haveAccount")}{" "}
+        <Link href={withNext("/sign-in", next)} className={linkClass}>
+          {t("signIn")}
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+function NewPasswordField({ id }: { id: string }) {
+  const t = useTranslations("auth");
+  return (
+    <Field label={t("newPassword")} htmlFor={id} hint={t("passwordHint", { min: PASSWORD_MIN })}>
+      <Input
+        id={id}
+        name="password"
+        type="password"
+        autoComplete="new-password"
+        required
+        minLength={PASSWORD_MIN}
+        maxLength={PASSWORD_MAX}
+      />
+    </Field>
+  );
+}
+
+export function ForgotPasswordForm() {
+  const t = useTranslations("auth");
+  const te = useTranslations("errors");
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  if (sent) return <Alert tone="info">{t("resetSent")}</Alert>;
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        start(async () => {
+          setError(null);
+          const r = await authClient.requestPasswordReset({
+            email: String(f.get("email") ?? "").trim(),
+            redirectTo: "/reset-password",
+          });
+          // Same answer whether or not the account exists.
+          if (r.error?.status === 429) return setError(te("rate_limited"));
+          setSent(true);
+        });
+      }}
+    >
+      <Field label={t("email")} htmlFor="forgot-email">
+        <Input
+          id="forgot-email"
+          name="email"
+          type="email"
+          autoComplete="email"
+          inputMode="email"
+          required
         />
       </Field>
       {error ? <Alert tone="error">{error}</Alert> : null}
       <Button type="submit" size="lg" className="w-full" loading={pending}>
-        {t("verify")}
+        {t("sendResetLink")}
       </Button>
-      <div className="flex justify-between text-[13px]">
-        <button
-          type="button"
-          className="text-ink-soft hover:text-brand-900 inline-flex h-10 items-center gap-1"
-          onClick={() => {
-            setStage("id");
-            setError(null);
-          }}
-        >
-          <ArrowLeft className="size-4" aria-hidden />{" "}
-          {kind === "email" ? t("changeEmail") : t("changePhone")}
-        </button>
-        <button
-          type="button"
-          className="text-brand-700 h-10 hover:underline"
-          onClick={send}
-          disabled={pending}
-        >
-          {t("resend")}
-        </button>
+      <p className="text-center text-[14px]">
+        <Link href="/sign-in" className={linkClass}>
+          {t("backToSignIn")}
+        </Link>
+      </p>
+    </form>
+  );
+}
+
+export function ResetPasswordForm({ token }: { token: string | null }) {
+  const t = useTranslations("auth");
+  const te = useTranslations("errors");
+  const [done, setDone] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [pending, start] = useTransition();
+
+  if (!token)
+    return (
+      <div className="space-y-4">
+        <Alert tone="error">{t("resetInvalid")}</Alert>
+        <Link href="/forgot-password" className={linkClass}>
+          {t("sendResetLink")}
+        </Link>
       </div>
+    );
+  if (done)
+    return (
+      <div className="space-y-4">
+        <Alert tone="info">{t("resetDone")}</Alert>
+        <Button asChild size="lg" className="w-full">
+          <Link href="/sign-in">{t("signIn")}</Link>
+        </Button>
+      </div>
+    );
+  return (
+    <form
+      className="space-y-4"
+      onSubmit={(e) => {
+        e.preventDefault();
+        const f = new FormData(e.currentTarget);
+        const password = String(f.get("password") ?? "");
+        if (password !== String(f.get("confirm") ?? "")) return setError(t("passwordsDiffer"));
+        start(async () => {
+          setError(null);
+          const r = await authClient.resetPassword({ newPassword: password, token });
+          if (r.error)
+            return setError(r.error.status === 429 ? te("rate_limited") : t("resetInvalid"));
+          setDone(true);
+        });
+      }}
+    >
+      <NewPasswordField id="reset-password" />
+      <Field label={t("confirmPassword")} htmlFor="reset-confirm">
+        <Input
+          id="reset-confirm"
+          name="confirm"
+          type="password"
+          autoComplete="new-password"
+          required
+          minLength={PASSWORD_MIN}
+          maxLength={PASSWORD_MAX}
+        />
+      </Field>
+      {error ? <Alert tone="error">{error}</Alert> : null}
+      <Button type="submit" size="lg" className="w-full" loading={pending}>
+        {t("savePassword")}
+      </Button>
     </form>
   );
 }

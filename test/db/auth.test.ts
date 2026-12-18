@@ -1,43 +1,100 @@
 import { afterAll, describe, expect, it } from "vitest";
 import { auth } from "@/server/auth";
 import { closePools } from "@/server/db/client";
-import { asAdmin, lastOtpFor } from "../helpers";
+import { asAdmin, lastEmailFor, TEST_PASSWORD } from "../helpers";
 
 afterAll(closePools);
 
-async function signIn(email: string) {
-  await auth().api.sendVerificationOTP({ body: { email, type: "sign-in" } });
-  const otp = await lastOtpFor(email);
-  return auth().api.signInEmailOTP({ body: { email, otp } });
-}
+const stamp = () => `${Date.now()}${Math.random().toString(36).slice(2, 6)}`;
+const signUp = (email: string, password = TEST_PASSWORD) =>
+  auth().api.signUpEmail({ body: { email, password, name: "Test User" } });
+const signIn = (email: string, password = TEST_PASSWORD) =>
+  auth().api.signInEmail({ body: { email, password } });
 
 describe("Better Auth with encrypted identity", () => {
-  it("signs a new user in with email OTP and never stores the email in plaintext", async () => {
-    const email = `Asha.${Date.now()}@Example.com`;
-    const res = await signIn(email);
+  it("signs a new user up with a password and never stores the email or password in plaintext", async () => {
+    const email = `Asha.${stamp()}@Example.com`;
+    const res = await signUp(email);
     expect(res.user.email).toBe(email.toLowerCase());
     const row = await asAdmin(
       async (c) => (await c.query("SELECT * FROM users WHERE id = $1", [res.user.id])).rows[0],
     );
     expect(JSON.stringify(row)).not.toContain(email.toLowerCase());
     expect(row.email_enc).toMatch(/^v1\./);
-    const verifs = await asAdmin(
-      async (c) => (await c.query("SELECT identifier FROM auth_verifications")).rows,
+    const acct = await asAdmin(
+      async (c) =>
+        (
+          await c.query(
+            "SELECT password FROM auth_accounts WHERE user_id = $1 AND provider_id = 'credential'",
+            [res.user.id],
+          )
+        ).rows[0],
     );
-    for (const v of verifs) expect(v.identifier).not.toContain("@");
+    expect(acct.password).toBeTruthy();
+    expect(acct.password).not.toContain(TEST_PASSWORD);
   });
 
-  it("finds the same user again on the next sign-in", async () => {
-    const email = `ravi.${Date.now()}@example.com`;
-    const a = await signIn(email);
-    const b = await signIn(email);
+  it("signs the same user in again, with any capitalisation of the email", async () => {
+    const email = `ravi.${stamp()}@example.com`;
+    const a = await signUp(email);
+    const b = await signIn(email.toUpperCase());
     expect(b.user.id).toBe(a.user.id);
   });
 
-  it("rejects a wrong OTP", async () => {
-    const email = `wrong.${Date.now()}@example.com`;
-    await auth().api.sendVerificationOTP({ body: { email, type: "sign-in" } });
-    await expect(auth().api.signInEmailOTP({ body: { email, otp: "000000" } })).rejects.toThrow();
+  it("rejects a wrong password, an unknown email and a short password", async () => {
+    const email = `wrong.${stamp()}@example.com`;
+    await signUp(email);
+    await expect(signIn(email, "not-the-password")).rejects.toThrow();
+    await expect(signIn(`nobody.${stamp()}@example.com`)).rejects.toThrow();
+    await expect(signUp(`short.${stamp()}@example.com`, "short")).rejects.toThrow();
+  });
+
+  it("locks an email after 10 attempts in 15 minutes, even with the right password", async () => {
+    const email = `brute.${stamp()}@example.com`;
+    await signUp(email);
+    for (let i = 0; i < 10; i++) await expect(signIn(email, `guess-number-${i}`)).rejects.toThrow();
+    await expect(signIn(email)).rejects.toThrow(/too many/i);
+  });
+});
+
+describe("password reset", () => {
+  it("emails a single-use link; the new password works, the old one and old sessions stop", async () => {
+    const email = `reset.${stamp()}@example.com`;
+    const first = await signUp(email);
+    await auth().api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+    const mail = await lastEmailFor(email);
+    const token = mail?.text.match(/reset-password\/([A-Za-z0-9_-]+)/)?.[1];
+    expect(token, "reset link in email").toBeTruthy();
+    const next = "a-brand-new-passphrase";
+    await auth().api.resetPassword({ body: { token: token!, newPassword: next } });
+    await expect(signIn(email)).rejects.toThrow();
+    expect((await signIn(email, next)).user.id).toBe(first.user.id);
+    const old = await asAdmin(
+      async (c) =>
+        (
+          await c.query("SELECT count(*)::int AS n FROM auth_sessions WHERE token = $1", [
+            first.token,
+          ])
+        ).rows[0].n,
+    );
+    expect(old).toBe(0);
+    await expect(
+      auth().api.resetPassword({ body: { token: token!, newPassword: "yet-another-passphrase" } }),
+    ).rejects.toThrow();
+  });
+
+  it("sends at most 3 reset emails per address per hour, silently, and none for unknown emails", async () => {
+    const { readOutbox } = await import("../helpers");
+    const email = `limit.${stamp()}@example.com`;
+    await signUp(email);
+    for (let i = 0; i < 5; i++)
+      await auth().api.requestPasswordReset({ body: { email, redirectTo: "/reset-password" } });
+    expect((await readOutbox()).filter((e) => e.to === email)).toHaveLength(3);
+    const unknown = `ghost.${stamp()}@example.com`;
+    await auth().api.requestPasswordReset({
+      body: { email: unknown, redirectTo: "/reset-password" },
+    });
+    expect((await readOutbox()).filter((e) => e.to === unknown)).toHaveLength(0);
   });
 });
 
@@ -50,7 +107,7 @@ describe("sign-in audit", () => {
       async (c) =>
         (
           await c.query(
-            "SELECT action, ip, user_agent FROM audit_events WHERE tenant_id = $1 AND action = 'auth.sign_in'",
+            "SELECT action FROM audit_events WHERE tenant_id = $1 AND action = 'auth.sign_in'",
             [t.tenantId],
           )
         ).rows,
@@ -59,13 +116,26 @@ describe("sign-in audit", () => {
   });
 });
 
-describe("OTP send limits", () => {
-  it("sends at most 5 codes per email per 10 minutes, silently", async () => {
-    const { readOutbox } = await import("../helpers");
-    const email = `limit.${Date.now()}@example.com`;
-    for (let i = 0; i < 7; i++)
-      await auth().api.sendVerificationOTP({ body: { email, type: "sign-in" } });
-    const sent = (await readOutbox()).filter((e) => e.to === email);
-    expect(sent).toHaveLength(5);
+describe("password reset audit", () => {
+  it("records auth.password_reset in the user's firms", async () => {
+    const { buildTenant } = await import("../isolation/fixtures");
+    const t = await buildTenant("Reset");
+    await auth().api.requestPasswordReset({
+      body: { email: t.ownerEmail, redirectTo: "/reset-password" },
+    });
+    const token = (await lastEmailFor(t.ownerEmail))?.text.match(/reset-password\/([\w-]+)/)?.[1];
+    await auth().api.resetPassword({
+      body: { token: token!, newPassword: "audited-new-passphrase" },
+    });
+    const rows = await asAdmin(
+      async (c) =>
+        (
+          await c.query(
+            "SELECT action FROM audit_events WHERE tenant_id = $1 AND action = 'auth.password_reset'",
+            [t.tenantId],
+          )
+        ).rows,
+    );
+    expect(rows).toHaveLength(1);
   });
 });

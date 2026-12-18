@@ -29,6 +29,7 @@ import {
   SEED_PROJECTS,
   SEED_TENANT_ID,
   SEED_TENANT_SLUG,
+  SEED_DEV_PASSWORD,
   SEED_TOTP_SECRET,
   SEED_USERS,
   type SeedUserKey,
@@ -37,6 +38,28 @@ import {
 if (!["development", "test", "demo"].includes(process.env.APP_ENV ?? "")) {
   console.error("Refusing to seed sample data outside APP_ENV=development, test or demo.");
   process.exit(1);
+}
+
+// Deployed demos must not use the password that is in this repository. Without SEED_PASSWORD a
+// demo's sample users get no password (set one later by re-running with it, or by password reset).
+const seedPassword =
+  process.env.APP_ENV === "demo"
+    ? process.env.SEED_PASSWORD || null
+    : process.env.SEED_PASSWORD || SEED_DEV_PASSWORD;
+if (
+  seedPassword &&
+  (seedPassword.length < 10 ||
+    (process.env.APP_ENV === "demo" && seedPassword === SEED_DEV_PASSWORD))
+) {
+  console.error(
+    "SEED_PASSWORD must have at least 10 characters and differ from the development password.",
+  );
+  process.exit(1);
+}
+if (!seedPassword) console.warn("SEED_PASSWORD is not set: sample users get no password.");
+
+async function maybeSetPassword(userId: string) {
+  if (seedPassword) await setPassword(userId, seedPassword);
 }
 
 const meta = { ip: null, userAgent: "seed", requestId: "seed", sessionId: null };
@@ -50,6 +73,22 @@ async function ensureUser(email: string, name: string): Promise<string> {
     { method: "admin" },
   );
   return u.id;
+}
+
+/** Give a sample user an email + password login (or reset it to the seed password). */
+async function setPassword(userId: string, password: string) {
+  const ctx = await auth().$context;
+  const hash = await ctx.password.hash(password);
+  const accounts = await ctx.internalAdapter.findAccounts(userId);
+  if (accounts.some((a) => a.providerId === "credential"))
+    await ctx.internalAdapter.updatePassword(userId, hash);
+  else
+    await ctx.internalAdapter.linkAccount({
+      userId,
+      providerId: "credential",
+      accountId: userId,
+      password: hash,
+    });
 }
 
 async function enrolTotp(userId: string) {
@@ -68,13 +107,17 @@ async function main() {
     tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, SEED_TENANT_ID)).limit(1),
   );
   if (exists[0]) {
-    console.log("Sabarmati Realty is already seeded. Run `pnpm db:reset` for a clean database.");
+    for (const u of SEED_USERS) await maybeSetPassword(await ensureUser(u.email, u.name));
+    console.log(
+      `Sabarmati Realty is already seeded${seedPassword ? "; sample user passwords are set" : ""}.`,
+    );
     return;
   }
 
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) {
     ids[u.key] = await ensureUser(u.email, u.name);
+    await maybeSetPassword(ids[u.key]);
     if (u.mfa) await enrolTotp(ids[u.key]);
   }
 
@@ -227,7 +270,7 @@ async function main() {
     "Seeded Sabarmati Realty (Ahmedabad): 8 users, 2 teams, 3 developers, 6 projects in Motera, Koteshwar and Chandkheda.",
   );
   console.log(
-    "Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts. OTPs are printed to the console / .tmp/outbox.jsonl.",
+    `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );
   console.log(
     "Owner and Admin use the local seed TOTP secret from scripts/seed-data.ts in an authenticator app.",

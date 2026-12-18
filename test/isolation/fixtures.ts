@@ -18,14 +18,13 @@ import {
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
 import { uuidv7 } from "@/lib/uuid";
-import { asAdmin, lastOtpFor } from "../helpers";
+import { asAdmin, TEST_PASSWORD } from "../helpers";
 
 const meta = { ip: "127.0.0.1", userAgent: "vitest", requestId: "isolation" };
 
 export async function signUp(email: string, name: string) {
-  await auth().api.sendVerificationOTP({ body: { email, type: "sign-in" } });
-  const res = await auth().api.signInEmailOTP({ body: { email, otp: await lastOtpFor(email) } });
-  await asAdmin((c) => c.query("UPDATE users SET name = $1 WHERE id = $2", [name, res.user.id]));
+  const res = await auth().api.signUpEmail({ body: { email, name, password: TEST_PASSWORD } });
+  if (!res.token) throw new Error("sign-up did not start a session");
   const s = (
     await authDb()
       .select({ id: authSessions.id })

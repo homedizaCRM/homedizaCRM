@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
 import path from "node:path";
 import { expect, type Page } from "@playwright/test";
 import { generate } from "otplib";
-import { SEED_TOTP_SECRET } from "../scripts/seed-data";
+import { SEED_DEV_PASSWORD, SEED_TOTP_SECRET } from "../scripts/seed-data";
 
 type OutboxEntry = {
   kind: "email" | "sms";
@@ -61,17 +61,26 @@ export async function totpFor(secret: string): Promise<string> {
   return generate({ secret });
 }
 
-/** Sign in with an email OTP. Leaves the page wherever the app sends it next. */
-export async function signIn(page: Page, email: string) {
+/** Sign in with email and password. Leaves the page wherever the app sends it next. */
+export async function signIn(page: Page, email: string, password = SEED_DEV_PASSWORD) {
   await page.goto("/sign-in");
   await page.getByLabel("Work email").fill(email);
-  const since = Date.now() - 1000;
-  await page.getByRole("button", { name: "Send code" }).click();
-  const mail = await waitForEmail(email, since, /sign-in code/);
-  const code = mail.text.match(/\b(\d{6})\b/)?.[1];
-  expect(code, "OTP in email").toBeTruthy();
-  await page.getByLabel("6-digit code").fill(code!);
+  await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+}
+
+/** Create a new account from the sign-up page. */
+export async function signUp(
+  page: Page,
+  email: string,
+  name: string,
+  password = SEED_DEV_PASSWORD,
+) {
+  await page.goto("/sign-up");
+  await page.getByLabel("Your name").fill(name);
+  await page.getByLabel("Work email").fill(email);
+  await page.getByLabel("Password").fill(password);
+  await page.getByRole("button", { name: "Create account" }).click();
 }
 
 /** Sign in and pass the 2FA step with the seed TOTP secret. */

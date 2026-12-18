@@ -4,8 +4,8 @@ This puts HomedizaCRM online with the **fictional sample firm only** (`APP_ENV=d
 done by clicking in three websites: **Supabase** (the database), **GitHub** (one button sets the
 database up) and **Vercel** (the website).
 
-- **Never put real customer data in the demo.** Sign-in codes are written to the Vercel logs, not
-  emailed, so only people with access to your Vercel project can sign in.
+- **Never put real customer data in the demo.** Emails (password resets, invites) are written to the
+  Vercel logs, not sent.
 - A real launch later needs AWS KMS, SES, MSG91 and `APP_ENV=production`.
 - Treat every password and secret below like a bank PIN. Keep them in a password manager. Never
   post them in chat, email or GitHub issues.
@@ -67,9 +67,9 @@ Do **not** add the Supabase password, `DATABASE_ADMIN_URL`, `MIGRATION_DATABASE_
 
 1. Open the address Vercel shows (like `https://homediza-crm.vercel.app`). You see an amber "Demo
    with sample data" banner.
-2. Type `owner@sabarmati.example.com` and press **Send code**.
-3. In Vercel: your project → **Logs**. Search for `sign-in code`. Type the 6-digit code into the app.
-4. The owner account needs 2FA. In Google Authenticator or Microsoft Authenticator, add an account
+2. Type `owner@sabarmati.example.com` and the demo password (the `SEED_PASSWORD` in block A; it is
+   never in the code). Press **Sign in**.
+3. The owner account needs 2FA. In Google Authenticator or Microsoft Authenticator, add an account
    by **entering a setup key**: `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` (demo seed key only). Type the
    6-digit code it shows.
 
@@ -84,7 +84,7 @@ Other sample users (`agent@sabarmati.example.com` and the rest in the README) ne
 - **Block A** holds: `APP_ENV=demo`, `KEY_PROVIDER=local`, `EMAIL_PROVIDER=console`,
   `SMS_PROVIDER=console`, `BETTER_AUTH_SECRET`, `LOCAL_MASTER_KEY`, `BLIND_INDEX_SECRET`,
   `DB_OWNER_PASSWORD`, `DB_APP_PASSWORD`, `DB_AUTH_PASSWORD`, `SUPABASE_PROJECT_REF`,
-  `SUPABASE_POOLER_HOST`, `SUPABASE_DB_PASSWORD`. Use `openssl rand -base64 32` for secrets and
+  `SUPABASE_POOLER_HOST`, `SUPABASE_DB_PASSWORD`, `SEED_PASSWORD`. Use `openssl rand -base64 32` for secrets and
   `openssl rand -hex 24` for role passwords.
 - **Block B** holds: `APP_ENV`, `KEY_PROVIDER`, `EMAIL_PROVIDER`, `SMS_PROVIDER`, the same three app
   secrets, `CRON_SECRET`, `DB_POOL_MAX=3`, and
@@ -98,8 +98,10 @@ Other sample users (`agent@sabarmati.example.com` and the rest in the README) ne
   rebuilds them, and connections verify the server with `rejectUnauthorized: true`.
 - **Nightly jobs:** Vercel Cron calls `/api/cron/nightly` at 02:15 IST with `CRON_SECRET`. See
   **Settings → Cron Jobs**.
-- **Sign-in codes in logs** include the email address. That is acceptable for fictional demo users
-  only, which is one reason `APP_ENV=demo` must never hold real data.
+- **Emails in logs** (password-reset links, invites) include the address. That is acceptable for
+  fictional demo users only, which is one reason `APP_ENV=demo` must never hold real data.
+- **Sample user passwords** come from `SEED_PASSWORD` in block A. Re-running the button sets them
+  again on an already seeded demo.
 - Tested against a local Postgres 16 set up like Supabase (TLS with a private CA, non-superuser admin,
   `anon` default privileges). Not yet tested against a real Supabase project or its pooler.
 
@@ -108,11 +110,11 @@ Other sample users (`agent@sabarmati.example.com` and the rest in the README) ne
 Claude Code works from a cloud session, not your browser. It reaches each service through its
 official API with a key you entered once in a secure form (Claude never sees the key's value):
 
-| Service  | How Claude reaches it                     | What it does                                                    |
-| -------- | ----------------------------------------- | --------------------------------------------------------------- |
-| GitHub   | Built-in GitHub access to this repository | Commits, pushes, runs **Set up demo database**, reads its logs  |
-| Supabase | Management API with your access token     | Checks health, restarts, runs read-only checks on the database  |
-| Vercel   | Vercel API with your access token         | Sets environment variables, deploys, reads logs (sign-in codes) |
+| Service  | How Claude reaches it                     | What it does                                                   |
+| -------- | ----------------------------------------- | -------------------------------------------------------------- |
+| GitHub   | Built-in GitHub access to this repository | Commits, pushes, runs **Set up demo database**, reads its logs |
+| Supabase | Management API with your access token     | Checks health, restarts, runs read-only checks on the database |
+| Vercel   | Vercel API with your access token         | Sets environment variables, deploys, reads logs (reset emails) |
 
 - Keys live on the cloud environment **homedizaCRM** (Claude → Settings → environments). Create
   them with an expiry (30 days) and replace them there when they expire.

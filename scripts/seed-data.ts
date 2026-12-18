@@ -5,6 +5,8 @@
 export const SEED_TENANT_ID = "01936f4e-0000-7000-8000-00000000a001";
 export const SEED_TENANT_SLUG = "sabarmati-realty";
 export const SEED_TOTP_SECRET = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+/** Password of every sample user in development and test. A public demo must set SEED_PASSWORD instead. */
+export const SEED_DEV_PASSWORD = "sabarmati-demo-2026";
 
 export const SEED_USERS = [
   {

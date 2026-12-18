@@ -25,7 +25,7 @@ This document describes how the system is built. The rules every change must fol
 | Package manager | pnpm                                                                                                                                                                                      |                                                                                    |
 | PWA             | Web app manifest + a small service worker (app-shell cache only, never caches API or PII responses)                                                                                       |                                                                                    |
 
-**Hosting (target):** AWS ap-south-1 (Mumbai). Containers (Dockerfile) on ECS Fargate for `web` and `worker`, RDS PostgreSQL 16 (storage encrypted with KMS, automated encrypted snapshots, PITR), S3 with SSE-KMS, AWS KMS for envelope keys, SES for OTP email, an Indian DLT-registered SMS provider for phone OTP. All environments use TLS only (ALB with ACM cert, HSTS).
+**Hosting (target):** AWS ap-south-1 (Mumbai). Containers (Dockerfile) on ECS Fargate for `web` and `worker`, RDS PostgreSQL 16 (storage encrypted with KMS, automated encrypted snapshots, PITR), S3 with SSE-KMS, AWS KMS for envelope keys, SES for invite and password-reset email, an Indian DLT-registered SMS provider (optional). All environments use TLS only (ALB with ACM cert, HSTS).
 
 ---
 
@@ -46,7 +46,7 @@ This document describes how the system is built. The rules every change must fol
 ├── e2e/                        # Playwright specs
 └── src/
     ├── app/
-    │   ├── (auth)/             # sign-in, OTP, 2FA, accept-invite, signup
+    │   ├── (auth)/             # sign-in, sign-up, password reset, 2FA, accept-invite
     │   ├── (app)/              # authenticated shell: today, leads, inventory, visits, bookings, reports, settings, audit
     │   ├── (public)/s/[token]/ # public read-only share pages (M6)
     │   ├── api/                # route handlers: auth, webhooks/inbound/*, exports, files
@@ -187,7 +187,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 - Better Auth session cookie: `__Secure-hdz.session_token` in production (`hdz.session_token` on http localhost), `Secure`, `HttpOnly`, `SameSite=Lax`, `Path=/` (see ADR 0002).
 - CSRF: server actions rely on Next's Origin/Host check; route handlers that mutate check `Origin` against an allow-list, and Better Auth's own CSRF checks stay on. Webhooks are exempt but require HMAC signatures or per-tenant secrets.
 - Strict CSP with a per-request nonce (middleware), `frame-ancestors 'none'` (except the embeddable form route, which allows the tenant's listed domains), HSTS, `X-Content-Type-Options`, `Referrer-Policy: strict-origin-when-cross-origin`, `Permissions-Policy`.
-- Rate limits (Postgres token buckets keyed by IP and identifier): OTP send/verify, signup, invite accept, public form, webhooks, share pages, exports.
+- Rate limits (Postgres token buckets keyed by IP and identifier): password sign-in and reset (per email and IP), signup, invite accept, public form, webhooks, share pages, exports.
 - Idle session timeout (default 30 min, per tenant setting) and absolute lifetime; device list at `/settings/security` with "sign out this device" and "sign out everywhere".
 - Secrets only from environment (`.env.example` lists names). Env is parsed by Zod at boot. Gitleaks-style secret scan in CI.
 
@@ -224,7 +224,7 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 
 Each integration sits behind an interface in `src/server/integrations/*` with a real adapter and a `Fake*` adapter used in dev and tests:
 
-- **OTP delivery:** SES email; SMS via an Indian DLT-registered provider (MSG91 assumed). In dev, emails go to Mailpit and SMS is logged.
+- **Sign-in:** email and password (ADR 0007), TOTP 2FA for Owner/Admin. **Email** (invites, password resets) via SES; SMS via an Indian DLT-registered provider (MSG91 assumed) only where needed. In dev, emails go to Mailpit and SMS is logged.
 - **Portals (M3):** 99acres, MagicBricks and Housing.com mostly do not offer open lead APIs to every account, so there are two paths: a per-tenant webhook URL (when the account has push or API access), and **lead-notification email parsing** (forward to a per-tenant inbound address, received by SES inbound, stored to S3, then a job parses it with per-portal parsers that have fixture tests). Raw payloads are always stored.
 - **Meta lead ads:** Graph API webhook (signature verified) and lead fetch. **Google Ads lead forms:** webhook with a per-tenant key.
 - **Missed call:** generic webhook (Exotel/Knowlarity-style payload).
@@ -265,7 +265,7 @@ Each milestone ends with: migrations and seed updated, unit + E2E + isolation te
 ## 13. Assumptions and open questions
 
 1. **Auth library:** Better Auth (not Auth.js), because it has email OTP, phone OTP and a session list built in. TOTP is our own because its two-factor plugin does not gate OTP sign-ins (ADR 0001).
-2. **Providers:** SES (email), MSG91 (SMS OTP, DLT), Exotel (click-to-call, missed call), Meta WhatsApp Cloud API. All sit behind interfaces, so they can be swapped.
+2. **Providers:** SES (email), MSG91 (SMS, DLT), Exotel (click-to-call, missed call), Meta WhatsApp Cloud API. All sit behind interfaces, so they can be swapped.
 3. **Hosting:** AWS ECS Fargate + RDS + S3 + KMS in ap-south-1. Deployment IaC is not in Phase 1 scope; the repo ships a Dockerfile and documented env vars.
 4. **Portal access:** email parsing is the default; webhook adapters are added where the firm's account provides one. Parsers are built from sample emails. **Real samples from your accounts would improve accuracy.**
 5. **Sample tenant name:** "Sabarmati Realty" (fictional), Ahmedabad.

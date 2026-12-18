@@ -65,7 +65,7 @@ pnpm typecheck  pnpm lint  pnpm test  pnpm test:isolation  pnpm e2e
 - Strict CSP with nonce, no `unsafe-inline` scripts, no `unsafe-eval` in production. Keep the security headers in middleware.
 - Rate-limit auth, public forms, webhooks, share pages and exports.
 - Idle session timeout and the device list with remote logout must keep working.
-- **No secrets in the repo.** Only `.env.example` with placeholder values. Env is parsed by Zod at startup. `APP_ENV` is required. `demo` (public, fictional data only), `staging` and `production` need https and a verified database CA (`DATABASE_CA_CERT`); `staging` and `production` also refuse local keys and console OTP providers. Migrations never run from Vercel: use `pnpm deploy:db` as the owner role.
+- **No secrets in the repo.** Only `.env.example` with placeholder values. Env is parsed by Zod at startup. `APP_ENV` is required. `demo` (public, fictional data only), `staging` and `production` need https and a verified database CA (`DATABASE_CA_CERT`); `staging` and `production` also refuse local keys and console email/SMS providers. Migrations never run from Vercel: use `pnpm deploy:db` as the owner role.
 - Background jobs carry a server-written `tenantId`, are validated with Zod and run inside `withTenant()` in the worker (`pnpm worker`).
 
 ### General

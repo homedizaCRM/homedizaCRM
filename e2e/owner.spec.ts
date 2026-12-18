@@ -1,8 +1,8 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signInWithMfa, waitForEmail, watchConsole } from "./helpers";
+import { signInWithMfa, signUp, waitForEmail, watchConsole } from "./helpers";
 
 test.describe("owner", () => {
-  test("signs in with email OTP + 2FA and sees the firm", async ({ page }) => {
+  test("signs in with email, password and 2FA and sees the firm", async ({ page }) => {
     const problems = watchConsole(page);
     await signInWithMfa(page, "owner@sabarmati.example.com");
 
@@ -53,7 +53,7 @@ test("owner invites a member who accepts and lands in the firm", async ({ page, 
 
   const ctx = await browser.newContext();
   const p2 = await ctx.newPage();
-  await signIn(p2, invitee);
+  await signUp(p2, invitee, "New Agent");
   await p2.waitForURL((u) => u.pathname === "/onboarding");
   await p2.goto(new URL(link!).pathname);
   await expect(p2.getByText("Join Sabarmati Realty")).toBeVisible();

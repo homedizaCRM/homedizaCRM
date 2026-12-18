@@ -13,8 +13,9 @@ export const LIMITS = {
   publicForm: { limit: 20, windowSeconds: 600 },
   export: { limit: 10, windowSeconds: 3600 },
   signup: { limit: 5, windowSeconds: 3600 },
-  /** Per email or phone (blind-indexed). The per-IP limit in Better Auth is looser because a whole office often shares one IP. */
-  otpSend: { limit: 5, windowSeconds: 600 },
+  /** Per email (blind-indexed). The per-IP limit in Better Auth is looser because a whole office often shares one IP. */
+  passwordSignIn: { limit: 10, windowSeconds: 900 },
+  passwordReset: { limit: 3, windowSeconds: 3600 },
 } satisfies Record<string, Limit>;
 
 /** Fixed-window counter in Postgres (shared by every app instance). Throws RateLimitedError. */

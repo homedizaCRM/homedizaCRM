@@ -1,6 +1,7 @@
 import { getTranslations } from "next-intl/server";
 import { SignInForm } from "@/components/auth/sign-in-form";
 import { Alert } from "@/components/ui/misc";
+import { safeNext } from "@/lib/safe-next";
 
 export const metadata = { title: "Sign in" };
 
@@ -11,8 +12,7 @@ export default async function SignInPage({
 }) {
   const sp = await searchParams;
   const t = await getTranslations("auth");
-  // Only same-site relative paths, to avoid open redirects.
-  const next = sp.next && /^\/(?!\/)[\w\-./?=&%]*$/.test(sp.next) ? sp.next : "/today";
+  const next = safeNext(sp.next);
   return (
     <div className="glass-shine rounded-[var(--radius-card)] p-6 sm:p-8">
       <h1 className="text-brand-900 text-[26px] font-semibold tracking-tight">

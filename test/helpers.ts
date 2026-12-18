@@ -53,11 +53,10 @@ export async function readOutbox(): Promise<OutboxEntry[]> {
   }
 }
 
-export async function lastOtpFor(to: string): Promise<string> {
-  const entries = (await readOutbox())
-    .filter((e) => e.to.toLowerCase() === to.toLowerCase())
-    .reverse();
-  const m = entries[0]?.text.match(/\b(\d{6})\b/);
-  if (!m?.[1]) throw new Error(`No OTP found for ${to}`);
-  return m[1];
+/** Test-only password shared by users created in tests. */
+export const TEST_PASSWORD = "correct-horse-battery-staple";
+
+/** The newest email to `to` in the dev outbox. */
+export async function lastEmailFor(to: string): Promise<OutboxEntry | undefined> {
+  return (await readOutbox()).filter((e) => e.to.toLowerCase() === to.toLowerCase()).at(-1);
 }

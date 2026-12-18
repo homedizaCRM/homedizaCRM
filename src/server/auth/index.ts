@@ -1,10 +1,8 @@
 import "server-only";
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { getSessionFromCtx } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
-import { emailOTP, phoneNumber } from "better-auth/plugins";
-import { eq } from "drizzle-orm";
 import { authDb } from "@/server/db/client";
 import {
   authAccounts,
@@ -15,9 +13,10 @@ import {
 } from "@/server/db/schema";
 import { blindIndex } from "@/server/crypto";
 import { env } from "@/server/env";
-import { sendEmail, sendSms } from "@/server/notify";
+import { sendEmail } from "@/server/notify";
 import { LIMITS, tryConsume } from "@/server/ratelimit";
-import { isE164, normalizeEmail, normalizePhone } from "@/lib/phone";
+import { normalizeEmail } from "@/lib/phone";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/password";
 import { uuidv7 } from "@/lib/uuid";
 import { piiAdapter } from "./pii-adapter";
 
@@ -41,7 +40,60 @@ function createAuth() {
         },
       }),
     ),
-    emailAndPassword: { enabled: false },
+    // Email + password sign-in (no SMS or email codes, to keep running costs down).
+    // Passwords are hashed with scrypt by Better Auth; Owner/Admin still need TOTP 2FA.
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: PASSWORD_MIN,
+      maxPasswordLength: PASSWORD_MAX,
+      autoSignIn: true,
+      requireEmailVerification: false,
+      revokeSessionsOnPasswordReset: true,
+      resetPasswordTokenExpiresIn: 60 * 30,
+      async onPasswordReset({ user }, request) {
+        const { auditForUser } = await import("@/server/domain/tenancy");
+        const h = request?.headers;
+        await auditForUser(
+          user.id,
+          {
+            ip: h?.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null,
+            userAgent: h?.get("user-agent") ?? null,
+            sessionId: null,
+          },
+          { action: "auth.password_reset", entityType: "user", entityId: user.id },
+        );
+      },
+      async sendResetPassword({ user, url }) {
+        // Silently drop when this address has had too many links: no mail bombing.
+        if (
+          !(await tryConsume(
+            `pwreset:${blindIndex("platform", "email", normalizeEmail(user.email))}`,
+            LIMITS.passwordReset,
+          ))
+        )
+          return;
+        await sendEmail({
+          to: user.email,
+          subject: "Reset your HomedizaCRM password",
+          text: `Open this link to choose a new password. It works once and expires in 30 minutes.\n\n${url}\n\nIf you did not ask for this, you can ignore this email; your password stays the same.`,
+        });
+      },
+    },
+    hooks: {
+      // Per-account brute-force guard on top of the per-IP limits below.
+      before: createAuthMiddleware(async (ctx) => {
+        if (ctx.path !== "/sign-in/email") return;
+        const body: unknown = ctx.body;
+        const email =
+          body && typeof body === "object" && "email" in body && typeof body.email === "string"
+            ? body.email
+            : "";
+        if (!email) return;
+        const key = `signin:${blindIndex("platform", "email", normalizeEmail(email))}`;
+        if (!(await tryConsume(key, LIMITS.passwordSignIn)))
+          throw new APIError("TOO_MANY_REQUESTS", { message: "Too many attempts" });
+      }),
+    },
     databaseHooks: {
       session: {
         // Sign-in and sign-out go to the audit log of every firm the user belongs to.
@@ -105,69 +157,15 @@ function createAuth() {
       window: 60,
       max: 60,
       customRules: {
-        // Per IP. Offices share an IP, so these are looser; each email/phone is also limited to
-        // LIMITS.otpSend in the send hooks below, and each OTP allows only 5 attempts.
-        "/email-otp/send-verification-otp": { window: 600, max: 40 },
-        "/sign-in/email-otp": { window: 600, max: 60 },
-        "/phone-number/send-otp": { window: 600, max: 40 },
-        "/phone-number/verify": { window: 600, max: 60 },
+        // Per IP. Offices share an IP, so these are looser; each email is also limited to
+        // LIMITS.passwordSignIn / LIMITS.passwordReset in the hooks above.
+        "/sign-in/email": { window: 600, max: 60 },
+        "/sign-up/email": { window: 3600, max: 20 },
+        "/request-password-reset": { window: 3600, max: 20 },
+        "/reset-password": { window: 600, max: 20 },
       },
     },
-    plugins: [
-      emailOTP({
-        otpLength: 6,
-        expiresIn: 300,
-        allowedAttempts: 5,
-        storeOTP: "hashed",
-        async sendVerificationOTP({ email, otp }) {
-          // Silently drop when this address has had too many codes: no account enumeration, no mail bombing.
-          if (
-            !(await tryConsume(
-              `otp:email:${blindIndex("platform", "email", normalizeEmail(email))}`,
-              LIMITS.otpSend,
-            ))
-          )
-            return;
-          await sendEmail({
-            to: email,
-            subject: `${otp} is your HomedizaCRM sign-in code`,
-            text: `Your sign-in code is ${otp}. It expires in 5 minutes.\n\nIf you did not ask for this, you can ignore this email.`,
-          });
-        },
-      }),
-      phoneNumber({
-        otpLength: 6,
-        expiresIn: 300,
-        allowedAttempts: 5,
-        phoneNumberValidator: (p) => isE164(p),
-        // Only text numbers that belong to a user, or a signed-in user adding their own number.
-        // Unknown numbers get the same response, so the endpoint does not reveal who has an account.
-        async sendOTP({ phoneNumber: phone, code }, ctx) {
-          const e164 = normalizePhone(phone);
-          if (!e164) return;
-          if (
-            !(await tryConsume(
-              `otp:phone:${blindIndex("platform", "phone", e164)}`,
-              LIMITS.otpSend,
-            ))
-          )
-            return;
-          const known = await authDb()
-            .select({ id: users.id })
-            .from(users)
-            .where(eq(users.phoneNumber, blindIndex("platform", "phone", e164)))
-            .limit(1);
-          const signedIn = !known[0] && ctx ? await getSessionFromCtx(ctx).catch(() => null) : null;
-          if (!known[0] && !signedIn) return;
-          await sendSms({
-            to: e164,
-            text: `${code} is your HomedizaCRM code. It expires in 5 minutes.`,
-            templateVars: { otp: code },
-          });
-        },
-      }),
-      nextCookies(),
-    ],
+    plugins: [nextCookies()],
   });
 }
 

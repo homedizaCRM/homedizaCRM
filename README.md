@@ -41,7 +41,7 @@ pnpm dev
 ```
 
 `pnpm db:reset` creates the three database roles, the database and the schema, then seeds a sample
-firm. Open http://localhost:3000. OTP codes print in the `pnpm dev` terminal (`EMAIL_PROVIDER=console`).
+firm. Open http://localhost:3000. Sign in with a sample user (`owner@sabarmati.example.com` and others in `scripts/seed-data.ts`) and the password `sabarmati-demo-2026`. Password-reset and invite emails print in the `pnpm dev` terminal (`EMAIL_PROVIDER=console`).
 Run `pnpm worker` in another terminal for nightly jobs.
 
 ### Sample firm: Sabarmati Realty, Ahmedabad (fictional)
