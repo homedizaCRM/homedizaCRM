@@ -1,0 +1,57 @@
+# One-click database setup for the Vercel + Supabase demo (docs/deploy-vercel.md).
+# Run it from GitHub: Actions → "Set up demo database" → Run workflow.
+# Settings come from two repository secrets: DEMO_SETUP_ENV and SUPABASE_CA_CERT.
+name: Set up demo database
+
+on:
+  workflow_dispatch:
+    inputs:
+      seed:
+        description: "Add the fictional sample firm (Sabarmati Realty)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: setup-demo-db
+  cancel-in-progress: false
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      - name: Check the secrets are there
+        env:
+          DEMO_SETUP_ENV: ${{ secrets.DEMO_SETUP_ENV }}
+          SUPABASE_CA_CERT: ${{ secrets.SUPABASE_CA_CERT }}
+        run: |
+          missing=0
+          [ -n "$DEMO_SETUP_ENV" ] || { echo "::error::Add the repository secret DEMO_SETUP_ENV (see docs/deploy-vercel.md)"; missing=1; }
+          [ -n "$SUPABASE_CA_CERT" ] || { echo "::error::Add the repository secret SUPABASE_CA_CERT (see docs/deploy-vercel.md)"; missing=1; }
+          exit $missing
+
+      - name: Write settings file (deleted when the run ends)
+        env:
+          DEMO_SETUP_ENV: ${{ secrets.DEMO_SETUP_ENV }}
+        run: printf '%s\n' "$DEMO_SETUP_ENV" > .env.deploy
+
+      - name: Create roles, tables and (optionally) the sample firm
+        env:
+          DATABASE_CA_CERT: ${{ secrets.SUPABASE_CA_CERT }}
+          APP_URL: https://setup.invalid
+        run: pnpm deploy:db ${{ inputs.seed && '--seed' || '' }}
+
+      - name: Remove settings file
+        if: always()
+        run: rm -f .env.deploy

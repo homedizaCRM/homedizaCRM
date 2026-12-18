@@ -1,5 +1,6 @@
 import "server-only";
 import { z } from "zod";
+import { normalizePem } from "@/lib/pg-connection";
 
 const base64Key = z
   .string()
@@ -59,11 +60,12 @@ const EnvSchema = z
           message: "deployed environments must use https",
         });
       }
-      if (!env.DATABASE_CA_CERT?.trim()) {
+      if (!normalizePem(env.DATABASE_CA_CERT)) {
         ctx.addIssue({
           code: "custom",
           path: ["DATABASE_CA_CERT"],
-          message: "deployed environments must verify database TLS",
+          message:
+            "deployed environments need the database CA certificate (paste the whole .crt file)",
         });
       }
     }
@@ -99,7 +101,13 @@ let cached: Env | undefined;
 /** Parsed, validated environment. Throws on first use if anything is missing or malformed. */
 export function env(): Env {
   if (!cached) {
-    const parsed = EnvSchema.safeParse(process.env);
+    // On Vercel, default APP_URL to the project's production domain so it needn't be typed in.
+    const vercelHost = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+    const source =
+      !process.env.APP_URL && vercelHost
+        ? { ...process.env, APP_URL: `https://${vercelHost}` }
+        : process.env;
+    const parsed = EnvSchema.safeParse(source);
     if (!parsed.success) {
       const issues = parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`).join("; ");
       throw new Error(`Invalid environment: ${issues}`);

@@ -78,8 +78,9 @@ The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chand
 ## Deploy a demo (Vercel + Supabase)
 
 Step by step: [docs/deploy-vercel.md](./docs/deploy-vercel.md). In short: create a Supabase project
-(Mumbai), run `pnpm deploy:db --seed` from your computer with a git-ignored `.env.deploy`, import the
-repository in Vercel and add the listed environment variables. A demo holds fictional data only.
+(Mumbai), add two GitHub secrets and press **Actions → Set up demo database → Run workflow** (or run
+`pnpm deploy:db --seed` with a git-ignored `.env.deploy`), then import the repository in Vercel and
+paste the listed environment variables. No terminal is needed. A demo holds fictional data only.
 
 ## Commands
 
