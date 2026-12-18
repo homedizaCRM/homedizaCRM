@@ -19,7 +19,7 @@ export async function setupJobSchema(ownerUrl: string) {
   }
   await boss.stop({ graceful: false });
 
-  const c = new pg.Client(pgConnection(ownerUrl));
+  const c = new pg.Client({ ...pgConnection(ownerUrl), connectionTimeoutMillis: 30_000 });
   await c.connect();
   try {
     await c.query(`GRANT USAGE ON SCHEMA ${JOB_SCHEMA} TO homediza_app`);

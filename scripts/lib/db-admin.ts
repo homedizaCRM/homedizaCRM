@@ -15,7 +15,7 @@ export async function withAdmin<T>(
   fn: (c: pg.Client) => Promise<T>,
   url = requireEnv("DATABASE_ADMIN_URL"),
 ) {
-  const c = new pg.Client(pgConnection(url));
+  const c = new pg.Client({ ...pgConnection(url), connectionTimeoutMillis: 30_000 });
   await c.connect();
   try {
     return await fn(c);
@@ -27,7 +27,7 @@ export async function withAdmin<T>(
 /** One login attempt; true if the role can connect with this URL. */
 export async function canLogin(url: string | undefined): Promise<boolean> {
   if (!url) return false;
-  const c = new pg.Client(pgConnection(url));
+  const c = new pg.Client({ ...pgConnection(url), connectionTimeoutMillis: 30_000 });
   try {
     await c.connect();
     return true;
