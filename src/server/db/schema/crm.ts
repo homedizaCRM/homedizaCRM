@@ -54,6 +54,8 @@ export const activityKind = pgEnum("activity_kind", [
   "merged",
   "imported",
   "contact_updated",
+  "inbound",
+  "re_enquiry",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",
@@ -183,6 +185,8 @@ export const leads = pgTable(
       .default(sql`'{}'::text[]`),
     firstResponseDueAt: timestamp({ withTimezone: true }),
     firstRespondedAt: timestamp({ withTimezone: true }),
+    /** Set when the first-response SLA was breached and alerts went out (once per lead). */
+    slaBreachedAt: timestamp({ withTimezone: true }),
     lastActivityAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     stageChangedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     closedAt: timestamp({ withTimezone: true }),

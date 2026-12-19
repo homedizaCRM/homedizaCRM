@@ -1,4 +1,5 @@
 import "server-only";
+import { sweepSla } from "@/server/domain/inbound";
 import { runAuditChainVerify, runRetentionSweep } from "./handlers";
 import { jobs, tenantJobPayload } from "./boss";
 import { QUEUES } from "./queues";
@@ -7,6 +8,7 @@ export type NightlyReport = {
   tenants: number;
   invitesDeleted: number;
   leadsPurged: number;
+  slaBreached: number;
   chainsBroken: number;
   failures: number;
 };
@@ -22,6 +24,7 @@ export async function runNightly(): Promise<NightlyReport> {
     tenants: 0,
     invitesDeleted: 0,
     leadsPurged: 0,
+    slaBreached: 0,
     chainsBroken: 0,
     failures: 0,
   };
@@ -40,6 +43,7 @@ export async function runNightly(): Promise<NightlyReport> {
       const sweep = await runRetentionSweep(tenantId);
       report.invitesDeleted += sweep.invitesDeleted;
       report.leadsPurged += sweep.leadsPurged;
+      report.slaBreached += (await sweepSla(tenantId)).breached;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
     } catch (e) {
       report.failures++;

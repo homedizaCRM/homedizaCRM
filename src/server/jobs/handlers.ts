@@ -4,6 +4,8 @@ import { record } from "@/server/audit";
 import { verifyAuditChain } from "@/server/audit/verify";
 import { withTenant } from "@/server/db/client";
 import {
+  inboundLeads,
+  notifications,
   attachments,
   contacts,
   DEFAULT_RETENTION,
@@ -22,12 +24,17 @@ export const DELETED_LEAD_DAYS = 30;
 /** Days the raw (encrypted) rows of a spreadsheet import are kept. */
 export const IMPORT_ROWS_DAYS = 30;
 
+/** Days in-app notifications are kept. */
+export const NOTIFICATION_DAYS = 90;
+
 export type SweepResult = {
   invitesDeleted: number;
   leadsPurged: number;
   contactsPurged: number;
   importRowsDeleted: number;
   filesDeleted: number;
+  inboundDeleted: number;
+  notificationsDeleted: number;
 };
 
 /**
@@ -116,12 +123,29 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       .where(inArray(leadImportRows.importId, oldImports))
       .returning({ id: leadImportRows.id });
 
+    // Raw inbound payloads (encrypted): kept as long as the firm's setting says.
+    const inboundCutoff = new Date(now);
+    inboundCutoff.setMonth(
+      inboundCutoff.getMonth() -
+        (settings?.retention.rawInboundPayloadMonths ?? DEFAULT_RETENTION.rawInboundPayloadMonths),
+    );
+    const inbound = await tx
+      .delete(inboundLeads)
+      .where(lt(inboundLeads.receivedAt, inboundCutoff))
+      .returning({ id: inboundLeads.id });
+    const oldNotes = await tx
+      .delete(notifications)
+      .where(lt(notifications.createdAt, days(NOTIFICATION_DAYS)))
+      .returning({ id: notifications.id });
+
     const r: SweepResult = {
       invitesDeleted: removed.length,
       leadsPurged: ids.length,
       contactsPurged: orphans.length,
       importRowsDeleted: rows.length,
       filesDeleted,
+      inboundDeleted: inbound.length,
+      notificationsDeleted: oldNotes.length,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(

@@ -36,6 +36,20 @@
       "when": 1797636090101,
       "tag": "0004_m2_security",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797638219427,
+      "tag": "0005_m3_inbound",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797638239245,
+      "tag": "0006_m3_security",
+      "breakpoints": true
     }
   ]
 }

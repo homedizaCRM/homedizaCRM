@@ -25,10 +25,12 @@ import {
   pipelines,
   privacyNotices,
   projects,
+  tenantSettings,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, canRevealPhone, contactScope, leadScope, type PolicySubject } from "@/server/policy";
 import { parseINR } from "@/lib/format";
+import { notify } from "./notifications";
 import {
   BHK_OPTIONS,
   CONSENT_PURPOSES,
@@ -42,6 +44,7 @@ import {
   type StageTone,
 } from "@/lib/lead-options";
 import { formatPhone, maskEmail, maskPhone, normalizeEmail, normalizePhone } from "@/lib/phone";
+import { slaDueAt } from "@/lib/sla";
 import { uuidv7 } from "@/lib/uuid";
 import { containsAadhaar, freeText, noAadhaar } from "@/lib/validation";
 
@@ -501,6 +504,31 @@ export async function addActivity(
 ) {
   await tx.insert(activities).values({ id: uuidv7(), tenantId, leadId, actorUserId, kind, data });
   await tx.update(leads).set({ lastActivityAt: new Date() }).where(eq(leads.id, leadId));
+  // The owner's first touch stops the first-response clock.
+  if (actorUserId && RESPONSE_KINDS.has(kind))
+    await tx
+      .update(leads)
+      .set({ firstRespondedAt: new Date() })
+      .where(
+        and(eq(leads.id, leadId), eq(leads.ownerId, actorUserId), isNull(leads.firstRespondedAt)),
+      );
+}
+
+const RESPONSE_KINDS = new Set<string>([
+  "note_added",
+  "stage_changed",
+  "contact_updated",
+  "attachment_added",
+  "updated",
+]);
+
+/** When a first response is due for a lead that gets an owner now (firm SLA, IST workday). */
+export async function firstResponseDue(tx: Tx, from = new Date()): Promise<Date> {
+  const s = (await tx.select().from(tenantSettings).limit(1))[0];
+  return slaDueAt(from, s?.firstResponseMinutes ?? 15, {
+    startMinute: s?.workdayStartMinute ?? 540,
+    endMinute: s?.workdayEndMinute ?? 1260,
+  });
 }
 
 // ---- Create ------------------------------------------------------------------------------------------
@@ -688,6 +716,10 @@ export async function createLead(
     possessionTimeline: input.lead.possessionTimeline ?? null,
     tags: [...new Set(input.lead.tags)],
     closedAt: stage.category === "open" ? null : new Date(),
+    // Added by the person who will work it: they have already spoken to the buyer.
+    firstRespondedAt: ownerId && ownerId === ctx.userId ? new Date() : null,
+    firstResponseDueAt:
+      ownerId && ownerId === ctx.userId ? null : await firstResponseDue(tx),
   };
   await tx.insert(leads).values(values);
   if (projectIds.length)
@@ -713,6 +745,8 @@ export async function createLead(
     entityId: leadId,
     after: { contactId, ...leadAuditView(values), projectIds },
   });
+  if (ownerId && ownerId !== ctx.userId)
+    await notify(tx, ctx.tenantId, [ownerId], "lead_assigned", leadId, { by: "manual" });
   return { status: "created", leadId, contactId };
 }
 
@@ -892,7 +926,7 @@ export async function reassignLeads(
   await assertActiveMember(tx, ownerId);
   const ids = [...new Set(leadIds)];
   const rows = await tx
-    .select({ id: leads.id, ownerId: leads.ownerId })
+    .select({ id: leads.id, ownerId: leads.ownerId, respondedAt: leads.firstRespondedAt })
     .from(leads)
     .where(and(inArray(leads.id, ids), leadVisible(ctx)));
   if (rows.length !== ids.length) throw new NotFoundError();
@@ -907,6 +941,16 @@ export async function reassignLeads(
         changed.map((r) => r.id),
       ),
     );
+  // Leads nobody has answered yet: the new owner gets a fresh first-response clock.
+  const waiting = changed.filter((r) => !r.respondedAt).map((r) => r.id);
+  if (waiting.length)
+    await tx
+      .update(leads)
+      .set({ firstResponseDueAt: await firstResponseDue(tx), slaBreachedAt: null })
+      .where(inArray(leads.id, waiting));
+  if (ownerId !== ctx.userId)
+    for (const r of changed)
+      await notify(tx, ctx.tenantId, [ownerId], "lead_assigned", r.id, { by: "reassign" });
   for (const r of changed) {
     await addActivity(tx, ctx.tenantId, r.id, ctx.userId, "reassigned", {
       from: r.ownerId,

@@ -3,7 +3,9 @@
  * Each job carries a server-written tenantId and runs inside withTenant().
  */
 import { closePools } from "@/server/db/client";
-import { createBoss, tenantJobPayload } from "@/server/jobs/boss";
+import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
+import { processInbound, sweepSla } from "@/server/domain/inbound";
+import { inboundPayload } from "@/server/jobs/inbound";
 import { runAuditChainVerify, runRetentionSweep } from "@/server/jobs/handlers";
 import { importStatus, runImport } from "@/server/domain/imports";
 import { leadImportPayload } from "@/server/jobs/lead-import";
@@ -43,6 +45,28 @@ await boss.work(QUEUES.leadImport, async (batch) => {
       throw new Error("import not ready yet");
   }
 });
+
+await boss.work(QUEUES.inboundProcess, async (batch) => {
+  for (const job of batch) {
+    const { tenantId, inboundId } = inboundPayload.parse(job.data);
+    const res = await processInbound(tenantId, inboundId);
+    console.log(`[worker] inbound.process job=${job.id}`, { status: res.status });
+  }
+});
+
+await boss.work(QUEUES.slaSweep, async (batch) => {
+  for (const job of batch) {
+    const { tenantId } = tenantJobPayload.parse(job.data);
+    const res = await sweepSla(tenantId);
+    if (res.breached) console.log(`[worker] sla.sweep job=${job.id}`, res);
+  }
+});
+
+// Firms created before a schedule existed get it now (schedules are keyed by tenant; idempotent).
+for (const s of await boss.getSchedules(QUEUES.retentionSweep)) {
+  const parsed = tenantJobPayload.safeParse(s.data);
+  if (parsed.success) await scheduleTenantJobs(parsed.data.tenantId);
+}
 
 console.log("[worker] listening on", Object.values(QUEUES).join(", "));
 

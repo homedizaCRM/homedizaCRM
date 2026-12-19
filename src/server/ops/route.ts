@@ -50,6 +50,8 @@ type RouteCommon<S extends z.ZodType> = {
   rateLimit?: Limit;
   /** Webhooks verify their own signatures and skip the Origin check. */
   skipOriginCheck?: boolean;
+  /** Leave the body unread so the handler can verify a signature over the raw bytes. */
+  rawBody?: boolean;
 } & ({ probe: Probe<z.input<S>> } | { probe: null; probeExemptReason: string });
 
 type RouteDef<S extends z.ZodType> =
@@ -73,11 +75,16 @@ type RouteDef<S extends z.ZodType> =
       handler: (a: { input: z.output<S>; meta: RequestMeta; req: Request }) => Promise<Response>;
     });
 
-async function readInput(req: Request, params: Record<string, string | string[]>) {
+async function readInput(
+  req: Request,
+  params: Record<string, string | string[]>,
+  rawBody = false,
+) {
   const url = new URL(req.url);
   const query = Object.fromEntries(url.searchParams.entries());
   let body: unknown = {};
   if (
+    !rawBody &&
     !["GET", "HEAD"].includes(req.method) &&
     req.headers.get("content-type")?.includes("application/json")
   ) {
@@ -151,7 +158,7 @@ export function defineRoute<S extends z.ZodType>(def: RouteDef<S>): Handler {
           : def.auth === "user"
             ? await getUserContext()
             : null;
-      const raw = await readInput(req, await routeCtx.params);
+      const raw = await readInput(req, await routeCtx.params, def.rawBody);
       return await run(def, req, raw, ctx, meta);
     } catch (e) {
       if (!isKnownError(e)) console.error(`[route ${def.name}]`, e);

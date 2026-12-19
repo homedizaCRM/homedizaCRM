@@ -3,6 +3,8 @@ export const QUEUES = {
   retentionSweep: "retention.sweep",
   auditChainVerify: "audit.chain-verify",
   leadImport: "lead.import",
+  inboundProcess: "inbound.process",
+  slaSweep: "sla.sweep",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

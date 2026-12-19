@@ -8,6 +8,7 @@ export const LEAD_SOURCES = [
   "channel_partner",
   "cold_call",
   "campaign",
+  "missed_call",
   "other",
 ] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
@@ -89,3 +90,36 @@ export const MAX_IMPORT_BYTES = 2 * 1024 * 1024;
 export const MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024;
 export const DOCUMENT_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 export const VOICE_TYPES = ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg"] as const;
+
+/** Where inbound leads arrive from (M3). Each source has its own secret URL. */
+export const INBOUND_CHANNELS = [
+  "web_form",
+  "google_ads",
+  "meta",
+  "portal_email",
+  "missed_call",
+  "webhook",
+] as const;
+export type InboundChannel = (typeof INBOUND_CHANNELS)[number];
+
+export const INBOUND_STATUSES = [
+  "received",
+  "created",
+  "re_enquiry",
+  "invalid",
+  "failed",
+  "test",
+] as const;
+export type InboundStatus = (typeof INBOUND_STATUSES)[number];
+
+/** Portals whose lead-notification emails we parse. */
+export const PORTALS = ["99acres", "magicbricks", "housing", "other"] as const;
+export type Portal = (typeof PORTALS)[number];
+
+export const ROUTING_STRATEGIES = ["round_robin", "single"] as const;
+export type RoutingStrategy = (typeof ROUTING_STRATEGIES)[number];
+
+export const NOTIFICATION_KINDS = ["lead_assigned", "sla_breach", "re_enquiry"] as const;
+export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
+
+export const MAX_INBOUND_BYTES = 256 * 1024;

@@ -49,6 +49,7 @@ export type TenantJobPayload = z.infer<typeof tenantJobPayload>;
 export const TENANT_SCHEDULES = [
   { queue: QUEUES.retentionSweep, cron: "17 2 * * *" },
   { queue: QUEUES.auditChainVerify, cron: "41 3 * * *" },
+  { queue: QUEUES.slaSweep, cron: "*/5 * * * *" },
 ] as const;
 
 export async function scheduleTenantJobs(tenantId: string) {

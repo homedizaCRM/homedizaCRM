@@ -85,6 +85,14 @@ export const tenantSettings = pgTable(
     idleTimeoutMinutes: integer().notNull().default(30),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),
+    /** M3 routing: give a returning buyer to the owner of their earlier lead. */
+    routingStickyOwner: boolean().notNull().default(true),
+    /** Used when no routing rule matches; null leaves the lead unassigned. */
+    routingFallbackOwnerId: uuid(),
+    /** First-response SLA in working minutes; the clock runs only inside the workday (IST). */
+    firstResponseMinutes: integer().notNull().default(15),
+    workdayStartMinute: integer().notNull().default(540),
+    workdayEndMinute: integer().notNull().default(1260),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],
