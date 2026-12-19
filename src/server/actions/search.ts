@@ -14,6 +14,7 @@ import { can } from "@/server/policy";
  */
 export const commandSearch = defineAction({
   name: "search.command",
+  readOnly: true,
   auth: "tenant",
   permission: "app.access",
   input: z.object({ q: z.string().trim().min(1).max(80) }),

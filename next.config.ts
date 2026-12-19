@@ -26,6 +26,10 @@ const nextConfig: NextConfig = {
   experimental: {
     // Documents and voice notes go up to 4 MB (Vercel caps request bodies at 4.5 MB).
     serverActions: { bodySizeLimit: "4.5mb" },
+    // Re-opening a screen within 30 s (Today <-> Leads on the bottom nav) uses the copy already in
+    // the browser. Every save calls router.refresh(), which clears it; switching firm or signing
+    // out is a full page load, so nothing carries across firms or users.
+    staleTimes: { dynamic: 30 },
   },
   async headers() {
     return [

@@ -43,10 +43,9 @@ import {
 } from "@/lib/lead-options";
 import { TagInput, ToggleGroup } from "./bits";
 
-/** Run an action, show its error, refresh the page data on success. */
+/** Run an action, show its error; on success the screen comes back refreshed with the response. */
 export function useRun() {
   const te = useTranslations("errors");
-  const router = useRouter();
   const [pending, start] = useTransition();
   const [error, setError] = useState<string | null>(null);
   const [res, setRes] = useState<ActionResult<unknown> | null>(null);
@@ -61,10 +60,8 @@ export function useRun() {
             ? r.error.message
             : te(r.error.code),
       );
-      if (r.ok) {
-        after?.();
-        router.refresh();
-      }
+      // The action's response already carries the refreshed screen (defineAction revalidates).
+      if (r.ok) after?.();
     });
   const fieldErr = (k: string) => (res && !res.ok ? res.error.fieldErrors?.[k]?.[0] : undefined);
   return { run, pending, error, fieldErr };

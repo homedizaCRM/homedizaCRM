@@ -44,4 +44,12 @@ test("agent on a phone quick-adds a lead, sees the next step first and opens fil
   const rail = await page.getByRole("complementary", { name: "Actions" }).boundingBox();
   const tabs = await page.getByRole("tablist").first().boundingBox();
   expect(rail && tabs && rail.y < tabs.y).toBe(true);
+
+  // Back on the list (a client-side tap, within the 30 s browser cache): the new lead is there.
+  await page
+    .getByRole("navigation", { name: "Main navigation" })
+    .last()
+    .getByRole("link", { name: "Leads" })
+    .click();
+  await expect(page.getByRole("link", { name })).toBeVisible();
 });

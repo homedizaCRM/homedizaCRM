@@ -1,4 +1,5 @@
 import "server-only";
+import { revalidatePath } from "next/cache";
 import { unstable_rethrow } from "next/navigation";
 import { type z } from "zod";
 import type { AuditActor } from "@/server/audit";
@@ -37,6 +38,8 @@ type Common<S extends z.ZodType> = {
   name: string;
   input: S;
   rateLimit?: Limit & { by?: "user" | "ip" };
+  /** Actions only: set for reads (search) so a successful call doesn't refresh the screen. */
+  readOnly?: boolean;
 } & ({ probe: Probe<z.input<S>> } | { probe: null; probeExemptReason: string });
 
 export type TenantOpDef<S extends z.ZodType, O> = Common<S> & {
@@ -159,7 +162,11 @@ export function defineAction<S extends z.ZodType, O>(def: OpDef<S, O>) {
   return async (raw: z.input<S>): Promise<ActionResult<O>> => {
     try {
       const ctx = await resolveCtx(def as OpDef<z.ZodType, unknown>);
-      return { ok: true, data: await execute(def, ctx, raw) };
+      const data = await execute(def, ctx, raw);
+      // A change was saved: drop every screen the browser remembers (see staleTimes in
+      // next.config.ts) and send the refreshed current screen back with this response.
+      if (!def.readOnly) revalidatePath("/", "layout");
+      return { ok: true, data };
     } catch (e) {
       unstable_rethrow(e);
       if (!isKnownError(e)) console.error(`[action ${def.name}]`, e);

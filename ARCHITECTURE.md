@@ -280,6 +280,10 @@ Formatting helpers (`src/lib/format`): `formatINR(paise)` gives ₹96 L, ₹1.85
 
 ---
 
+**Speed (December 2026).** Every page needs the user, firm and permissions first; that context is one query in one transaction (`loadTenantContext`). Pages fetch independent data with `Promise.all`; each query keeps its own tenant-bound transaction, so RLS is unchanged. `src/app/(app)/loading.tsx` shows a skeleton at once and lets links prefetch. The browser keeps a screen for 30 s (`staleTimes.dynamic`); `defineAction` calls `revalidatePath("/", "layout")` after every successful change (not for `readOnly` actions such as search), which clears that cache and returns the refreshed screen in the same response. Firm switch and sign-out are full page loads, so nothing crosses firms. On touch devices `glass-shine` drops its backdrop blur (slightly more opaque instead) because blur made scrolling stutter. `GET /api/health/db` reports database round-trip time (rate-limited, no data): server and database must stay in the same region (Vercel `bom1`, Supabase Mumbai, about 2 ms).
+
+---
+
 ## 12. Milestone plan
 
 Each milestone ends with: migrations and seed updated, unit + E2E + isolation tests green, audit entries for new actions, zero type or lint errors, README updated, a commit, and a stop for review.
