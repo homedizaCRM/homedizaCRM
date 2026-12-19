@@ -178,7 +178,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 - `consents`: contact_id, purpose (marketing, servicing, whatsapp), source (portal, form, walk-in, import), granted_at, withdrawn_at, notice_version, evidence (raw payload ref).
 - `privacy_notices`: versioned notice text per tenant.
 - `data_requests`: type (access, correction, erasure, grievance), status, due date, handled_by, outcome; erasure anonymises PII fields and keeps non-personal records, and is audited.
-- `tenant_settings.retention`: per-tenant retention periods (closed leads, raw inbound payloads, call recordings, audit log); a nightly pg-boss job enforces them.
+- `tenant_settings.retention`: per-tenant retention periods (closed leads, raw inbound payloads, call recordings, audit log); a nightly pg-boss job enforces them. M4 adds: WhatsApp message text and values are cleared after the raw-payload period, call notes and recording keys after the call-recordings period, and visit pickup addresses 30 days after the visit.
 - `docs/breach-response-runbook.md`: detection, triage, 72-hour notification to the Data Protection Board and affected principals, evidence preservation, post-mortem.
 
 ---
@@ -207,7 +207,7 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 - `pipelines (kind: new_sale | resale | rental)` + `pipeline_stages`: custom stages per tenant. Phase 2's separate rental and resale pipelines are more rows, not a new table.
 - `lead_projects` (interested projects), `notes`, `attachments` (documents and voice notes, polymorphic `entity_type/entity_id`), `activities` (timeline), `lead_merges` (merge history).
 - `inbound_sources` (one per channel endpoint, token encrypted + blind-indexed), `inbound_leads` (encrypted raw payload, channel, status, resulting lead_id), `routing_rules` (match JSON, strategy, assignees, round-robin `cursor` column), `notifications` (in-app, no PII) (M3).
-- `tasks`, `site_visits`, `calls`, `whatsapp_templates`, `messages` (channel, provider id, delivery status history) (M4).
+- **Follow-ups (M4):** `tasks` (lead, assignee, kind, priority, due_at, done_at), `site_visits` (lead, project, agent, scheduled_at, status `scheduled|confirmed|done|no_show|cancelled`, pickup with `pickup_address_enc`, interest, rating, feedback; nullable `unit_id` for Phase 2), `message_templates` (name + language unique, body with `{{n}}` placeholders, `variables` jsonb mapping each placeholder to a field), `messages` (template, `body_enc`, `params_enc`, status that only moves forward, provider message id unique, attempts), `calls` (via `bridge|manual`, provider call id unique, status, outcome, duration, note; nullable `recording_key` for Phase 2), `smart_lists` (saved lead filters; `user_id` null = shared with the firm). Tasks, visits, messages and calls reference their lead with a same-tenant composite FK and are visible only through the lead's scope.
 
 **Lead import (M2):** upload (CSV or XLSX, 2 MB, 5,000 rows) → rows stored encrypted in `lead_import_rows` → column mapping (guessed from headers) → preview validates every row, dedupes against the firm and within the file, and shows counts (new, duplicate, invalid) → commit queues the `lead.import` pg-boss job with a server-written `tenantId`. The job claims the import, creates leads in chunks of 100 inside `withTenant`, records consent for every new contact, audits each lead and the summary, and is safe to run twice. Import rows are deleted after 30 days.
 
@@ -231,8 +231,8 @@ Each integration sits behind an interface in `src/server/integrations/*` with a 
 - **Portals (M3):** 99acres, MagicBricks and Housing.com mostly do not offer open lead APIs to every account, so there are two paths: a per-tenant webhook URL (when the account has push or API access), and **lead-notification email parsing** (forward to a per-tenant inbound address, received by SES inbound, stored to S3, then a job parses it with per-portal parsers that have fixture tests). Raw payloads are always stored.
 - **Meta lead ads:** Graph API webhook (signature verified) and lead fetch. **Google Ads lead forms:** webhook with a per-tenant key.
 - **Missed call:** generic webhook (Exotel/Knowlarity-style payload).
-- **WhatsApp Business Cloud API (M4):** template sends via a pg-boss queue; the status webhook updates `messages.status` (sent, delivered, read, failed).
-- **Telephony click-to-call:** provider bridge API (Exotel assumed); a `tel:` link is used only for roles allowed to see the number.
+- **WhatsApp Business Cloud API (M4):** template sends via the `message.send` pg-boss job (claim `queued → sending`, up to 3 attempts); the status webhook `/api/hooks/wa/<tenantId>.<secret>` (HMAC `X-Hub-Signature-256` with the firm's app secret) updates `messages.status` (sent, delivered, read, failed). Credentials are per firm in `tenant_settings`, encrypted, write-only in the UI. Without them, development, test and demo use a fake sender. See ADR 0010.
+- **Telephony click-to-call (M4):** Exotel `Calls/connect` bridge rings the agent's own number (`memberships.phone_enc`) and then the buyer, so masked users never see the number; status arrives at `/api/hooks/tel/<tenantId>.<secret>`. A `tel:` link is used only for roles allowed to see the number. Fake dialer outside production.
 
 ---
 

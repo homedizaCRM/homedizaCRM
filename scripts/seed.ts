@@ -11,6 +11,10 @@ import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
   inboundSources,
+  contacts,
+  messageTemplates,
+  messages,
+  smartLists,
   routingRules,
   activities,
   developers,
@@ -46,6 +50,15 @@ import { normalizePhone, maskPhone } from "@/lib/phone";
 import type { Role } from "@/server/policy/permissions";
 import { stopJobs } from "@/server/jobs/boss";
 import { uuidv7 } from "@/lib/uuid";
+import { parseIstLocal, toIstLocal } from "@/lib/ist";
+import { resolvePermissions } from "@/server/policy";
+import {
+  createTask,
+  logCallOutcome,
+  queueMessage,
+  scheduleVisit,
+  setVisitStatus,
+} from "@/server/domain/followups";
 import {
   SEED_DEVELOPERS,
   SEED_LEADS,
@@ -388,6 +401,213 @@ async function seedInbound() {
   );
 }
 
+/** M4: message templates, tasks, site visits (one with pickup), calls and messages. Fictional, idempotent. */
+async function seedFollowups() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const done = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [{ n }] = (await tx.select({ n: sql<number>`count(*)::int` }).from(messageTemplates)) as [
+      { n: number },
+    ];
+    if (n > 0) return false;
+    const subject = (userId: string, role: Role) => ({
+      userId,
+      role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions(role, [], []),
+      tenantId,
+    });
+    const owner = subject(ids.owner, "owner");
+    // Seed writes on behalf of a member without their team scope (teams are not loaded here).
+    const as = (userId: string) => ({
+      ...subject(userId, "sales_agent"),
+      permissions: owner.permissions,
+    });
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const leadOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: leads.id, contactId: leads.contactId })
+          .from(leads)
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(eq(contacts.name, name))
+          .limit(1)
+      )[0];
+    const project = async (name: string) =>
+      (await tx.select({ id: projects.id }).from(projects).where(eq(projects.name, name)))[0]?.id ??
+      null;
+
+    const tpl = async (v: Omit<typeof messageTemplates.$inferInsert, "tenantId" | "id">) => {
+      const id = uuidv7();
+      await tx.insert(messageTemplates).values({ id, tenantId, createdBy: ids.owner, ...v });
+      await record(tx, actor, {
+        action: "template.create",
+        entityType: "message_template",
+        entityId: id,
+        after: { name: v.name, label: v.label },
+      });
+      return id;
+    };
+    const visitTpl = await tpl({
+      name: "visit_confirmation",
+      label: "Site visit confirmation",
+      category: "utility",
+      body: "Hi {{1}}, your visit to {{2}} is confirmed for {{3}} at {{4}}. {{5}} will meet you there. Reply here if anything changes.",
+      variables: [
+        { field: "lead.first_name", fallback: "there" },
+        { field: "project.name", fallback: "the project" },
+        { field: "visit.date", fallback: null },
+        { field: "visit.time", fallback: null },
+        { field: "agent.name", fallback: "Our team" },
+      ],
+    });
+    await tpl({
+      name: "first_contact",
+      label: "Thanks for your enquiry",
+      category: "utility",
+      body: "Hi {{1}}, thanks for your enquiry with {{2}}. I'm {{3}} and I'll help you find the right home. When is a good time to talk?",
+      variables: [
+        { field: "lead.first_name", fallback: "there" },
+        { field: "firm.name", fallback: null },
+        { field: "agent.name", fallback: null },
+      ],
+    });
+    await tpl({
+      name: "brochure_share",
+      label: "Share brochure link",
+      category: "marketing",
+      body: "Hi {{1}}, here is the brochure you asked for: {{2}}",
+      variables: [
+        { field: "lead.first_name", fallback: "there" },
+        { field: "custom", fallback: null },
+      ],
+    });
+
+    // WhatsApp consent recorded at the walk-in for two buyers, so the demo can send templates.
+    for (const name of ["Rohan Bhatt", "Priya Soni"]) {
+      const l = await leadOf(name);
+      if (l)
+        await recordConsents(
+          tx,
+          tenantId,
+          l.contactId,
+          ids.agent,
+          { source: "walk_in", purposes: ["whatsapp"] },
+          { via: "seed" },
+        );
+    }
+
+    const now = Date.now();
+    const local = (minutes: number) => toIstLocal(new Date(now + minutes * 60_000));
+    const tasksToAdd: [string, string, number, "call" | "follow_up" | "documents", SeedUserKey][] =
+      [
+        ["Rohan Bhatt", "Call back about the 4 BHK price sheet", -90, "call", "agent"],
+        ["Manish Agarwal", "Send Skyline floor plans", 120, "documents", "agent"],
+        ["Priya Soni", "Check loan pre-approval status", 24 * 60, "follow_up", "agent"],
+        ["Aakash Thakkar", "First call: confirm budget", -30, "call", "telecaller"],
+        ["Neel Pandya", "Follow up after Koteshwar visit", 3 * 24 * 60, "follow_up", "agent2"],
+        ["Manish Agarwal", "Approve the Skyline discount request", 60, "follow_up", "owner"],
+      ];
+    for (const [name, title, inMin, kind, who] of tasksToAdd) {
+      const l = await leadOf(name);
+      if (!l) continue;
+      await createTask(tx, owner, actor, l.id, {
+        title,
+        kind,
+        priority: inMin < 0 ? "high" : "normal",
+        dueAt: parseIstLocal(local(inMin))!,
+        assigneeId: ids[who],
+      });
+    }
+
+    const rohan = await leadOf("Rohan Bhatt");
+    const priya = await leadOf("Priya Soni");
+    const neel = await leadOf("Neel Pandya");
+    const skyline = await project("Sabarmati Skyline");
+    const greens = await project("Koteshwar Greens");
+    if (rohan)
+      await scheduleVisit(tx, owner, actor, rohan.id, {
+        scheduledAt: parseIstLocal(local(180))!,
+        durationMinutes: 60,
+        projectId: skyline,
+        agentId: ids.agent,
+        pickup: true,
+        pickupAddress: "C-12 Sample Society, Sabarmati, Ahmedabad",
+        pickupAt: parseIstLocal(local(140))!,
+        pickupNote: "Sedan from the office",
+      });
+    if (priya) {
+      const { id } = await scheduleVisit(tx, owner, actor, priya.id, {
+        scheduledAt: parseIstLocal(local(26 * 60))!,
+        durationMinutes: 45,
+        projectId: skyline,
+        agentId: ids.agent,
+        pickup: false,
+        pickupAddress: null,
+        pickupAt: null,
+        pickupNote: null,
+      });
+      const m = await queueMessage(tx, owner, actor, {
+        leadId: priya.id,
+        templateId: visitTpl,
+        visitId: id,
+        custom: [],
+      });
+      await tx
+        .update(messages)
+        .set({
+          status: "read",
+          providerMessageId: `wamid.SEED${m.id.slice(-12)}`,
+          sentAt: new Date(now - 50 * 60_000),
+          deliveredAt: new Date(now - 49 * 60_000),
+          readAt: new Date(now - 30 * 60_000),
+        })
+        .where(eq(messages.id, m.id));
+    }
+    if (neel) {
+      const { id } = await scheduleVisit(tx, owner, actor, neel.id, {
+        scheduledAt: parseIstLocal(local(-2 * 24 * 60))!,
+        durationMinutes: 60,
+        projectId: greens,
+        agentId: ids.agent2,
+        pickup: false,
+        pickupAddress: null,
+        pickupAt: null,
+        pickupNote: null,
+      });
+      await setVisitStatus(tx, as(ids.agent2), actor, id, {
+        status: "done",
+        interest: "warm",
+        rating: 4,
+        feedback: "Liked the garden-facing units; wants to compare with Chandkheda.",
+      });
+    }
+    if (rohan)
+      await logCallOutcome(tx, as(ids.agent), actor, {
+        callId: null,
+        leadId: rohan.id,
+        outcome: "visit_planned",
+        note: "Wants to see Skyline today with family.",
+        durationMinutes: 6,
+        followUp: null,
+      });
+    await tx.insert(smartLists).values({
+      id: uuidv7(),
+      tenantId,
+      userId: null,
+      name: "Hot, no next step",
+      filters: { tag: "hot", followup: "none" },
+      createdBy: ids.owner,
+    });
+    return true;
+  });
+  if (done)
+    console.log(
+      "Added follow-ups: 3 WhatsApp templates, 6 tasks, 3 site visits, a call and a message.",
+    );
+}
+
 async function main() {
   const exists = await withTenant({ tenantId: SEED_TENANT_ID }, (tx) =>
     tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, SEED_TENANT_ID)).limit(1),
@@ -399,6 +619,7 @@ async function main() {
     );
     await seedLeads();
     await seedInbound();
+    await seedFollowups();
     return;
   }
 
@@ -559,6 +780,7 @@ async function main() {
   );
   await seedLeads();
   await seedInbound();
+  await seedFollowups();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

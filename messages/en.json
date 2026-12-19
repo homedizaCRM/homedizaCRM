@@ -1175,13 +1175,23 @@
         "marketing": "Marketing"
       },
       "fields": {
-        "lead.first_name": "Buyer's first name",
-        "lead.name": "Buyer's full name",
-        "agent.name": "Agent's name",
-        "firm.name": "Firm name",
-        "project.name": "Project",
-        "visit.date": "Visit date",
-        "visit.time": "Visit time",
+        "lead": {
+          "first_name": "Buyer's first name",
+          "name": "Buyer's full name"
+        },
+        "agent": {
+          "name": "Agent's name"
+        },
+        "firm": {
+          "name": "Firm name"
+        },
+        "project": {
+          "name": "Project"
+        },
+        "visit": {
+          "date": "Visit date",
+          "time": "Visit time"
+        },
         "custom": "Typed by the agent"
       },
       "noTemplates": "No templates yet.",
@@ -1190,8 +1200,8 @@
       "myPhoneSet": "Saved",
       "phone": "Mobile number",
       "regions": {
-        "api.exotel.com": "Singapore (api.exotel.com)",
-        "api.in.exotel.com": "Mumbai (api.in.exotel.com)"
+        "singapore": "Singapore (api.exotel.com)",
+        "mumbai": "Mumbai (api.in.exotel.com)"
       }
     }
   }

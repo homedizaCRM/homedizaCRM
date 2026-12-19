@@ -312,9 +312,14 @@ function TelephonyCard({ data }: { data: IntegrationSettings }) {
                     value={f.subdomain}
                     onChange={(e) => setF({ ...f, subdomain: e.target.value })}
                   >
-                    {(["api.exotel.com", "api.in.exotel.com"] as const).map((r) => (
-                      <option key={r} value={r}>
-                        {t(`regions.${r}`)}
+                    {(
+                      [
+                        ["api.exotel.com", "singapore"],
+                        ["api.in.exotel.com", "mumbai"],
+                      ] as const
+                    ).map(([host, key]) => (
+                      <option key={host} value={host}>
+                        {t(`regions.${key}`)}
                       </option>
                     ))}
                   </Select>

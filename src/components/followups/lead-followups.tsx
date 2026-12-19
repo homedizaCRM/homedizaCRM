@@ -245,6 +245,7 @@ export function LeadFollowupRail({ leadId, f }: { leadId: string; f: LeadFollowu
                 v={v}
                 canManage={f.can.visits}
                 showLead={false}
+                compact
                 now={now}
                 editContext={editContext}
               />
@@ -262,7 +263,11 @@ export function LeadFollowupRail({ leadId, f }: { leadId: string; f: LeadFollowu
           </h2>
           <ul className="space-y-2">
             {f.messages.slice(0, 5).map((m) => (
-              <li key={m.id} className="flex items-center justify-between gap-2 text-[13px]">
+              <li
+                key={m.id}
+                data-testid="message-row"
+                className="flex items-center justify-between gap-2 text-[13px]"
+              >
                 <span className="min-w-0">
                   <span className="text-ink block truncate">{m.templateName}</span>
                   <span className="text-ink-muted text-[11px]">{formatDateTime(m.createdAt)}</span>

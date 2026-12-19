@@ -183,8 +183,11 @@ export function VisitRow({
   showAgent = true,
   now,
   editContext,
+  compact = false,
 }: {
   v: VisitItem;
+  /** Stacked layout for narrow places (the lead page's right rail). */
+  compact?: boolean;
   canManage: boolean;
   showLead?: boolean;
   showAgent?: boolean;
@@ -200,10 +203,13 @@ export function VisitRow({
   const happened = v.scheduledAt <= now;
   return (
     <li
-      className="border-line flex flex-col gap-3 border-b py-3 last:border-0 sm:flex-row sm:items-start"
+      className={cn(
+        "border-line flex flex-col gap-3 border-b py-3 last:border-0",
+        !compact && "sm:flex-row sm:items-start",
+      )}
       data-testid="visit-row"
     >
-      <div className="w-full shrink-0 sm:w-28">
+      <div className={cn("w-full shrink-0", compact ? "flex items-baseline gap-2" : "sm:w-28")}>
         <p className="text-brand-900 text-[15px] font-semibold tabular-nums">
           {formatTime(v.scheduledAt)}
         </p>
@@ -267,7 +273,7 @@ export function VisitRow({
         {error ? <p className="text-[12px] text-rose-700">{error}</p> : null}
       </div>
       {canManage && open ? (
-        <div className="flex flex-wrap gap-2 sm:justify-end">
+        <div className={cn("flex flex-wrap gap-2", !compact && "sm:justify-end")}>
           {happened ? (
             <>
               <Button size="sm" onClick={() => setOutcome("done")}>

@@ -13,7 +13,8 @@ changing anything.
 | **M1 Foundation** | Auth (email + password, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
 | **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones       | **Done** |
 | **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA  | **Done** |
-| M4 to M8          | Follow-ups and visits, inventory, matching, bookings and GST, reports                                                                          | Next     |
+| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists           | **Done** |
+| M5 to M8          | Inventory, matching, bookings and GST, reports                                                                                                 | Next     |
 
 ## Run it locally
 
@@ -115,6 +116,30 @@ notice there.
    MagicBricks and Housing.com lead emails are read by our parsers). **Add source → Meta** needs the
    app secret and page token from Meta; see ADR 0009.
 7. The inbound log at the bottom of Lead sources shows every raw arrival and lets you retry a failed one.
+
+## What to click (M4)
+
+1. Sign in as **agent@sabarmati.example.com** (Arjun Desai). **Today** shows My day: tasks due today
+   and overdue, today's site visits with pickup times, and new leads waiting for a first call.
+2. **Leads**: the **Follow-up** filter (Overdue task, Due today, No next step, Visit booked), the
+   **No activity** filter and the rose "2 overdue" chips. Set filters, then **Save as list** to keep them
+   as a one-click chip. Admins can share a list with the whole firm.
+3. Open **Rohan Bhatt**. The right rail shows the **Next task**, **Site visits** and **Messages**.
+   - **Add task**: pick a type, a due time (quick picks: in 1 hour, tomorrow 10 am, in 3 days) and who
+     it is for. Tick the circle to mark it done.
+   - **WhatsApp**: choose an approved template; values like the buyer's name fill in by themselves.
+     The status moves from Queued to Sent, Delivered and Read. It needs WhatsApp consent on the lead.
+   - **Call**: rings your own phone first, then the buyer, so the number never reaches the browser.
+     Afterwards **Log call** records the outcome (interested, call back, no answer…) and can add a
+     follow-up task. "No answer" does not stop the first-response clock.
+   - **Book visit**: date, time, project, agent and an optional pickup (the pickup address is
+     encrypted and shown only on **Show pickup address**, which is logged). After the visit, mark
+     it done with the buyer's interest and a rating, or as a no-show.
+4. **Visits**: every visit for today, the next 7 days or the last 30 days, filtered by agent.
+5. **Settings → WhatsApp and calls** (owner): connect a WhatsApp Business number and an Exotel
+   calling line, copy the status web addresses, and add message templates exactly as approved by
+   Meta. Without them the demo runs in **Test mode**: nothing is really sent or dialled.
+6. **Settings → Security → My mobile for calls**: the mobile that rings first on click-to-call.
 
 ## Deploy a demo (Vercel + Supabase)
 

@@ -3,7 +3,13 @@ import { and, count, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { diff, record } from "@/server/audit";
 import { encryptField } from "@/server/crypto";
-import { messageTemplates, smartLists, tenantSettings } from "@/server/db/schema";
+import {
+  memberships,
+  messageTemplates,
+  pipelineStages,
+  smartLists,
+  tenantSettings,
+} from "@/server/db/schema";
 import {
   TEL_API_KEY,
   TEL_API_TOKEN,
@@ -562,6 +568,22 @@ export const createSmartListAction = defineAction({
       Object.entries(input.filters).filter((e): e is [string, string] => typeof e[1] === "string"),
     );
     if (!Object.keys(filters).length) throw new ValidationError("Pick at least one filter first.");
+    // Saved ids must belong to this firm (RLS hides other firms' rows, so a foreign id finds nothing).
+    if (input.filters.stageId) {
+      const [stage] = await tx
+        .select({ id: pipelineStages.id })
+        .from(pipelineStages)
+        .where(eq(pipelineStages.id, input.filters.stageId));
+      if (!stage) throw new NotFoundError();
+    }
+    const ownerId = input.filters.ownerId;
+    if (ownerId && ownerId !== "me" && ownerId !== "none") {
+      const [member] = await tx
+        .select({ id: memberships.id })
+        .from(memberships)
+        .where(and(eq(memberships.userId, ownerId), eq(memberships.tenantId, ctx.tenantId)));
+      if (!member) throw new NotFoundError();
+    }
     const id = uuidv7();
     await tx.insert(smartLists).values({
       id,
