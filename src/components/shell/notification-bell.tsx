@@ -13,6 +13,8 @@ type Item = {
   kind: NotificationKind;
   leadId: string | null;
   leadName: string | null;
+  href: string;
+  detail: string | null;
   read: boolean;
   createdAt: string;
 };
@@ -23,6 +25,8 @@ const DOT: Record<NotificationKind, string> = {
   re_enquiry: "bg-violet-500",
   task_assigned: "bg-amber-500",
   visit_assigned: "bg-violet-500",
+  payment_due: "bg-amber-500",
+  invoice_overdue: "bg-rose-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */
@@ -98,7 +102,7 @@ export function NotificationBell() {
               {data.items.map((n) => (
                 <li key={n.id}>
                   <Link
-                    href={n.leadId ? `/leads/${n.leadId}` : "/leads"}
+                    href={n.href}
                     onClick={() => {
                       setOpen(false);
                       if (!n.read) void markNotificationsRead({ ids: [n.id] }).then(refresh);
@@ -119,9 +123,9 @@ export function NotificationBell() {
                       <span className="text-ink block text-[13px] font-medium">
                         {t(`kinds.${n.kind}`)}
                       </span>
-                      {n.leadName ? (
+                      {n.leadName || n.detail ? (
                         <span className="text-ink-soft block truncate text-[13px]">
-                          {n.leadName}
+                          {[n.leadName, n.detail].filter(Boolean).join(" · ")}
                         </span>
                       ) : null}
                       <span className="text-ink-muted block text-[11px]">

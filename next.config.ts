@@ -21,6 +21,8 @@ const nextConfig: NextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
   serverExternalPackages: ["pg", "pg-boss"],
+  // The invoice PDF reads its Poppins fonts from disk at runtime.
+  outputFileTracingIncludes: { "/api/invoices/[id]/pdf": ["./src/server/pdf/fonts/*.ttf"] },
   experimental: {
     // Documents and voice notes go up to 4 MB (Vercel caps request bodies at 4.5 MB).
     serverActions: { bodySizeLimit: "4.5mb" },

@@ -1,0 +1,215 @@
+/**
+ * M7 bookings and brokerage. A booking ties a lead (the buyer) to a unit at an agreement value and
+ * snapshots the brokerage the firm earns. The buyer's payment schedule to the developer is tracked
+ * for follow-up (the firm does not hold that money). The firm bills its brokerage to the developer
+ * with GST invoices, numbered per financial year without gaps.
+ */
+import { sql } from "drizzle-orm";
+import {
+  bigint,
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  primaryKey,
+  text,
+  timestamp,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
+
+export const BOOKING_STAGES = [
+  "booked",
+  "agreement",
+  "loan",
+  "registered",
+  "possession",
+  "cancelled",
+] as const;
+export const bookingStage = pgEnum("booking_stage", BOOKING_STAGES);
+export const PAYMENT_MODES = ["cheque", "neft", "rtgs", "upi", "cash", "loan", "other"] as const;
+export const paymentMode = pgEnum("payment_mode", PAYMENT_MODES);
+export const INVOICE_STATUSES = ["draft", "issued", "part_paid", "paid", "cancelled"] as const;
+export const invoiceStatus = pgEnum("invoice_status", INVOICE_STATUSES);
+
+export const bookings = pgTable(
+  "bookings",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    leadId: uuid().notNull(),
+    unitId: uuid(),
+    projectId: uuid(),
+    developerId: uuid(),
+    /** The agent who closed it; booking scope follows this owner. */
+    ownerId: uuid(),
+    stage: bookingStage().notNull().default("booked"),
+    bookedOn: date().notNull(),
+    agreementValuePaise: bigint({ mode: "bigint" }).notNull(),
+    /** Brokerage rate snapshot in basis points (2 % = 200) and the amount it gives. */
+    commissionBps: integer().notNull().default(0),
+    commissionPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    notes: text(),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelReason: text(),
+    createdBy: uuid().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("bookings_tenant_booked_idx").on(t.tenantId, t.bookedOn),
+    index("bookings_lead_idx").on(t.tenantId, t.leadId),
+    tenantIsolation(),
+  ],
+);
+
+/** The buyer's payment schedule to the developer, and what has been received. */
+export const bookingPayments = pgTable(
+  "booking_payments",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    bookingId: uuid().notNull(),
+    label: text().notNull(),
+    dueOn: date(),
+    amountPaise: bigint({ mode: "bigint" }).notNull(),
+    receivedPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    receivedOn: date(),
+    mode: paymentMode(),
+    /** Cheque number or UTR. Not an account number. */
+    reference: text(),
+    position: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("booking_payments_booking_idx").on(t.tenantId, t.bookingId),
+    index("booking_payments_due_idx").on(t.tenantId, t.dueOn),
+    tenantIsolation(),
+  ],
+);
+
+/** Brokerage rates: a project rule beats a developer rule; the latest effective date wins. */
+export const commissionRules = pgTable(
+  "commission_rules",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    developerId: uuid(),
+    projectId: uuid(),
+    percentBps: integer().notNull(),
+    effectiveFrom: date().notNull(),
+    note: text(),
+    createdBy: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("commission_rules_lookup_idx").on(t.tenantId, t.projectId, t.developerId),
+    tenantIsolation(),
+  ],
+);
+
+/** One counter row per tenant and financial year; locked FOR UPDATE when an invoice is issued. */
+export const invoiceCounters = pgTable(
+  "invoice_counters",
+  {
+    tenantId: tenantId(),
+    fy: text().notNull(),
+    lastSeq: integer().notNull().default(0),
+  },
+  (t) => [primaryKey({ columns: [t.tenantId, t.fy] }), tenantIsolation()],
+);
+
+export const invoices = pgTable(
+  "invoices",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    /** Set when issued: e.g. HDZ/2026-27/0001. Drafts have none. */
+    number: text(),
+    fy: text(),
+    seq: integer(),
+    status: invoiceStatus().notNull().default("draft"),
+    bookingId: uuid(),
+    developerId: uuid(),
+    billedName: text().notNull(),
+    billedGstin: text(),
+    billedStateCode: text().notNull(),
+    billedAddress: text(),
+    supplierGstin: text(),
+    supplierStateCode: text().notNull(),
+    placeOfSupply: text().notNull(),
+    sac: text().notNull().default("997222"),
+    gstBps: integer().notNull().default(1800),
+    invoiceDate: date(),
+    dueDate: date(),
+    taxablePaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    cgstPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    sgstPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    igstPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    totalPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    notes: text(),
+    issuedAt: timestamp({ withTimezone: true }),
+    issuedBy: uuid(),
+    cancelledAt: timestamp({ withTimezone: true }),
+    cancelReason: text(),
+    createdBy: uuid().notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("invoices_number_uq").on(t.tenantId, t.number),
+    index("invoices_tenant_status_idx").on(t.tenantId, t.status),
+    index("invoices_booking_idx").on(t.tenantId, t.bookingId),
+    tenantIsolation(),
+  ],
+);
+
+export const invoiceLines = pgTable(
+  "invoice_lines",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    invoiceId: uuid().notNull(),
+    description: text().notNull(),
+    amountPaise: bigint({ mode: "bigint" }).notNull(),
+    position: integer().notNull().default(0),
+  },
+  (t) => [index("invoice_lines_invoice_idx").on(t.tenantId, t.invoiceId), tenantIsolation()],
+);
+
+/** Money received against an invoice; TDS deducted by the payer counts towards settling it. */
+export const invoicePayments = pgTable(
+  "invoice_payments",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    invoiceId: uuid().notNull(),
+    receivedOn: date().notNull(),
+    amountPaise: bigint({ mode: "bigint" }).notNull(),
+    tdsPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
+    mode: paymentMode().notNull().default("neft"),
+    reference: text(),
+    createdBy: uuid().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("invoice_payments_invoice_idx").on(t.tenantId, t.invoiceId), tenantIsolation()],
+);

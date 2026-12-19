@@ -18,6 +18,7 @@ type Firm = {
   city: string;
   address: string | null;
   reraAgentNumber: string | null;
+  invoicePrefix: string;
 };
 
 export function FirmForm({ firm, canEdit }: { firm: Firm; canEdit: boolean }) {
@@ -51,6 +52,7 @@ export function FirmForm({ firm, canEdit }: { firm: Firm; canEdit: boolean }) {
                   city: v("city"),
                   address: v("address"),
                   reraAgentNumber: v("reraAgentNumber"),
+                  invoicePrefix: v("invoicePrefix"),
                 }),
               ),
             );
@@ -90,6 +92,21 @@ export function FirmForm({ firm, canEdit }: { firm: Firm; canEdit: boolean }) {
                 name="reraAgentNumber"
                 defaultValue={firm.reraAgentNumber ?? ""}
                 placeholder="AG/GJ/AHMEDABAD/…"
+              />
+            </Field>
+            <Field
+              label={t("invoicePrefix")}
+              htmlFor="invoicePrefix"
+              hint={t("invoicePrefixHint")}
+              error={fieldError(res, "invoicePrefix")}
+            >
+              <Input
+                id="invoicePrefix"
+                name="invoicePrefix"
+                defaultValue={firm.invoicePrefix}
+                maxLength={3}
+                required
+                className="uppercase"
               />
             </Field>
             <Field label={t("address")} htmlFor="address" className="sm:col-span-2">

@@ -7,6 +7,7 @@ import { defineAction } from "@/server/ops/define";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { GSTIN, freeText, noAadhaar } from "@/lib/validation";
 import { GST_STATE_CODES } from "@/lib/gst";
+import { INVOICE_PREFIX } from "@/lib/invoice";
 
 const optional = (s: z.ZodString) => s.optional().or(z.literal("").transform(() => undefined));
 
@@ -24,6 +25,12 @@ export const updateFirmProfile = defineAction({
     city: z.string().trim().min(2).max(60),
     address: optional(z.string().trim().max(400)),
     reraAgentNumber: optional(z.string().trim().max(60)),
+    invoicePrefix: z
+      .string()
+      .trim()
+      .toUpperCase()
+      .regex(INVOICE_PREFIX, "Use 1 to 3 letters or digits, e.g. INV.")
+      .optional(),
   }),
   probe: () => ({ name: "Hijacked", stateCode: "24", city: "Ahmedabad" }),
   handler: async ({ tx, ctx, input, actor }) => {
@@ -42,6 +49,7 @@ export const updateFirmProfile = defineAction({
       city: input.city,
       address: input.address ?? null,
       reraAgentNumber: input.reraAgentNumber ?? null,
+      invoicePrefix: input.invoicePrefix ?? s.invoicePrefix,
     };
     await tx.update(tenantSettings).set(next).where(eq(tenantSettings.tenantId, ctx.tenantId));
     if (t.name !== input.name)
@@ -54,6 +62,7 @@ export const updateFirmProfile = defineAction({
       city: s.city,
       address: s.address,
       reraAgentNumber: s.reraAgentNumber,
+      invoicePrefix: s.invoicePrefix,
     };
     await record(tx, actor, {
       action: "settings.update",

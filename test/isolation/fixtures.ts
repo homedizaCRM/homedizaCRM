@@ -39,6 +39,13 @@ import {
   teams,
   userGrants,
   shareLinks,
+  bookings,
+  bookingPayments,
+  commissionRules,
+  invoices,
+  invoiceLines,
+  invoiceCounters,
+  invoicePayments,
 } from "@/server/db/schema";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
@@ -411,7 +418,94 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       expiresAt: new Date(Date.now() + 7 * 86_400_000),
       createdBy: owner.userId,
     });
+    const bookingId = uuidv7();
+    await tx.insert(bookings).values({
+      id: bookingId,
+      tenantId,
+      leadId,
+      unitId,
+      projectId,
+      developerId,
+      ownerId: owner.userId,
+      bookedOn: "2026-10-01",
+      agreementValuePaise: 5_000_000_00n,
+      commissionBps: 200,
+      commissionPaise: 10_000_000n,
+      createdBy: owner.userId,
+    });
+    const bookingPaymentId = uuidv7();
+    await tx.insert(bookingPayments).values({
+      id: bookingPaymentId,
+      tenantId,
+      bookingId,
+      label: `${marker} token`,
+      dueOn: "2026-10-01",
+      amountPaise: 1_00_000_00n,
+    });
+    const commissionRuleId = uuidv7();
+    await tx.insert(commissionRules).values({
+      id: commissionRuleId,
+      tenantId,
+      developerId,
+      percentBps: 200,
+      effectiveFrom: "2026-04-01",
+    });
+    const invoiceBase = {
+      tenantId,
+      bookingId,
+      developerId,
+      billedName: `${marker} Developer`,
+      billedStateCode: "24",
+      supplierStateCode: "24",
+      placeOfSupply: "24",
+      invoiceDate: "2026-10-05",
+      taxablePaise: 10_000_000n,
+      cgstPaise: 900_000n,
+      sgstPaise: 900_000n,
+      totalPaise: 11_800_000n,
+      createdBy: owner.userId,
+    };
+    const invoiceId = uuidv7();
+    await tx.insert(invoices).values({
+      ...invoiceBase,
+      id: invoiceId,
+      status: "issued",
+      number: `INV/2026-27/${marker.slice(0, 4)}`,
+      fy: "2026-27",
+      seq: 1,
+      supplierGstin: "24AAAAA0000A1Z5",
+      issuedAt: new Date(),
+      issuedBy: owner.userId,
+      dueDate: "2026-10-20",
+    });
+    await tx.insert(invoiceCounters).values({ tenantId, fy: "2026-27", lastSeq: 1 });
+    const draftInvoiceId = uuidv7();
+    await tx.insert(invoices).values({ ...invoiceBase, id: draftInvoiceId });
+    const invoiceLineId = uuidv7();
+    await tx.insert(invoiceLines).values({
+      id: invoiceLineId,
+      tenantId,
+      invoiceId,
+      description: `${marker} brokerage`,
+      amountPaise: 10_000_000n,
+    });
+    const invoicePaymentId = uuidv7();
+    await tx.insert(invoicePayments).values({
+      id: invoicePaymentId,
+      tenantId,
+      invoiceId,
+      receivedOn: "2026-10-10",
+      amountPaise: 1_000_000n,
+      createdBy: owner.userId,
+    });
     return {
+      bookingId,
+      bookingPaymentId,
+      commissionRuleId,
+      invoiceId,
+      draftInvoiceId,
+      invoiceLineId,
+      invoicePaymentId,
       membershipId,
       teamId,
       inviteId,

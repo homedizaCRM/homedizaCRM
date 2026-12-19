@@ -82,6 +82,8 @@ export const tenantSettings = pgTable(
     city: text().notNull().default("Ahmedabad"),
     address: text(),
     reraAgentNumber: text(),
+    /** M7: invoice number prefix, e.g. HDZ in HDZ/2026-27/0001 (1–3 letters or digits). */
+    invoicePrefix: text().notNull().default("INV"),
     idleTimeoutMinutes: integer().notNull().default(30),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),

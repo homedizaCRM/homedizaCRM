@@ -15,3 +15,4 @@ import "./search";
 import "./settings";
 import "./teams";
 import "./matching";
+import "./bookings";

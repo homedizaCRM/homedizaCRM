@@ -46,6 +46,14 @@ export type IsolationFixture = {
   shareId: string;
   /** The secret share URL token of tenant B. */
   shareToken: string;
+  bookingId: string;
+  bookingPaymentId: string;
+  commissionRuleId: string;
+  invoiceId: string;
+  /** A draft invoice of tenant B (issue/delete probes). */
+  draftInvoiceId: string;
+  invoiceLineId: string;
+  invoicePaymentId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

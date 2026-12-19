@@ -37,10 +37,18 @@ export type Option = { id: string; name: string };
 /** Paise → what a person would type back: "62 L", "1.2 Cr", "6500". */
 export const typedAmount = (p: bigint | null | undefined) => {
   if (p === null || p === undefined) return "";
-  const r = Number(p) / 100;
-  if (r >= 1_00_00_000) return `${Number((r / 1_00_00_000).toFixed(4))} Cr`;
-  if (r >= 1_00_000) return `${Number((r / 1_00_000).toFixed(4))} L`;
-  return String(Number(r.toFixed(2)));
+  // Exact: the short "1.2 Cr" form only when it parses back to the same paise.
+  if (p % 100n !== 0n) return (Number(p) / 100).toFixed(2);
+  const r = Number(p / 100n);
+  for (const [unit, size] of [
+    ["Cr", 1_00_00_000],
+    ["L", 1_00_000],
+  ] as const) {
+    if (r < size) continue;
+    const short = Number((r / size).toFixed(4));
+    if (Math.round(short * size) === r) return `${short} ${unit}`;
+  }
+  return String(r);
 };
 
 const wide = "max-h-[90vh] max-w-2xl overflow-y-auto";

@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { blindIndex, decryptField, decryptOptional } from "@/server/crypto";
 import {
+  bookings,
   activities,
   smartLists,
   attachments,
@@ -31,6 +32,7 @@ import {
   projects,
   users,
 } from "@/server/db/schema";
+import { visibleBooking } from "@/server/domain/bookings";
 import { getImport, previewRows, sampleRows } from "@/server/domain/imports";
 import {
   contactHashes,
@@ -90,6 +92,8 @@ function capabilities(ctx: TenantContext) {
     remove: can(ctx, "lead.delete"),
     import: can(ctx, "lead.import"),
     reveal: canRevealPhone(ctx),
+    book: can(ctx, "booking.manage"),
+    bookings: can(ctx, "booking.read"),
   };
 }
 export type LeadCapabilities = ReturnType<typeof capabilities>;
@@ -461,6 +465,19 @@ export const getLead = defineQuery({
       files: fileViews,
       consents: consentRows,
       duplicates: { ...dups, otherLeads: siblings },
+      bookings: can(ctx, "booking.read")
+        ? await tx
+            .select({
+              id: bookings.id,
+              stage: bookings.stage,
+              bookedOn: bookings.bookedOn,
+              agreementValuePaise: bookings.agreementValuePaise,
+            })
+            .from(bookings)
+            .where(and(eq(bookings.leadId, l.id), visibleBooking(ctx)))
+            .orderBy(desc(bookings.bookedOn))
+        : [],
+      closed: Boolean(l.closedAt),
       can: capabilities(ctx),
     };
   },

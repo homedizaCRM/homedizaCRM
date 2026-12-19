@@ -1,4 +1,5 @@
 import "server-only";
+import { bookingNudges } from "@/server/domain/bookings";
 import { sweepSla } from "@/server/domain/inbound";
 import { expireHolds } from "@/server/domain/inventory";
 import { runAuditChainVerify, runRetentionSweep } from "./handlers";
@@ -11,6 +12,7 @@ export type NightlyReport = {
   leadsPurged: number;
   slaBreached: number;
   holdsExpired: number;
+  bookingNudges: number;
   chainsBroken: number;
   failures: number;
 };
@@ -28,6 +30,7 @@ export async function runNightly(): Promise<NightlyReport> {
     leadsPurged: 0,
     slaBreached: 0,
     holdsExpired: 0,
+    bookingNudges: 0,
     chainsBroken: 0,
     failures: 0,
   };
@@ -48,6 +51,8 @@ export async function runNightly(): Promise<NightlyReport> {
       report.leadsPurged += sweep.leadsPurged;
       report.slaBreached += (await sweepSla(tenantId)).breached;
       report.holdsExpired += (await expireHolds(tenantId)).expired;
+      const n = await bookingNudges(tenantId);
+      report.bookingNudges += n.payments + n.invoices;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
     } catch (e) {
       report.failures++;

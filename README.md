@@ -16,7 +16,8 @@ changing anything.
 | **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                    | **Done** |
 | **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload | **Done** |
 | **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                  | **Done** |
-| M7 to M8          | Bookings and GST, reports                                                                                                                               | Next     |
+| **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                              | **Done** |
+| M8                | Custom fields, dashboards, reports and exports                                                                                                          | Next     |
 
 ## Run it locally
 
@@ -189,6 +190,30 @@ notice there.
 5. **Inventory** → a project → click a green flat → **Matching buyers**: the open leads you can see
    that fit this home, best first.
 6. **Rohan Bhatt** already has a sample shared link.
+
+## What to click (M7)
+
+1. Sign in as **owner@sabarmati.example.com** and open **Bookings**. The cards show this financial
+   year's bookings, brokerage earned, invoices still unpaid and buyer payments that are overdue.
+2. Open **Kiran Chauhan**: a 3 BHK in Sabarmati Skyline. The steps at the top (Booked → Agreement →
+   Loan → Registered → Possession) move with one click; Registered marks the flat sold.
+3. **Buyer payment schedule** lists what the buyer owes the developer and when. **Mark received**
+   records a receipt (part payments add up). The booking owner gets a bell reminder the day before
+   each payment is due.
+4. **Brokerage** shows the rate (from the commission rule), what is invoiced and what is left. Half is
+   already billed as invoice **SR/2026-27/0001**. Press **Raise invoice** for the rest: edit the lines,
+   pick the GST rate and place of supply (same state = CGST + SGST, other state = IGST), then
+   **Issue invoice**. Issued invoices get the next number of the financial year and can't be edited.
+5. **Download PDF** gives a GST tax invoice with your firm's GSTIN, the developer's details, SAC
+   997222 and the amount in words. **Record payment** takes TDS into account.
+6. **Bookings → Commission rules**: the agreed rate per developer or per project, with the date it
+   starts. A project rule beats the developer rule.
+7. To record a sale, open an open lead and press **Record booking** on the right, or **Record
+   booking** on the Bookings page. Pick the unit, enter the agreement value and the token received.
+   The unit is marked booked and the lead moves to Won.
+8. **Settings → Firm**: set your GSTIN and invoice prefix (1 to 3 letters).
+9. Sign in as **agent@sabarmati.example.com**: agents see only bookings they own and can't change
+   them. **accounts@** can raise and issue invoices.
 
 ## Deploy a demo (Vercel + Supabase)
 

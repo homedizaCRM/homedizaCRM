@@ -84,7 +84,18 @@ describe("raw SQL as homediza_app", () => {
             [b.tenantId],
           );
           expect(upd.rowCount, `${t.name} update`).toBe(0);
-          if (t.name !== "tenants") {
+          if (t.name === "invoice_counters") {
+            // The app role has no DELETE on the invoice number series at all.
+            await c.query("SAVEPOINT d");
+            const denied = await c
+              .query(`DELETE FROM "${t.name}" WHERE "${t.col}" = $1`, [b.tenantId])
+              .then(
+                () => null,
+                (e: { code?: string }) => e.code,
+              );
+            await c.query("ROLLBACK TO SAVEPOINT d");
+            expect(denied, `${t.name} delete`).toBe("42501");
+          } else if (t.name !== "tenants") {
             const del = await c.query(`DELETE FROM "${t.name}" WHERE "${t.col}" = $1`, [
               b.tenantId,
             ]);

@@ -70,7 +70,7 @@ export function InboundSamples() {
             id: "00000000-0000-0000-0000-000000000004",
             channel: "webhook",
             status: "invalid",
-            error: "missing phone",
+            error: "noContact",
             receivedAt: new Date("2026-12-18T09:12:00+05:30"),
             sourceName: "Zapier",
             leadId: null,

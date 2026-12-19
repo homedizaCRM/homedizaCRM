@@ -12,6 +12,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/server/actions/leads";
 import type { LeadFollowups } from "@/server/queries/followups";
 import type { LeadMatchData } from "@/server/queries/matching";
+import { LeadBookingsCard } from "@/components/bookings/lead-bookings";
 import { LeadMatches } from "@/components/matching/lead-matches";
 import type { LeadDetail } from "@/server/queries/leads";
 import { LeadContactActions, LeadFollowupRail } from "@/components/followups/lead-followups";
@@ -127,6 +128,7 @@ export function LeadDetailView({
         {/* Right rail: next task, stage, owner */}
         <aside className="space-y-4" aria-label={td("actions")}>
           <LeadFollowupRail leadId={d.lead.id} f={f} />
+          <LeadBookingsCard d={d} />
           <Card className="space-y-4 p-5">
             <Field label={td("stage")} htmlFor="rail-stage">
               <Select

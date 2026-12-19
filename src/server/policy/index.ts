@@ -113,6 +113,16 @@ export function ownerScope(s: PolicySubject, ownerColumn: AnyColumn): SQL {
 }
 
 /**
+ * Bookings carry money and buyer names. `booking.manage` (managers, accounts, admins) and
+ * `lead.read.all` see every booking; everyone else sees bookings they own or their team owns, like
+ * leads. Fetching one outside scope returns not found.
+ */
+export function bookingScope(s: PolicySubject, ownerColumn: AnyColumn): SQL {
+  if (can(s, "booking.manage")) return sql`true`;
+  return ownerScope(s, ownerColumn);
+}
+
+/**
  * THE lead visibility rule. Every list, lookup, search and get of leads (and of the contacts, notes,
  * documents and timeline hanging off them) must AND this in. Own scope also includes the leads the
  * subject registered (createdBy), which is how channel partners see their buyers. Soft-deleted and

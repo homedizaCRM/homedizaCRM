@@ -1,0 +1,133 @@
+import { ArrowLeft, ExternalLink } from "lucide-react";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { getTranslations } from "next-intl/server";
+import {
+  CommissionPanel,
+  PaymentSchedule,
+  StageStepper,
+} from "@/components/bookings/booking-detail";
+import { CancelBookingButton, EditBookingButton } from "@/components/bookings/booking-forms";
+import { BookingStageChip } from "@/components/bookings/chips";
+import { PageHeader } from "@/components/crm/blocks";
+import { buttonVariants } from "@/components/ui/button";
+import { Alert } from "@/components/ui/misc";
+import { load } from "@/server/ops/page";
+import { bookingDetail, bookingOptions } from "@/server/queries/bookings";
+import { formatDate, formatINR, istDateKey } from "@/lib/format";
+import { isUuid } from "@/lib/uuid";
+
+export const metadata = { title: "Booking" };
+
+export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
+  const { id } = await params;
+  if (!isUuid(id)) notFound();
+  const d = await load(() => bookingDetail.run({ id }));
+  const t = await getTranslations("bookings");
+  const b = d.booking;
+  const members =
+    d.can.manage && b.stage !== "cancelled"
+      ? (await load(() => bookingOptions.run({}))).members
+      : [];
+  const today = istDateKey(new Date());
+  const unit = [b.towerName, b.unitNumber].filter(Boolean).join(" · ");
+  const rows: [string, React.ReactNode][] = [
+    [t("detail.project"), b.projectName ?? "—"],
+    [t("detail.developer"), b.developerName ?? "—"],
+    [t("detail.unit"), unit || "—"],
+    [t("detail.bookedOn"), formatDate(b.bookedOn)],
+    [t("detail.owner"), b.ownerName ?? "—"],
+    [
+      t("detail.value"),
+      <span key="v" className="text-price font-semibold">
+        {formatINR(b.agreementValuePaise)}
+      </span>,
+    ],
+  ];
+  return (
+    <>
+      <Link
+        href="/bookings"
+        className="text-ink-soft hover:text-brand-900 mb-4 inline-flex items-center gap-1.5 text-[14px]"
+      >
+        <ArrowLeft className="size-4" aria-hidden /> {t("back")}
+      </Link>
+      <PageHeader
+        eyebrow={t("detail.eyebrow")}
+        title={b.buyerName}
+        description={[b.projectName, unit].filter(Boolean).join(" · ")}
+        actions={
+          <>
+            {d.can.openLead ? (
+              <Link
+                href={`/leads/${b.leadId}`}
+                className={buttonVariants({ variant: "secondary", size: "sm" })}
+              >
+                <ExternalLink aria-hidden /> {t("detail.openLead")}
+              </Link>
+            ) : null}
+            {d.can.manage && b.stage !== "cancelled" ? (
+              <>
+                <EditBookingButton
+                  members={members}
+                  b={{
+                    bookingId: b.id,
+                    agreementValuePaise: b.agreementValuePaise,
+                    commissionBps: b.commissionBps,
+                    bookedOn: b.bookedOn,
+                    ownerId: b.ownerId,
+                    notes: b.notes,
+                  }}
+                />
+                <CancelBookingButton bookingId={b.id} />
+              </>
+            ) : null}
+          </>
+        }
+      />
+      {b.stage === "cancelled" ? (
+        <Alert tone="error" className="mb-5">
+          <BookingStageChip stage="cancelled" />{" "}
+          {t("detail.cancelledOn", { reason: b.cancelReason ?? "" })}
+        </Alert>
+      ) : (
+        <section className="glass-shine mb-5 rounded-[var(--radius-card)] p-5">
+          <h2 className="text-ink-muted mb-3 text-[13px] font-medium">{t("detail.stageTitle")}</h2>
+          <StageStepper bookingId={b.id} stage={b.stage} canManage={d.can.manage} />
+        </section>
+      )}
+      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-5">
+          <PaymentSchedule
+            bookingId={b.id}
+            payments={d.payments}
+            canManage={d.can.manage && b.stage !== "cancelled"}
+            today={today}
+          />
+          <section className="glass-shine rounded-[var(--radius-card)] p-5">
+            <h2 className="text-brand-900 mb-2 text-xl font-semibold tracking-tight">
+              {t("detail.summary")}
+            </h2>
+            <dl className="divide-line divide-y">
+              {rows.map(([k, v]) => (
+                <div key={k} className="grid grid-cols-[minmax(0,9rem)_1fr] gap-3 py-2 text-[14px]">
+                  <dt className="text-ink-muted">{k}</dt>
+                  <dd className="text-ink">{v}</dd>
+                </div>
+              ))}
+              {b.notes ? (
+                <div className="grid grid-cols-[minmax(0,9rem)_1fr] gap-3 py-2 text-[14px]">
+                  <dt className="text-ink-muted">{t("detail.notes")}</dt>
+                  <dd className="text-ink whitespace-pre-line">{b.notes}</dd>
+                </div>
+              ) : null}
+            </dl>
+          </section>
+        </div>
+        <aside className="order-first lg:sticky lg:top-20 lg:order-none lg:self-start">
+          <CommissionPanel d={d} />
+        </aside>
+      </div>
+    </>
+  );
+}

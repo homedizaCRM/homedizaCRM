@@ -7,3 +7,4 @@ export * from "./crm";
 export * from "./inbound";
 export * from "./followups";
 export * from "./matching";
+export * from "./bookings";

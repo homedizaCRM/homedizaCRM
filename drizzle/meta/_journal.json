@@ -92,6 +92,20 @@
       "when": 1797645340196,
       "tag": "0012_m6_security",
       "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1797646660677,
+      "tag": "0013_m7_bookings",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1797646664128,
+      "tag": "0014_m7_security",
+      "breakpoints": true
     }
   ]
 }

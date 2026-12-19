@@ -15,6 +15,7 @@ import {
   invites,
   leadImportRows,
   leadImports,
+  bookings,
   leads,
   shareLinks,
   tenantSettings,
@@ -83,9 +84,19 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       .select({ id: leads.id })
       .from(leads)
       .where(
-        or(
-          lt(leads.deletedAt, days(DELETED_LEAD_DAYS)),
-          and(isNotNull(leads.closedAt), lt(leads.closedAt, closedCutoff)),
+        and(
+          or(
+            lt(leads.deletedAt, days(DELETED_LEAD_DAYS)),
+            and(isNotNull(leads.closedAt), lt(leads.closedAt, closedCutoff)),
+          ),
+          // A lead with a booking backs GST invoices and receipts, which the firm must keep for the
+          // statutory period; it is anonymised through a data request instead (ADR 0013).
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(bookings)
+              .where(eq(bookings.leadId, leads.id)),
+          ),
         ),
       );
     const ids = purge.map((p) => p.id);

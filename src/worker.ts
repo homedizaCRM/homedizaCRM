@@ -5,6 +5,7 @@
 import { closePools } from "@/server/db/client";
 import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
 import { processInbound, sweepSla } from "@/server/domain/inbound";
+import { bookingNudges } from "@/server/domain/bookings";
 import { expireHolds } from "@/server/domain/inventory";
 import { inboundPayload } from "@/server/jobs/inbound";
 import { messagePayload, runMessage } from "@/server/jobs/messages";
@@ -73,6 +74,10 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     if (res.breached) console.log(`[worker] sla.sweep job=${job.id}`, res);
     const holds = await expireHolds(tenantId);
     if (holds.expired) console.log(`[worker] holds expired job=${job.id}`, holds);
+    // Payment-due and overdue-invoice nudges dedupe themselves, so a 5-minute cadence is safe.
+    const nudges = await bookingNudges(tenantId);
+    if (nudges.payments || nudges.invoices)
+      console.log(`[worker] booking nudges job=${job.id}`, nudges);
   }
 });
 

@@ -31,6 +31,9 @@ import {
   tenantSettings,
   tenants,
   userMfa,
+  bookings,
+  commissionRules,
+  invoices,
 } from "@/server/db/schema";
 import {
   addActivity,
@@ -40,6 +43,18 @@ import {
 } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { createShare, matchesForLead } from "@/server/domain/matching";
+import {
+  addDays,
+  createBooking,
+  createInvoiceForBooking,
+  issueInvoice,
+  saveCommissionRule,
+  saveInvoiceDraft,
+  savePayment,
+  setBookingStage,
+} from "@/server/domain/bookings";
+import { financialYear, istDateKey } from "@/lib/format";
+import { parsePercent } from "@/lib/pricing";
 import { applyPriceSheet, refreshProjectSummary, savePriceSheet } from "@/server/domain/inventory";
 import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
@@ -706,6 +721,129 @@ async function seedMatching() {
   console.log("Added matching: a share-link WhatsApp template and a shared link for Rohan Bhatt.");
 }
 
+async function seedBookings() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [has] = await tx.select({ id: commissionRules.id }).from(commissionRules).limit(1);
+    if (has) return false;
+    const owner = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    await tx
+      .update(tenantSettings)
+      .set({ invoicePrefix: "SR" })
+      .where(eq(tenantSettings.tenantId, tenantId));
+    const dev = async (name: string) =>
+      (await tx.select({ id: developers.id }).from(developers).where(eq(developers.name, name)))[0]
+        ?.id;
+    const proj = async (name: string) =>
+      (await tx.select({ id: projects.id }).from(projects).where(eq(projects.name, name)))[0]?.id;
+    const fyStart = `${financialYear(new Date()).slice(0, 4)}-04-01`;
+    for (const [name, percent] of [
+      ["Riverfront Developers", "2"],
+      ["Sanskar Infra", "1.75"],
+      ["Navkar Buildcon", "2"],
+    ] as const) {
+      const developerId = await dev(name);
+      if (developerId)
+        await saveCommissionRule(tx, owner, actor, {
+          developerId,
+          percent: parsePercent(percent)!,
+          effectiveFrom: fyStart,
+          note: "Channel partner agreement",
+        });
+    }
+    const skyline = await proj("Sabarmati Skyline");
+    if (skyline)
+      await saveCommissionRule(tx, owner, actor, {
+        projectId: skyline,
+        percent: 250,
+        effectiveFrom: fyStart,
+        note: "Launch-phase rate",
+      });
+
+    // One sale: Kiran Chauhan (a won lead) booked a 3 BHK in Sabarmati Skyline.
+    const [kiran] = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(eq(contacts.name, "Kiran Chauhan"))
+      .limit(1);
+    const [unit] = skyline
+      ? await tx
+          .select({ id: units.id, pricePaise: units.pricePaise })
+          .from(units)
+          .where(and(eq(units.projectId, skyline), eq(units.status, "available"), eq(units.bhk, 3)))
+          .orderBy(units.unitNumber)
+          .limit(1)
+      : [];
+    if (!kiran || !unit) return true;
+    const today = istDateKey(new Date());
+    const value = unit.pricePaise ?? 1_92_00_000_00n;
+    const { id: bookingId } = await createBooking(tx, owner, actor, {
+      leadId: kiran.id,
+      unitId: unit.id,
+      bookedOn: addDays(today, -18),
+      agreementValue: value,
+      ownerId: ids.manager,
+      notes: "Home loan from a nationalised bank, sanction expected this month.",
+      tokenAmount: 2_00_000_00n,
+      tokenMode: "neft",
+      tokenReference: "UTR …4821",
+    });
+    const tenth = value / 10n;
+    for (const [label, dueOn, amount] of [
+      ["On agreement (10%)", addDays(today, 1), tenth - 2_00_000_00n],
+      ["Within 45 days (20%)", addDays(today, 30), tenth * 2n],
+      ["On slab completion (20%)", addDays(today, 120), tenth * 2n],
+      ["On possession (50%)", addDays(today, 540), value - tenth * 5n],
+    ] as const)
+      await savePayment(tx, owner, actor, { bookingId, label, dueOn, amount });
+    await setBookingStage(tx, owner, actor, { bookingId, stage: "agreement" });
+
+    // Bill half the brokerage now; the rest is left to raise from the screen.
+    const { id: invoiceId } = await createInvoiceForBooking(tx, owner, actor, bookingId);
+    const [b] = await tx
+      .select({ commissionPaise: bookings.commissionPaise })
+      .from(bookings)
+      .where(eq(bookings.id, bookingId));
+    const [draft] = await tx.select().from(invoices).where(eq(invoices.id, invoiceId));
+    if (b && draft) {
+      await saveInvoiceDraft(tx, owner, actor, {
+        invoiceId,
+        billedName: draft.billedName,
+        billedGstin: draft.billedGstin,
+        billedStateCode: draft.billedStateCode,
+        billedAddress: draft.billedAddress,
+        placeOfSupply: draft.placeOfSupply,
+        gstBps: 1800,
+        sac: "997222",
+        dueDate: null,
+        notes: "First instalment of brokerage (50%), on agreement.",
+        lines: [
+          {
+            description: "Brokerage, first instalment (50%) on agreement",
+            amount: (b.commissionPaise / 200n) * 100n,
+          },
+        ],
+      });
+      await issueInvoice(tx, owner, actor, { invoiceId, invoiceDate: addDays(today, -10) });
+    }
+    return true;
+  });
+  if (made)
+    console.log(
+      "Added bookings: commission rules, a Sabarmati Skyline booking for Kiran Chauhan with a payment schedule, and an issued GST invoice.",
+    );
+}
+
 async function seedInventory() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -937,6 +1075,7 @@ async function main() {
     await seedFollowups();
     await seedInventory();
     await seedMatching();
+    await seedBookings();
     return;
   }
 
@@ -1100,6 +1239,7 @@ async function main() {
   await seedFollowups();
   await seedInventory();
   await seedMatching();
+  await seedBookings();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

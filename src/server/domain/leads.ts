@@ -23,6 +23,7 @@ import {
   notes,
   pipelineStages,
   pipelines,
+  bookings,
   privacyNotices,
   projects,
   tenantSettings,
@@ -798,6 +799,14 @@ export async function mergeLeads(
         .set({ entityId: survivor.id })
         .where(and(eq(attachments.entityType, "lead"), eq(attachments.entityId, merged.id)))
         .returning({ id: attachments.id })
+    ).length,
+    // Bookings back invoices, so they follow the buyer to the surviving lead.
+    bookings: (
+      await tx
+        .update(bookings)
+        .set({ leadId: survivor.id })
+        .where(eq(bookings.leadId, merged.id))
+        .returning({ id: bookings.id })
     ).length,
   };
   const mergedProjects = await tx
