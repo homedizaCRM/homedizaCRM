@@ -33,6 +33,12 @@ export type IsolationFixture = {
   inboundId: string;
   ruleId: string;
   notificationId: string;
+  taskId: string;
+  visitId: string;
+  templateId: string;
+  messageId: string;
+  callId: string;
+  smartListId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

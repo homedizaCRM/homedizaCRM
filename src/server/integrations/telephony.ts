@@ -10,7 +10,8 @@ export type ExotelCredentials = {
   callerId: string;
 };
 
-export type Dialer = { kind: "exotel"; creds: ExotelCredentials } | { kind: "fake" } | { kind: "none" };
+export type Dialer =
+  { kind: "exotel"; creds: ExotelCredentials } | { kind: "fake" } | { kind: "none" };
 
 export function pickDialer(creds: ExotelCredentials | null): Dialer {
   if (creds) return { kind: "exotel", creds };

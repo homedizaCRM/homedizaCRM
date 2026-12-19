@@ -9,6 +9,12 @@ import {
   inboundSources,
   notifications,
   routingRules,
+  tasks,
+  siteVisits,
+  messageTemplates,
+  messages,
+  calls,
+  smartLists,
   activities,
   attachments,
   authSessions,
@@ -31,6 +37,7 @@ import {
 } from "@/server/db/schema";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
+import { MESSAGE_BODY, PICKUP_ADDRESS } from "@/server/domain/followups";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
 import { uuidv7 } from "@/lib/uuid";
@@ -292,6 +299,63 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       kind: "lead_assigned",
       leadId,
     });
+    const taskId = uuidv7();
+    await tx.insert(tasks).values({
+      id: taskId,
+      tenantId,
+      leadId,
+      assigneeId: owner.userId,
+      title: `${marker} call back`,
+      dueAt: new Date("2030-01-01T05:00:00Z"),
+    });
+    const visitId = uuidv7();
+    await tx.insert(siteVisits).values({
+      id: visitId,
+      tenantId,
+      leadId,
+      projectId,
+      agentId: owner.userId,
+      scheduledAt: new Date("2030-01-02T05:00:00Z"),
+      pickup: true,
+      pickupAddressEnc: await encryptField(tx, tenantId, PICKUP_ADDRESS, `${marker} Bopal pickup`),
+    });
+    const templateId = uuidv7();
+    await tx.insert(messageTemplates).values({
+      id: templateId,
+      tenantId,
+      name: "visit_confirmation",
+      label: `${marker} visit`,
+      body: "Hi {{1}}",
+      variables: [{ field: "lead.first_name", fallback: null }],
+    });
+    const messageId = uuidv7();
+    await tx.insert(messages).values({
+      id: messageId,
+      tenantId,
+      leadId,
+      templateId,
+      templateName: "visit_confirmation",
+      status: "sent",
+      providerMessageId: `wamid.${marker}`,
+      bodyEnc: await encryptField(tx, tenantId, MESSAGE_BODY, `Hi ${marker}`),
+    });
+    const callId = uuidv7();
+    await tx.insert(calls).values({
+      id: callId,
+      tenantId,
+      leadId,
+      userId: owner.userId,
+      status: "ringing",
+      providerCallId: `CALL${marker}`,
+    });
+    const smartListId = uuidv7();
+    await tx.insert(smartLists).values({
+      id: smartListId,
+      tenantId,
+      userId: null,
+      name: `${marker} hot`,
+      filters: { tag: "hot" },
+    });
     return {
       membershipId,
       teamId,
@@ -312,6 +376,12 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       ruleId,
       notificationId,
       sourceToken,
+      taskId,
+      visitId,
+      templateId,
+      messageId,
+      callId,
+      smartListId,
     };
   });
 

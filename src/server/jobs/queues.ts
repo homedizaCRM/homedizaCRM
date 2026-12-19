@@ -5,6 +5,7 @@ export const QUEUES = {
   leadImport: "lead.import",
   inboundProcess: "inbound.process",
   slaSweep: "sla.sweep",
+  messageSend: "message.send",
 } as const;
 
 export type QueueName = (typeof QUEUES)[keyof typeof QUEUES];

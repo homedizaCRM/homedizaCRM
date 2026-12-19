@@ -13,10 +13,7 @@ export type WaSend = {
 };
 
 /** Which sender a firm gets: its own Cloud API number, the fake one outside production, or none. */
-export type WaSender =
-  | { kind: "meta"; creds: WaCredentials }
-  | { kind: "fake" }
-  | { kind: "none" };
+export type WaSender = { kind: "meta"; creds: WaCredentials } | { kind: "fake" } | { kind: "none" };
 
 export const fakeAllowed = () => ["development", "test", "demo"].includes(env().APP_ENV);
 
@@ -114,7 +111,12 @@ export function parseStatusWebhook(body: unknown): WaStatusUpdate[] {
           errors?: { code?: unknown; title?: unknown }[];
         };
         if (typeof v.id !== "string" || v.id.length > 128) continue;
-        if (v.status !== "sent" && v.status !== "delivered" && v.status !== "read" && v.status !== "failed")
+        if (
+          v.status !== "sent" &&
+          v.status !== "delivered" &&
+          v.status !== "read" &&
+          v.status !== "failed"
+        )
           continue;
         const ts = Number(v.timestamp);
         const err = v.errors?.[0];
@@ -124,7 +126,8 @@ export function parseStatusWebhook(body: unknown): WaStatusUpdate[] {
           at: Number.isFinite(ts) && ts > 0 ? new Date(ts * 1000) : new Date(),
           error:
             v.status === "failed"
-              ? `${String(err?.code ?? "")} ${typeof err?.title === "string" ? err.title.slice(0, 80) : ""}`.trim() || "failed"
+              ? `${String(err?.code ?? "")} ${typeof err?.title === "string" ? err.title.slice(0, 80) : ""}`.trim() ||
+                "failed"
               : null,
         });
       }

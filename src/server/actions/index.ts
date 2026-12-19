@@ -3,6 +3,7 @@
  * The isolation test fails if a server-action file is missing here.
  */
 import "./account";
+import "./followups";
 import "./imports";
 import "./inbound";
 import "./leads";

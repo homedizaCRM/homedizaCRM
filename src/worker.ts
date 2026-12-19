@@ -6,6 +6,7 @@ import { closePools } from "@/server/db/client";
 import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
 import { processInbound, sweepSla } from "@/server/domain/inbound";
 import { inboundPayload } from "@/server/jobs/inbound";
+import { messagePayload, runMessage } from "@/server/jobs/messages";
 import { runAuditChainVerify, runRetentionSweep } from "@/server/jobs/handlers";
 import { importStatus, runImport } from "@/server/domain/imports";
 import { leadImportPayload } from "@/server/jobs/lead-import";
@@ -51,6 +52,16 @@ await boss.work(QUEUES.inboundProcess, async (batch) => {
     const { tenantId, inboundId } = inboundPayload.parse(job.data);
     const res = await processInbound(tenantId, inboundId);
     console.log(`[worker] inbound.process job=${job.id}`, { status: res.status });
+  }
+});
+
+await boss.work(QUEUES.messageSend, async (batch) => {
+  for (const job of batch) {
+    const { tenantId, messageId } = messagePayload.parse(job.data);
+    const res = await runMessage(tenantId, messageId);
+    console.log(`[worker] message.send job=${job.id}`, { status: res.status });
+    // Back in the queue after a retryable error: let pg-boss retry this job later.
+    if (res.status === "queued") throw new Error("retry");
   }
 });
 
