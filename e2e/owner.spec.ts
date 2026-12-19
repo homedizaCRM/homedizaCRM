@@ -1,10 +1,12 @@
 import { expect, test } from "@playwright/test";
-import { signInWithMfa, signUp, waitForEmail, watchConsole } from "./helpers";
+import { signInToToday, signUp, waitForEmail, watchConsole } from "./helpers";
 
 test.describe("owner", () => {
-  test("signs in with email, password and 2FA and sees the firm", async ({ page }) => {
+  test("signs in with email and password (no code while 2FA is parked) and sees the firm", async ({
+    page,
+  }) => {
     const problems = watchConsole(page);
-    await signInWithMfa(page, "owner@sabarmati.example.com");
+    await signInToToday(page, "owner@sabarmati.example.com");
 
     await expect(page.getByRole("heading", { level: 1, name: /Kavya/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Projects you sell" })).toBeVisible();
@@ -27,14 +29,13 @@ test.describe("owner", () => {
     await page.goto("/settings/audit");
     await expect(page.getByRole("heading", { name: "Audit log" })).toBeVisible();
     await expect(page.getByText("auth.sign_in").first()).toBeVisible();
-    await expect(page.getByText("mfa.verify").first()).toBeVisible();
 
     expect(problems).toEqual([]);
   });
 });
 
 test("owner invites a member who accepts and lands in the firm", async ({ page, browser }) => {
-  await signInWithMfa(page, "admin@sabarmati.example.com");
+  await signInToToday(page, "admin@sabarmati.example.com");
   await page.goto("/settings/members");
   await expect(page.getByRole("cell", { name: /^Arjun Desai agent@/ })).toBeVisible();
 

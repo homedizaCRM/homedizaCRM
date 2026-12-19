@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signInWithMfa, watchConsole } from "./helpers";
+import { signInToToday, watchConsole } from "./helpers";
 
 const run = String(Date.now()).slice(-5);
 
@@ -9,7 +9,7 @@ test("leads arrive from the enquiry page and the webhook, routed with an SLA", a
   request,
 }) => {
   const problems = watchConsole(page);
-  await signInWithMfa(page, "owner@sabarmati.example.com");
+  await signInToToday(page, "owner@sabarmati.example.com");
   await page.goto("/settings/sources");
   await expect(page.getByRole("heading", { name: "Lead sources" })).toBeVisible();
 

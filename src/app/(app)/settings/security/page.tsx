@@ -1,4 +1,5 @@
 import { SecurityPanel } from "@/components/settings/security";
+import { mfaEnabled } from "@/server/auth/mfa-mode";
 import { MyPhoneCard } from "@/components/settings/whatsapp";
 import { getTenantContext, getUserContext } from "@/server/context";
 import { load } from "@/server/ops/page";
@@ -18,7 +19,8 @@ export default async function SecurityPage() {
       <SecurityPanel
         name={ctx.userName}
         mfaEnrolled={user.mfaEnrolled}
-        mfaRequired={requiresMfa(ctx.role)}
+        mfaRequired={mfaEnabled() && requiresMfa(ctx.role)}
+        mfaAvailable={mfaEnabled()}
         idleTimeoutMinutes={ctx.idleTimeoutMinutes}
         canManageFirm={can(ctx, "settings.manage")}
         devices={devices.map((d) => ({

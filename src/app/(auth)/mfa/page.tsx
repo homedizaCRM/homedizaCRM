@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { MfaEnrol, MfaVerify } from "@/components/auth/mfa";
+import { mfaEnabled } from "@/server/auth/mfa-mode";
 import { getUserContext, listMyTenants } from "@/server/context";
 import { load } from "@/server/ops/page";
 import { requiresMfa, isRole } from "@/server/policy";
@@ -12,6 +13,7 @@ export default async function MfaPage({
 }: {
   searchParams: Promise<{ setup?: string }>;
 }) {
+  if (!mfaEnabled()) redirect("/today");
   const sp = await searchParams;
   const user = await load(() => getUserContext({ allowPendingMfa: true }));
   const t = await getTranslations("mfa");

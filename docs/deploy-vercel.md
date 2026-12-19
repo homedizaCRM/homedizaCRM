@@ -69,11 +69,9 @@ Do **not** add the Supabase password, `DATABASE_ADMIN_URL`, `MIGRATION_DATABASE_
    with sample data" banner.
 2. Type `owner@sabarmati.example.com` and the demo password (the `SEED_PASSWORD` in block A; it is
    never in the code). Press **Sign in**.
-3. The owner account needs 2FA. In Google Authenticator or Microsoft Authenticator, add an account
-   by **entering a setup key**: `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` (demo seed key only). Type the
-   6-digit code it shows.
-
-Other sample users (`agent@sabarmati.example.com` and the rest in the README) need no 2FA.
+3. You land on **Today**. No authenticator code is asked: two-step sign-in is parked for now
+   (ADR 0015). The other sample users (`agent@sabarmati.example.com` and the rest in the README)
+   sign in the same way.
 
 ## For developers
 

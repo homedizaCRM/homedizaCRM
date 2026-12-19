@@ -1,10 +1,10 @@
 import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
-import { signIn, signInWithMfa, watchConsole } from "./helpers";
+import { signIn, signInToToday, watchConsole } from "./helpers";
 
 test("an owner adds a custom field and fills it on a lead", async ({ page }) => {
   const problems = watchConsole(page);
-  await signInWithMfa(page, "owner@sabarmati.example.com");
+  await signInToToday(page, "owner@sabarmati.example.com");
   await page.goto("/settings/custom-fields");
   await expect(page.getByRole("heading", { name: "Custom fields" })).toBeVisible();
   await expect(page.getByText("Home loan needed")).toBeVisible();

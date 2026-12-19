@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signInWithMfa, watchConsole } from "./helpers";
+import { signIn, signInToToday, watchConsole } from "./helpers";
 
 test("a manager records a booking from the lead and tracks the buyer's payments", async ({
   page,
@@ -51,7 +51,7 @@ test("a manager records a booking from the lead and tracks the buyer's payments"
 
 test("the owner raises, issues and downloads a GST invoice", async ({ page }) => {
   const problems = watchConsole(page);
-  await signInWithMfa(page, "owner@sabarmati.example.com");
+  await signInToToday(page, "owner@sabarmati.example.com");
   await page.goto("/bookings");
   await page.getByRole("link", { name: "Kiran Chauhan" }).first().click();
   await page.waitForURL(/\/bookings\/[0-9a-f-]{36}$/);

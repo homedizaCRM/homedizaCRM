@@ -26,6 +26,7 @@ export function CreateFirmForm() {
           const r = await createFirm({ name: String(f.get("name")), city: String(f.get("city")) });
           setRes(r);
           if (r.ok) {
+            // /mfa sends people on to /today while two-step sign-in is parked.
             hardNavigate("/mfa");
           }
         });

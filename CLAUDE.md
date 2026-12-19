@@ -34,7 +34,7 @@ pnpm typecheck  pnpm lint  pnpm test  pnpm test:isolation  pnpm e2e
 - After sign-in, 2FA, sign-out or switching firm, navigate with `hardNavigate()` so no client cache from the previous session or firm survives.
 - **All** permission decisions go through `src/server/policy`. No `if (role === 'admin')` anywhere else. Every action and route declares its permission; the wrapper enforces it server-side. UI hiding is a convenience, not a control.
 - Lists and lookups of leads, contacts, tasks and visits must apply `policy.leadScope(ctx)` (own + team by default; `lead.read.all` widens it). Fetching a record outside scope returns not found.
-- Owner and Admin must have TOTP 2FA enrolled before reaching the app.
+- TOTP 2FA is **parked** by the product owner (ADR 0015): `MFA_MODE=off` (default) skips it for everyone. Keep the code working; with `MFA_MODE=on`, Owner and Admin must have TOTP enrolled before reaching the app. Do not delete the 2FA code.
 
 ### 3. Encryption and PII
 

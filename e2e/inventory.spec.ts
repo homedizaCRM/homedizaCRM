@@ -1,9 +1,9 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signInWithMfa, watchConsole } from "./helpers";
+import { signIn, signInToToday, watchConsole } from "./helpers";
 
 test("owner browses a project, uploads units and finds a resale flat", async ({ page }) => {
   const problems = watchConsole(page);
-  await signInWithMfa(page, "owner@sabarmati.example.com");
+  await signInToToday(page, "owner@sabarmati.example.com");
 
   await page.goto("/inventory");
   await page.getByRole("link", { name: "Sabarmati Skyline" }).first().click();

@@ -146,7 +146,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 - **Default matrix** lives in code (`policy/defaults.ts`). Tenants can grant extra permissions per role or per user in `role_grants` (Owner/Admin only, audited). Owner always keeps all permissions.
 - **Record scope** for leads, contacts, tasks and visits: `own` (owner_id = me), `team` (owner in my teams), `all`. Agents and telecallers default to `own + team` as the brief says. Channel partners see only leads they registered. The policy module returns a Drizzle `where` fragment (`policy.leadScope(ctx)`) that every list and get query must include.
 - **How scope is built (M2):** `own` = `owner_id = me OR created_by = me`; `team` adds leads owned by members of my teams; `all` (`lead.read.all`) = every live lead. Soft-deleted leads are always excluded. Contacts are visible only through a visible lead (`policy.contactScope`). A record outside scope answers _not found_. Duplicate warnings say how many matches are hidden from you, never who.
-- **2FA:** Owner and Admin must enrol TOTP before they can reach the app; the wrapper enforces it.
+- **2FA:** parked (ADR 0015). The env switch `MFA_MODE` defaults to `off`: nobody is asked for a code and the 2FA screens are hidden. With `MFA_MODE=on`, Owner and Admin must enrol TOTP before they can reach the app; the context loader enforces it.
 
 ---
 
@@ -246,7 +246,7 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 
 Each integration sits behind an interface in `src/server/integrations/*` with a real adapter and a `Fake*` adapter used in dev and tests:
 
-- **Sign-in:** email and password (ADR 0007), TOTP 2FA for Owner/Admin. **Email** (invites, password resets) via SES; SMS via an Indian DLT-registered provider (MSG91 assumed) only where needed. In dev, emails go to Mailpit and SMS is logged.
+- **Sign-in:** email and password (ADR 0007); TOTP 2FA for Owner/Admin is parked behind `MFA_MODE` (ADR 0015). **Email** (invites, password resets) via SES; SMS via an Indian DLT-registered provider (MSG91 assumed) only where needed. In dev, emails go to Mailpit and SMS is logged.
 - **Portals (M3):** 99acres, MagicBricks and Housing.com mostly do not offer open lead APIs to every account, so there are two paths: a per-tenant webhook URL (when the account has push or API access), and **lead-notification email parsing** (forward to a per-tenant inbound address, received by SES inbound, stored to S3, then a job parses it with per-portal parsers that have fixture tests). Raw payloads are always stored.
 - **Meta lead ads:** Graph API webhook (signature verified) and lead fetch. **Google Ads lead forms:** webhook with a per-tenant key.
 - **Missed call:** generic webhook (Exotel/Knowlarity-style payload).

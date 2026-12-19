@@ -98,11 +98,9 @@ export async function signUp(
 }
 
 /** Sign in and pass the 2FA step with the seed TOTP secret. */
-export async function signInWithMfa(page: Page, email: string) {
+/** Sign in and land on Today. Two-step sign-in is parked (MFA_MODE=off, ADR 0015): no code step. */
+export async function signInToToday(page: Page, email: string) {
   await signIn(page, email);
-  await page.waitForURL((u) => u.pathname === "/mfa");
-  await page.getByLabel("Code or backup code").fill(await seedTotp());
-  await page.getByRole("button", { name: "Verify" }).click();
   await page.waitForURL((u) => u.pathname === "/today");
 }
 

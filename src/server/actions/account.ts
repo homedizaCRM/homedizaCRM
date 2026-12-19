@@ -4,6 +4,7 @@ import { z } from "zod";
 import { record } from "@/server/audit";
 import { listMyTenants, loadTenantContext } from "@/server/context";
 import * as mfa from "@/server/auth/mfa";
+import { mfaEnabled } from "@/server/auth/mfa-mode";
 import * as store from "@/server/auth/store";
 import { emailHash } from "@/server/crypto";
 import { withTenant } from "@/server/db/client";
@@ -115,6 +116,7 @@ export const startMfaEnrolment = defineAction({
   input: z.object({}),
   probe: () => ({}),
   handler: async ({ ctx }) => {
+    if (!mfaEnabled()) throw new ConflictError("Two-step sign-in is switched off for now.");
     if (ctx.mfaEnrolled && !ctx.mfaVerified)
       throw new ConflictError("Verify your current authenticator first.");
     return mfa.startEnrolment(ctx.userId, ctx.email);

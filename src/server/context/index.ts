@@ -15,6 +15,7 @@ import {
   tenants,
   userGrants,
 } from "@/server/db/schema";
+import { mfaEnabled } from "@/server/auth/mfa-mode";
 import { MfaRequiredError, NoTenantError, UnauthorizedError } from "@/server/ops/errors";
 import { requiresMfa, resolvePermissions, type PolicySubject, type Role } from "@/server/policy";
 
@@ -83,7 +84,8 @@ export const getUserContext = cache(
       userName: s.user.name,
       email: s.user.email,
       activeTenantId: sess.activeTenantId ?? null,
-      mfaEnrolled: !!mfa?.enabledAt,
+      // With 2FA parked, an earlier enrolment is ignored so no one is asked for a code.
+      mfaEnrolled: mfaEnabled() && !!mfa?.enabledAt,
       mfaVerified: !!sess.mfaVerifiedAt,
     };
     if (ctx.mfaEnrolled && !ctx.mfaVerified && !opts.allowPendingMfa)
@@ -201,7 +203,7 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
     throw new UnauthorizedError("idle");
   }
   if (user.mfaEnrolled && !user.mfaVerified) throw new MfaRequiredError(true);
-  if (requiresMfa(ctx.role) && !user.mfaEnrolled) throw new MfaRequiredError(false);
+  if (mfaEnabled() && requiresMfa(ctx.role) && !user.mfaEnrolled) throw new MfaRequiredError(false);
   await store.touchSession(user.sessionId);
   return ctx;
 });

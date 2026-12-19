@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signInWithMfa, watchConsole } from "./helpers";
+import { signIn, signInToToday, watchConsole } from "./helpers";
 
 /** Ten-digit Indian mobile numbers unique to this run, so re-runs never collide. */
 const run = String(Date.now()).slice(-5);
@@ -7,7 +7,7 @@ const mobile = (n: number) => `70001${run.slice(0, 3)}${String(n).padStart(2, "0
 
 test("owner adds a lead, works it, and imports a CSV", async ({ page }) => {
   const problems = watchConsole(page);
-  await signInWithMfa(page, "owner@sabarmati.example.com");
+  await signInToToday(page, "owner@sabarmati.example.com");
 
   await page.goto("/leads/new");
   await page.getByLabel("Full name").fill(`E2E Buyer ${run}`);

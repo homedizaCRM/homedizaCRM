@@ -1,21 +1,15 @@
 import { expect, test } from "@playwright/test";
-import { signIn, signUp, totpFor, waitForEmail } from "./helpers";
+import { signIn, signUp, waitForEmail } from "./helpers";
 
-test("a new user creates a firm, must set up 2FA, and starts empty", async ({ page }) => {
+test("a new user creates a firm and starts empty (no 2FA step while it is parked)", async ({
+  page,
+}) => {
   const email = `founder.${Date.now()}@example.com`;
   await signUp(page, email, "Meera Patel");
   await page.waitForURL((u) => u.pathname === "/onboarding");
   await page.getByLabel("Firm name").fill("Navrang Estates");
   await page.getByLabel("City").fill("Ahmedabad");
   await page.getByRole("button", { name: "Create firm" }).click();
-
-  await page.waitForURL((u) => u.pathname === "/mfa");
-  await page.getByRole("button", { name: "Set up authenticator" }).click();
-  const secret = (await page.getByTestId("totp-secret").textContent())!.trim();
-  await page.getByLabel("Enter the 6-digit code from the app").fill(await totpFor(secret));
-  await page.getByRole("button", { name: "Turn on" }).click();
-  await expect(page.getByTestId("backup-codes").getByRole("listitem")).toHaveCount(8);
-  await page.getByRole("button", { name: "I've saved them" }).click();
 
   await page.waitForURL((u) => u.pathname === "/today");
   await page.goto("/inventory");

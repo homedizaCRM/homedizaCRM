@@ -8,16 +8,16 @@ changing anything.
 
 ## Status
 
-| Milestone         | Scope                                                                                                                                                   | State    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **M1 Foundation** | Auth (email + password, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI          | **Done** |
-| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                | **Done** |
-| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA           | **Done** |
-| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                    | **Done** |
-| **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload | **Done** |
-| **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                  | **Done** |
-| **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                              | **Done** |
-| **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                       | **Done** |
+| Milestone         | Scope                                                                                                                                                        | State    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| **M1 Foundation** | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
+| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                     | **Done** |
+| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                | **Done** |
+| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                         | **Done** |
+| **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload      | **Done** |
+| **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                       | **Done** |
+| **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                   | **Done** |
+| **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                            | **Done** |
 
 ## Run it locally
 
@@ -52,33 +52,34 @@ Run `pnpm worker` in another terminal for nightly jobs.
 
 ### Sample firm: Sabarmati Realty, Ahmedabad (fictional)
 
-| Email                                 | Role            | 2FA |
-| ------------------------------------- | --------------- | --- |
-| owner@sabarmati.example.com           | Owner           | yes |
-| admin@sabarmati.example.com           | Admin           | yes |
-| manager@sabarmati.example.com         | Sales Manager   |     |
-| agent@sabarmati.example.com, agent2@… | Sales Agent     |     |
-| telecaller@sabarmati.example.com      | Telecaller      |     |
-| accounts@sabarmati.example.com        | Accounts        |     |
-| partner@sabarmati.example.com         | Channel Partner |     |
+| Email                                 | Role            |
+| ------------------------------------- | --------------- |
+| owner@sabarmati.example.com           | Owner           |
+| admin@sabarmati.example.com           | Admin           |
+| manager@sabarmati.example.com         | Sales Manager   |
+| agent@sabarmati.example.com, agent2@… | Sales Agent     |
+| telecaller@sabarmati.example.com      | Telecaller      |
+| accounts@sabarmati.example.com        | Accounts        |
+| partner@sabarmati.example.com         | Channel Partner |
 
-For Owner and Admin, add the seed TOTP key `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP` to any authenticator
-app. It is for local seed data only; the seed refuses to run outside `APP_ENV=development` or `test`.
+Two-step sign-in (TOTP 2FA) is **parked**: with `MFA_MODE=off` (the default) everyone signs in with
+email and password only (ADR 0015). If you switch it on (`MFA_MODE=on`), Owner and Admin use the seed
+TOTP key `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP`, which is for local seed data only.
 The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chandkheda.
 
 ## What to click (M1)
 
-1. Sign in as the owner, enter the emailed code, then the authenticator code. You land on **Today**.
+1. Sign in as the owner with email and password. You land on **Today**.
 2. **Inventory** lists the six projects with RERA numbers and `₹1.83 – 2.64 Cr` style prices; open one.
 3. **Ctrl K** searches projects.
 4. **Settings → Members**: invite someone. The link is in the email in your terminal. Open it in
    another browser, sign in with that email and accept.
 5. **Settings → Roles**: toggle a permission for a role; **Teams**: create a team.
-6. **Settings → Security**: your devices with remote sign-out, 2FA, and the firm's idle timeout.
+6. **Settings → Security**: your devices with remote sign-out and the firm's idle timeout.
 7. **Settings → Privacy**: publish a new privacy notice version and set retention.
 8. **Settings → Audit log**: everything above, plus sign-ins, filterable.
 9. Sign in as `agent@…`: Settings is not in the nav, and `/settings/roles` says you don't have access.
-10. Sign up with a new email: create a firm, set up 2FA (required for owners), and see an empty firm.
+10. Sign up with a new email: create a firm and see an empty firm.
 11. **More → Design system** (`/design`): every token and component.
 
 ## What to click (M2)
@@ -267,7 +268,7 @@ paste the listed environment variables. No terminal is needed. A demo holds fict
   `pnpm test:isolation` proves firm A cannot read or change firm B's data through any action, query
   or route, or through raw SQL.
 - **Access control:** one policy module (`src/server/policy`); every action and route declares a
-  permission. Owners and admins must use TOTP.
+  permission. TOTP 2FA for owners and admins is parked (ADR 0015).
 - **Encryption:** AES-256-GCM per-tenant data keys wrapped by KMS (local key in development). Login
   emails and phones are encrypted too, with HMAC blind indexes for lookup.
 - **Audit:** append-only, hash-chained `audit_events`, verified nightly.

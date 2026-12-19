@@ -51,6 +51,7 @@ export function SecurityPanel({
   name,
   mfaEnrolled,
   mfaRequired,
+  mfaAvailable = true,
   idleTimeoutMinutes,
   canManageFirm,
   devices,
@@ -58,6 +59,8 @@ export function SecurityPanel({
   name: string;
   mfaEnrolled: boolean;
   mfaRequired: boolean;
+  /** False while two-step sign-in is parked (MFA_MODE=off): the card is hidden. */
+  mfaAvailable?: boolean;
   idleTimeoutMinutes: number;
   canManageFirm: boolean;
   devices: Device[];
@@ -108,24 +111,28 @@ export function SecurityPanel({
         </CardBody>
       </Card>
 
-      <Card>
-        <CardHeader>
-          <div>
-            <CardTitle>{t("mfaTitle")}</CardTitle>
-            <CardDescription>{mfaRequired ? t("mfaRequired") : tm("optionalBody")}</CardDescription>
-          </div>
-          <StatusChip tone={mfaEnrolled ? "emerald" : "amber"}>
-            {mfaEnrolled ? tm("enabled") : tm("disabled")}
-          </StatusChip>
-        </CardHeader>
-        <CardBody>
-          <Button asChild variant={mfaEnrolled ? "secondary" : "primary"}>
-            <Link href="/mfa?setup=1">
-              <ShieldCheck aria-hidden /> {tm("start")}
-            </Link>
-          </Button>
-        </CardBody>
-      </Card>
+      {mfaAvailable ? (
+        <Card>
+          <CardHeader>
+            <div>
+              <CardTitle>{t("mfaTitle")}</CardTitle>
+              <CardDescription>
+                {mfaRequired ? t("mfaRequired") : tm("optionalBody")}
+              </CardDescription>
+            </div>
+            <StatusChip tone={mfaEnrolled ? "emerald" : "amber"}>
+              {mfaEnrolled ? tm("enabled") : tm("disabled")}
+            </StatusChip>
+          </CardHeader>
+          <CardBody>
+            <Button asChild variant={mfaEnrolled ? "secondary" : "primary"}>
+              <Link href="/mfa?setup=1">
+                <ShieldCheck aria-hidden /> {tm("start")}
+              </Link>
+            </Button>
+          </CardBody>
+        </Card>
+      ) : null}
 
       {canManageFirm ? (
         <Card>

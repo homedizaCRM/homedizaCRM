@@ -24,6 +24,11 @@ const EnvSchema = z
     /** Shared secret Vercel Cron sends as `Authorization: Bearer <secret>`. */
     CRON_SECRET: z.string().min(32).optional(),
     BETTER_AUTH_SECRET: z.string().min(32),
+    /**
+     * Two-step sign-in (TOTP). Parked for now (ADR 0015): "off" means nobody is asked for a code and
+     * the 2FA screens are hidden. Set "on" to bring back required 2FA for Owner and Admin.
+     */
+    MFA_MODE: z.enum(["off", "on"]).default("off"),
     KEY_PROVIDER: z.enum(["local", "kms"]).default("local"),
     LOCAL_MASTER_KEY: base64Key.optional(),
     KMS_KEY_ID: z.string().optional(),
