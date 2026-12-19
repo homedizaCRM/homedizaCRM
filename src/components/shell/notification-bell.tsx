@@ -28,6 +28,8 @@ const DOT: Record<NotificationKind, string> = {
   payment_due: "bg-amber-500",
   invoice_overdue: "bg-rose-500",
   billing: "bg-amber-500",
+  booking_tentative: "bg-amber-500",
+  visit_feedback: "bg-violet-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

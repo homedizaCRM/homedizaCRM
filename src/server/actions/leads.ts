@@ -30,17 +30,11 @@ import {
   requirementFields,
   stageOf,
 } from "@/server/domain/leads";
+import { storeAttachment } from "@/server/domain/files";
 import { defineAction } from "@/server/ops/define";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/server/ops/errors";
-import { deleteObject, objectKey, putObject, storageEnabled } from "@/server/storage";
-import { baseType, sniffType } from "@/lib/file-sniff";
-import {
-  CONSENT_PURPOSES,
-  CONSENT_SOURCES,
-  DOCUMENT_TYPES,
-  MAX_ATTACHMENT_BYTES,
-  VOICE_TYPES,
-} from "@/lib/lead-options";
+import { deleteObject } from "@/server/storage";
+import { CONSENT_PURPOSES, CONSENT_SOURCES } from "@/lib/lead-options";
 import { maskEmail, maskPhone, normalizeEmail } from "@/lib/phone";
 import { uuidv7 } from "@/lib/uuid";
 import { freeText, noAadhaar } from "@/lib/validation";
@@ -443,11 +437,6 @@ export const deleteNoteAction = defineAction({
 
 // ---- Documents and voice notes ------------------------------------------------------------------
 
-const ALLOWED: Record<"document" | "voice_note", readonly string[]> = {
-  document: DOCUMENT_TYPES,
-  voice_note: VOICE_TYPES,
-};
-
 export const uploadAttachmentAction = defineAction({
   name: "attachments.upload",
   auth: "tenant",
@@ -468,45 +457,12 @@ export const uploadAttachmentAction = defineAction({
   rateLimit: { limit: 60, windowSeconds: 600 },
   handler: async ({ tx, ctx, input, actor }) => {
     const l = await getVisibleLead(tx, ctx, input.leadId);
-    if (!storageEnabled()) throw new ValidationError("File storage is not set up yet.");
-    const f = input.file;
-    if (f.size === 0 || f.size > MAX_ATTACHMENT_BYTES)
-      throw new ValidationError("Files can be up to 4 MB.", { file: ["Files can be up to 4 MB."] });
-    const bytes = new Uint8Array(await f.arrayBuffer());
-    const sniffed = sniffType(bytes);
-    const declared = baseType(f.type || "");
-    const allowed = ALLOWED[input.kind];
-    const type =
-      sniffed && allowed.includes(sniffed) && (declared === sniffed || !declared) ? sniffed : null;
-    // MediaRecorder on some browsers labels mp4 audio as video/mp4 or webm audio as video/webm.
-    const lenient =
-      input.kind === "voice_note" &&
-      sniffed &&
-      allowed.includes(sniffed) &&
-      declared.replace(/^video\//, "audio/") === sniffed;
-    const contentType = type ?? (lenient ? sniffed : null);
-    if (!contentType)
-      throw new ValidationError("This file type isn't allowed.", {
-        file: [
-          input.kind === "document" ? "Use PDF, JPG, PNG or WEBP." : "Use a recorded voice note.",
-        ],
-      });
-    const fileName = (f.name || "file").replace(/[\\/\u0000-\u001f]/g, "_").slice(0, 160);
-    const key = objectKey(ctx.tenantId, input.kind === "voice_note" ? "voice" : "docs");
-    await putObject(ctx.tenantId, key, bytes, contentType);
-    const id = uuidv7();
-    await tx.insert(attachments).values({
-      id,
-      tenantId: ctx.tenantId,
+    const { id, contentType, sizeBytes } = await storeAttachment(tx, ctx, {
+      file: input.file,
+      kind: input.kind,
       entityType: "lead",
       entityId: l.id,
-      kind: input.kind,
-      fileNameEnc: await encryptField(tx, ctx.tenantId, F.attachmentName, fileName),
-      contentType,
-      sizeBytes: f.size,
       durationSec: input.durationSec ?? null,
-      storageKey: key,
-      uploadedBy: ctx.userId,
     });
     await addActivity(tx, ctx.tenantId, l.id, ctx.userId, "attachment_added", {
       attachmentId: id,
@@ -516,7 +472,7 @@ export const uploadAttachmentAction = defineAction({
       action: "attachment.upload",
       entityType: "lead",
       entityId: l.id,
-      after: { attachmentId: id, kind: input.kind, contentType, sizeBytes: f.size },
+      after: { attachmentId: id, kind: input.kind, contentType, sizeBytes },
     });
     return { id };
   },
@@ -536,7 +492,7 @@ export const removeAttachmentAction = defineAction({
         .where(and(eq(attachments.id, input.attachmentId), isNull(attachments.deletedAt)))
         .limit(1)
     )[0];
-    if (!a || a.entityType !== "lead") throw new NotFoundError();
+    if (!a || a.entityType !== "lead" || a.fieldKey) throw new NotFoundError();
     await getVisibleLead(tx, ctx, a.entityId);
     await tx.update(attachments).set({ deletedAt: new Date() }).where(eq(attachments.id, a.id));
     await addActivity(tx, ctx.tenantId, a.entityId, ctx.userId, "attachment_removed", {

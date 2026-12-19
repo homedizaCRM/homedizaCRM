@@ -147,7 +147,7 @@ export async function leadExportRows(
       ...defs.map((d) =>
         d.type === "date" && typeof r.custom[d.key] === "string"
           ? formatDate(r.custom[d.key] as string)
-          : typeof r.custom[d.key] === "boolean"
+          : typeof r.custom[d.key] === "boolean" || d.type === "file"
             ? r.custom[d.key]
               ? labels.yes
               : labels.no

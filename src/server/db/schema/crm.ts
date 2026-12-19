@@ -264,6 +264,8 @@ export const attachments = pgTable(
     contentType: text().notNull(),
     sizeBytes: integer().notNull(),
     durationSec: integer(),
+    /** Set when the file is the value of a custom field of type "file" on the entity. */
+    fieldKey: text(),
     storageKey: text().notNull(),
     uploadedBy: uuid(),
     deletedAt: timestamp({ withTimezone: true }),

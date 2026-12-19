@@ -27,6 +27,7 @@ export const CUSTOM_FIELD_TYPES = [
   "select",
   "multiselect",
   "boolean",
+  "file",
 ] as const;
 export const customFieldType = pgEnum("custom_field_type", CUSTOM_FIELD_TYPES);
 

@@ -512,9 +512,48 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       type: "text",
       createdBy: owner.userId,
     });
+    await tx.insert(customFieldDefs).values({
+      id: uuidv7(),
+      tenantId,
+      entity: "lead",
+      key: "probe_file",
+      label: `${marker} file field`,
+      type: "file",
+      position: 1,
+      createdBy: owner.userId,
+    });
+    const fileBase = {
+      tenantId,
+      kind: "document" as const,
+      fileNameEnc: await encryptField(
+        tx,
+        tenantId,
+        { table: "attachments", column: "file_name" },
+        `${marker}.pdf`,
+      ),
+      contentType: "application/pdf",
+      sizeBytes: 10,
+    };
+    const receiptId = uuidv7();
+    await tx.insert(attachments).values({
+      ...fileBase,
+      id: receiptId,
+      entityType: "booking_payment",
+      entityId: bookingPaymentId,
+      storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
+    });
+    const customFileId = uuidv7();
+    await tx.insert(attachments).values({
+      ...fileBase,
+      id: customFileId,
+      entityType: "lead",
+      entityId: leadId,
+      fieldKey: "probe_file",
+      storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
+    });
     await tx
       .update(leads)
-      .set({ custom: { probe: `${marker} value` } })
+      .set({ custom: { probe: `${marker} value`, probe_file: customFileId } })
       .where(eq(leads.id, leadId));
     const savedReportId = uuidv7();
     await tx.insert(savedReports).values({
@@ -583,6 +622,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       savedReportId,
       bookingId,
       bookingPaymentId,
+      receiptId,
+      customFileId,
       commissionRuleId,
       invoiceId,
       draftInvoiceId,

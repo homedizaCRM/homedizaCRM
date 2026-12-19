@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, isNull, lt, ne, sql, type SQL } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/server/db/client";
 import {
@@ -15,7 +15,7 @@ import {
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, type PolicySubject } from "@/server/policy";
-import { visibleBooking } from "./bookings";
+import { confirmedBooking, visibleBooking } from "./bookings";
 import { leadVisible } from "./leads";
 import { financialYear, istDateKey } from "@/lib/format";
 
@@ -142,7 +142,7 @@ export async function runReport(tx: Tx, ctx: Subject, spec: ReportSpec): Promise
       .orderBy(order)
       .limit(100);
   } else if (spec.entity === "bookings") {
-    const where: (SQL | undefined)[] = [visibleBooking(ctx), ne(bookings.stage, "cancelled")];
+    const where: (SQL | undefined)[] = [visibleBooking(ctx), confirmedBooking()];
     if (spec.from) where.push(gte(bookings.bookedOn, spec.from));
     if (spec.to) where.push(sql`${bookings.bookedOn} <= ${spec.to}`);
     if (spec.ownerId) where.push(eq(bookings.ownerId, spec.ownerId));
@@ -348,7 +348,7 @@ export async function dashboard(
         .where(
           and(
             visibleBooking(ctx),
-            ne(bookings.stage, "cancelled"),
+            confirmedBooking(),
             gte(bookings.bookedOn, from),
             sql`${bookings.bookedOn} <= ${to}`,
           ),
@@ -415,7 +415,7 @@ export async function dashboard(
           ), b as (
             select ${bookings.ownerId} as uid, count(*)::int as n, sum(${bookings.commissionPaise}) as c
             from ${bookings}
-            where ${seeBookings ? visibleBooking(ctx) : sql`false`} and ${bookings.stage} <> 'cancelled'
+            where ${seeBookings ? visibleBooking(ctx) : sql`false`} and ${confirmedBooking()}
               and ${bookings.bookedOn} >= ${from} and ${bookings.bookedOn} <= ${to}
             group by 1
           ), ids as (select uid from l union select uid from v union select uid from b)
@@ -445,11 +445,7 @@ export async function dashboard(
         })
         .from(bookings)
         .where(
-          and(
-            visibleBooking(ctx),
-            ne(bookings.stage, "cancelled"),
-            gte(bookings.bookedOn, `${months[0]}-01`),
-          ),
+          and(visibleBooking(ctx), confirmedBooking(), gte(bookings.bookedOn, `${months[0]}-01`)),
         )
         .groupBy(sql`1`)
     : [];

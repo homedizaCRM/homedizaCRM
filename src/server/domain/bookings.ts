@@ -1,5 +1,18 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { z } from "zod";
 import { diff, record, type AuditActor } from "@/server/audit";
 import { withTenant, type Tx } from "@/server/db/client";
@@ -12,6 +25,7 @@ import {
   invoiceLines,
   invoicePayments,
   invoices,
+  LOAN_STATUSES,
   leads,
   notifications,
   pipelineStages,
@@ -22,6 +36,7 @@ import {
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { bookingScope, can, type PolicySubject } from "@/server/policy";
+import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
 import { financialYear, formatINR, istDateKey, parseINR } from "@/lib/format";
 import { GST_STATE_CODES } from "@/lib/gst";
@@ -103,6 +118,9 @@ const reqText = (min: number, max: number, message: string) =>
   z.string().trim().min(min, message).max(max).pipe(noAadhaar);
 
 const str = (v: bigint | null | undefined) => (v === null || v === undefined ? null : v.toString());
+
+/** Confirmed bookings: what counts in KPIs, reports and brokerage (not tentative or cancelled). */
+export const confirmedBooking = () => notInArray(bookings.stage, ["tentative", "cancelled"]);
 
 export const visibleBooking = (ctx: PolicySubject) => bookingScope(ctx, bookings.ownerId);
 
@@ -237,6 +255,8 @@ export const bookingInput = z.object({
   tokenAmount: optAmount,
   tokenMode: z.enum(["cheque", "neft", "rtgs", "upi", "cash", "loan", "other"]).optional(),
   tokenReference: optText(40),
+  /** Tentative: token taken, not yet confirmed. The unit is held, not booked. */
+  tentative: z.boolean().optional(),
 });
 
 /** Move the buyer's lead to the first "won" stage of its pipeline, if it is still open. */
@@ -277,17 +297,33 @@ async function markLeadWon(tx: Tx, ctx: Subject, actor: AuditActor, leadId: stri
   });
 }
 
+type UnitStatus = "available" | "hold" | "booked" | "sold" | "blocked";
+
+/**
+ * Move a booked unit to `status` if it is in one of `from`. A tentative booking keeps the unit on
+ * an open-ended hold (no expiry) in the booking owner's name; a hold that has expired counts as
+ * available. Returns whether the unit moved.
+ */
 async function setUnitStatus(
   tx: Tx,
   actor: AuditActor,
   unitId: string,
-  status: "available" | "booked" | "sold",
-  from: readonly ("available" | "hold" | "booked" | "sold" | "blocked")[],
+  status: "available" | "hold" | "booked" | "sold",
+  from: readonly UnitStatus[],
+  holdBy: string | null = null,
 ) {
+  const free = from.includes("available")
+    ? sql`or (${units.status} = 'hold' and ${units.holdUntil} < now())`
+    : sql``;
   const [u] = await tx
     .update(units)
-    .set({ status, holdUntil: null, holdBy: null, holdNote: null })
-    .where(and(eq(units.id, unitId), inArray(units.status, [...from])))
+    .set({
+      status,
+      holdUntil: null,
+      holdBy: status === "hold" ? holdBy : null,
+      holdNote: null,
+    })
+    .where(and(eq(units.id, unitId), sql`(${inArray(units.status, [...from])} ${free})`))
     .returning({ id: units.id, unitNumber: units.unitNumber });
   if (u)
     await record(tx, actor, {
@@ -297,6 +333,14 @@ async function setUnitStatus(
       after: { status, via: "booking" },
     });
   return Boolean(u);
+}
+
+/** The unit status a booking stage implies. */
+function unitStatusFor(stage: (typeof bookings.$inferSelect)["stage"]) {
+  if (stage === "tentative") return "hold" as const;
+  if (stage === "registered" || stage === "possession") return "sold" as const;
+  if (stage === "cancelled") return "available" as const;
+  return "booked" as const;
 }
 
 export async function createBooking(
@@ -314,7 +358,9 @@ export async function createBooking(
       .from(units)
       .where(eq(units.id, input.unitId));
     if (!u) throw new NotFoundError();
-    if (!(await setUnitStatus(tx, actor, u.id, "booked", ["available", "hold"])))
+    const status = input.tentative ? "hold" : "booked";
+    const holder = input.ownerId ?? lead.ownerId ?? ctx.userId;
+    if (!(await setUnitStatus(tx, actor, u.id, status, ["available", "hold"], holder)))
       throw new ValidationError("This unit is already booked, sold or blocked.", {
         unitId: ["This unit is already booked, sold or blocked."],
       });
@@ -350,6 +396,7 @@ export async function createBooking(
     projectId,
     developerId,
     ownerId,
+    stage: input.tentative ? ("tentative" as const) : ("booked" as const),
     bookedOn: input.bookedOn,
     agreementValuePaise: input.agreementValue,
     commissionBps: bps,
@@ -385,7 +432,7 @@ export async function createBooking(
       tokenPaise: str(input.tokenAmount ?? null),
     },
   });
-  await markLeadWon(tx, ctx, actor, lead.id);
+  if (!input.tentative) await markLeadWon(tx, ctx, actor, lead.id);
   return { id };
 }
 
@@ -396,6 +443,29 @@ export const bookingUpdateInput = z.object({
   bookedOn: z.iso.date(),
   ownerId: z.uuid().nullable().optional(),
   notes: optText(1000),
+  agreementOn: optDate,
+  possessionOn: optDate,
+  loanBank: optText(80),
+  loanAmount: z
+    .string()
+    .trim()
+    .max(30)
+    .transform((v, c) => {
+      if (!v) return null;
+      const p = parseINR(v);
+      if (p === null) {
+        c.addIssue({ code: "custom", message: "Enter an amount like 45 L." });
+        return z.NEVER;
+      }
+      return p;
+    })
+    .nullable()
+    .optional(),
+  loanStatus: z
+    .union([z.enum(LOAN_STATUSES), z.literal("")])
+    .transform((v) => v || null)
+    .nullable()
+    .optional(),
 });
 
 export async function updateBooking(
@@ -415,12 +485,18 @@ export async function updateBooking(
     bookedOn: input.bookedOn,
     ownerId,
     notes: input.notes ?? null,
+    agreementOn: input.agreementOn ?? null,
+    possessionOn: input.possessionOn ?? null,
+    loanBank: input.loanBank ?? null,
+    loanAmountPaise: input.loanAmount ?? null,
+    loanStatus: input.loanStatus ?? null,
   };
   await tx.update(bookings).set(values).where(eq(bookings.id, b.id));
   const view = (x: typeof values) => ({
     ...x,
     agreementValuePaise: str(x.agreementValuePaise),
     commissionPaise: str(x.commissionPaise),
+    loanAmountPaise: str(x.loanAmountPaise),
     notes: undefined,
   });
   await record(tx, actor, {
@@ -439,13 +515,24 @@ const pick = (b: typeof bookings.$inferSelect) => ({
   bookedOn: b.bookedOn,
   ownerId: b.ownerId,
   notes: b.notes,
+  agreementOn: b.agreementOn,
+  possessionOn: b.possessionOn,
+  loanBank: b.loanBank,
+  loanAmountPaise: b.loanAmountPaise,
+  loanStatus: b.loanStatus,
 });
 
 export const stageInput = z.object({
   bookingId: z.uuid(),
-  stage: z.enum(["booked", "agreement", "loan", "registered", "possession"]),
+  stage: z.enum(["tentative", "booked", "agreement", "loan", "registered", "possession"]),
 });
 
+/**
+ * Move a booking along. The unit follows the stage: held while tentative, booked once confirmed,
+ * sold at registration. Confirming a tentative booking marks the buyer's lead won and fails if
+ * someone else has taken the unit meanwhile. The agreement and possession dates fill in with
+ * today when the booking reaches that stage without one.
+ */
 export async function setBookingStage(
   tx: Tx,
   ctx: Subject,
@@ -455,17 +542,39 @@ export async function setBookingStage(
   const b = await getVisibleBooking(tx, ctx, input.bookingId);
   if (b.stage === "cancelled") throw new ValidationError("This booking is cancelled.");
   if (b.stage === input.stage) return { id: b.id };
-  await tx.update(bookings).set({ stage: input.stage }).where(eq(bookings.id, b.id));
-  // Registration transfers the flat: the unit is sold.
-  if (b.unitId && (input.stage === "registered" || input.stage === "possession"))
-    await setUnitStatus(tx, actor, b.unitId, "sold", ["booked"]);
+  const want = unitStatusFor(input.stage);
+  if (b.unitId && want !== unitStatusFor(b.stage)) {
+    // From an open-ended (tentative) hold, a booked or a sold state; an expired hold is free too.
+    const [u] = await tx
+      .select({ status: units.status, holdUntil: units.holdUntil, holdBy: units.holdBy })
+      .from(units)
+      .where(eq(units.id, b.unitId));
+    const ours =
+      u &&
+      (u.status === "booked" ||
+        u.status === "sold" ||
+        u.status === "available" ||
+        (u.status === "hold" && (u.holdUntil === null || u.holdUntil < new Date())));
+    if (!ours || !(await setUnitStatus(tx, actor, b.unitId, want, [u.status], b.ownerId)))
+      throw new ValidationError("This unit has been held or booked by someone else.");
+  }
+  const today = istDateKey(new Date());
+  const dates = {
+    ...(input.stage === "agreement" && !b.agreementOn ? { agreementOn: today } : {}),
+    ...(input.stage === "possession" && !b.possessionOn ? { possessionOn: today } : {}),
+  };
+  await tx
+    .update(bookings)
+    .set({ stage: input.stage, ...dates })
+    .where(eq(bookings.id, b.id));
   await record(tx, actor, {
     action: "booking.stage",
     entityType: "booking",
     entityId: b.id,
     before: { stage: b.stage },
-    after: { stage: input.stage },
+    after: { stage: input.stage, ...dates },
   });
+  if (b.stage === "tentative") await markLeadWon(tx, ctx, actor, b.leadId);
   return { id: b.id };
 }
 
@@ -494,7 +603,14 @@ export async function cancelBooking(
     .update(bookings)
     .set({ stage: "cancelled", cancelledAt: new Date(), cancelReason: input.reason })
     .where(eq(bookings.id, b.id));
-  if (b.unitId) await setUnitStatus(tx, actor, b.unitId, "available", ["booked", "sold"]);
+  if (b.unitId)
+    await setUnitStatus(
+      tx,
+      actor,
+      b.unitId,
+      "available",
+      b.stage === "tentative" ? ["hold"] : ["booked", "sold"],
+    );
   await tx.delete(invoices).where(and(eq(invoices.bookingId, b.id), eq(invoices.status, "draft")));
   await record(tx, actor, {
     action: "booking.cancel",
@@ -619,6 +735,8 @@ export async function deletePayment(tx: Tx, ctx: Subject, actor: AuditActor, pay
   const [p] = await tx.select().from(bookingPayments).where(eq(bookingPayments.id, paymentId));
   if (!p) throw new NotFoundError();
   await getVisibleBooking(tx, ctx, p.bookingId);
+  for (const f of await filesFor(tx, ctx.tenantId, "booking_payment", [p.id]))
+    await discardAttachment(tx, ctx.tenantId, f.id);
   await tx.delete(bookingPayments).where(eq(bookingPayments.id, p.id));
   await record(tx, actor, {
     action: "booking.payment.delete",
@@ -627,6 +745,71 @@ export async function deletePayment(tx: Tx, ctx: Subject, actor: AuditActor, pay
     before: { paymentId: p.id, label: p.label, amountPaise: str(p.amountPaise) },
   });
   return { ok: true };
+}
+
+// ---- Payment receipts -----------------------------------------------------------------------------
+
+export const MAX_RECEIPTS = 5;
+
+/** A scan or photo of the buyer's receipt (cheque, transfer slip) for one payment line. */
+export async function uploadReceipt(
+  tx: Tx,
+  ctx: Subject & { userId: string },
+  actor: AuditActor,
+  input: { paymentId: string; file: File },
+) {
+  const [p] = await tx
+    .select()
+    .from(bookingPayments)
+    .where(eq(bookingPayments.id, input.paymentId));
+  if (!p) throw new NotFoundError();
+  const b = await getVisibleBooking(tx, ctx, p.bookingId);
+  if (b.stage === "cancelled") throw new ValidationError("This booking is cancelled.");
+  if ((await filesFor(tx, ctx.tenantId, "booking_payment", [p.id])).length >= MAX_RECEIPTS)
+    throw new ValidationError(`Up to ${MAX_RECEIPTS} receipts per payment.`);
+  const f = await storeAttachment(tx, ctx, {
+    file: input.file,
+    kind: "document",
+    entityType: "booking_payment",
+    entityId: p.id,
+  });
+  await record(tx, actor, {
+    action: "booking.receipt.upload",
+    entityType: "booking",
+    entityId: b.id,
+    after: {
+      paymentId: p.id,
+      attachmentId: f.id,
+      contentType: f.contentType,
+      sizeBytes: f.sizeBytes,
+    },
+  });
+  return { id: f.id };
+}
+
+/** The payment line (and its visible booking) a receipt belongs to, or not found. */
+export async function getVisibleReceipt(tx: Tx, ctx: Subject, attachmentId: string) {
+  const a = await findAttachment(tx, attachmentId, "booking_payment");
+  if (!a) throw new NotFoundError();
+  const [p] = await tx
+    .select({ bookingId: bookingPayments.bookingId })
+    .from(bookingPayments)
+    .where(eq(bookingPayments.id, a.entityId));
+  if (!p) throw new NotFoundError();
+  const b = await getVisibleBooking(tx, ctx, p.bookingId);
+  return { attachment: a, booking: b };
+}
+
+export async function removeReceipt(tx: Tx, ctx: Subject, actor: AuditActor, attachmentId: string) {
+  const { attachment, booking } = await getVisibleReceipt(tx, ctx, attachmentId);
+  await discardAttachment(tx, ctx.tenantId, attachment.id);
+  await record(tx, actor, {
+    action: "booking.receipt.remove",
+    entityType: "booking",
+    entityId: booking.id,
+    before: { paymentId: attachment.entityId, attachmentId: attachment.id },
+  });
+  return { id: attachment.id };
 }
 
 // ---- Invoices ------------------------------------------------------------------------------------
@@ -663,6 +846,8 @@ export async function createInvoiceForBooking(
 ) {
   const b = await getVisibleBooking(tx, ctx, bookingId);
   if (b.stage === "cancelled") throw new ValidationError("This booking is cancelled.");
+  if (b.stage === "tentative")
+    throw new ValidationError("Confirm the booking before raising a brokerage invoice.");
   if (b.commissionPaise <= 0n)
     throw new ValidationError("Set the brokerage rate on this booking first.");
   const left = b.commissionPaise - (await invoicedSoFar(tx, b.id));

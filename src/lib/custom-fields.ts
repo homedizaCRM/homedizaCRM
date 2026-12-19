@@ -15,6 +15,7 @@ export const CUSTOM_FIELD_TYPES = [
   "select",
   "multiselect",
   "boolean",
+  "file",
 ] as const;
 export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
 
@@ -105,6 +106,11 @@ export function parseCustomValue(
       if (typeof raw === "boolean") return { ok: true, value: raw };
       if (raw === "true" || raw === "false") return { ok: true, value: raw === "true" };
       return { ok: false, message: "Choose yes or no." };
+    case "file":
+      // The stored value is the id of an uploaded attachment; only the upload sets it.
+      return typeof raw === "string" && z.uuid().safeParse(raw).success
+        ? { ok: true, value: raw }
+        : { ok: false, message: "Upload a file." };
   }
 }
 
@@ -124,7 +130,8 @@ export function mergeCustomValues(
     if (!active.has(k) && CUSTOM_KEY.test(k) && v !== null && v !== undefined)
       next[k] = v as CustomValue;
   for (const d of defs) {
-    const r = parseCustomValue(d, input[d.key]);
+    // File values change only through the upload and remove actions, never through this form.
+    const r = parseCustomValue(d, d.type === "file" ? stored[d.key] : input[d.key]);
     if (!r.ok) errors[`custom.${d.key}`] = [r.message];
     else if (r.value !== undefined) next[d.key] = r.value;
   }

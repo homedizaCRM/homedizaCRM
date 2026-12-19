@@ -48,6 +48,20 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         {formatINR(b.agreementValuePaise)}
       </span>,
     ],
+    [t("detail.agreementOn"), b.agreementOn ? formatDate(b.agreementOn) : "—"],
+    [t("detail.possessionOn"), b.possessionOn ? formatDate(b.possessionOn) : "—"],
+    [
+      t("detail.loan"),
+      b.loanBank || b.loanAmountPaise !== null || b.loanStatus
+        ? [
+            b.loanBank,
+            b.loanAmountPaise !== null ? formatINR(b.loanAmountPaise) : null,
+            b.loanStatus ? t(`loanStatus.${b.loanStatus}`) : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")
+        : t("detail.loanNone"),
+    ],
   ];
   return (
     <>
@@ -82,6 +96,11 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                     bookedOn: b.bookedOn,
                     ownerId: b.ownerId,
                     notes: b.notes,
+                    agreementOn: b.agreementOn,
+                    possessionOn: b.possessionOn,
+                    loanBank: b.loanBank,
+                    loanAmountPaise: b.loanAmountPaise,
+                    loanStatus: b.loanStatus,
                   }}
                 />
                 <CancelBookingButton bookingId={b.id} />
@@ -98,6 +117,11 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       ) : (
         <section className="glass-shine mb-5 rounded-[var(--radius-card)] p-5">
           <h2 className="text-ink-muted mb-3 text-[13px] font-medium">{t("detail.stageTitle")}</h2>
+          {b.stage === "tentative" ? (
+            <Alert tone="info" className="mb-4">
+              {t("detail.tentativeNote")}
+            </Alert>
+          ) : null}
           <StageStepper bookingId={b.id} stage={b.stage} canManage={d.can.manage} />
         </section>
       )}

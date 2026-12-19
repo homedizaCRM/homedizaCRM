@@ -142,6 +142,9 @@ function followupFilter(f: FollowupFilter): SQL {
       return sql`(${pipelineStages.category} = 'open' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = ${leads.id} AND t.done_at IS NULL))`;
     case "visit":
       return sql`EXISTS (SELECT 1 FROM site_visits v WHERE v.lead_id = ${leads.id} AND v.status IN ('scheduled', 'confirmed') AND v.scheduled_at >= ${istDayStart(now)})`;
+    case "no_feedback":
+      // A visit marked done without the buyer's feedback written down.
+      return sql`EXISTS (SELECT 1 FROM site_visits v WHERE v.lead_id = ${leads.id} AND v.status = 'done' AND coalesce(btrim(v.feedback), '') = '')`;
   }
 }
 
@@ -387,6 +390,7 @@ export const getLead = defineQuery({
           eq(attachments.entityType, "lead"),
           eq(attachments.entityId, l.id),
           isNull(attachments.deletedAt),
+          isNull(attachments.fieldKey),
         ),
       )
       .orderBy(desc(attachments.createdAt));

@@ -1,6 +1,7 @@
 import "server-only";
 import { billingSweep } from "@/server/billing";
 import { bookingNudges } from "@/server/domain/bookings";
+import { staleNudges } from "@/server/domain/nudges";
 import { sweepSla } from "@/server/domain/inbound";
 import { expireHolds } from "@/server/domain/inventory";
 import { runAuditChainVerify, runRetentionSweep } from "./handlers";
@@ -14,6 +15,7 @@ export type NightlyReport = {
   slaBreached: number;
   holdsExpired: number;
   bookingNudges: number;
+  staleNudges: number;
   chainsBroken: number;
   billingRenewed: number;
   billingNotices: number;
@@ -46,6 +48,7 @@ export async function runNightly(): Promise<NightlyReport> {
     slaBreached: 0,
     holdsExpired: 0,
     bookingNudges: 0,
+    staleNudges: 0,
     chainsBroken: 0,
     billingRenewed: 0,
     billingNotices: 0,
@@ -62,6 +65,8 @@ export async function runNightly(): Promise<NightlyReport> {
       report.holdsExpired += (await expireHolds(tenantId)).expired;
       const n = await bookingNudges(tenantId);
       report.bookingNudges += n.payments + n.invoices;
+      const stale = await staleNudges(tenantId);
+      report.staleNudges += stale.bookings + stale.visits;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
       const bill = await billingSweep(tenantId);
       report.billingRenewed += bill.renewed;

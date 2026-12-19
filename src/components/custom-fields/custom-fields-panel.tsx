@@ -1,14 +1,19 @@
 "use client";
-import { Pencil } from "lucide-react";
+import { Paperclip, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
+import { FilePicker } from "@/components/crm/file-picker";
 import { useRun } from "@/components/leads/lead-panels";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
-import { saveCustomValuesAction } from "@/server/actions/custom-fields";
+import {
+  removeCustomFileAction,
+  saveCustomValuesAction,
+  uploadCustomFileAction,
+} from "@/server/actions/custom-fields";
 import { cn } from "@/lib/cn";
 import { customText, type CustomEntity, type CustomFieldDef } from "@/lib/custom-fields";
 import { formatDate } from "@/lib/format";
@@ -16,8 +21,78 @@ import { formatDate } from "@/lib/format";
 export type CustomPanelData = {
   defs: CustomFieldDef[];
   values: Record<string, unknown>;
+  /** Names of the files in "file" fields, by field key. */
+  files?: Record<string, { id: string; name: string }>;
   canEdit: boolean;
 };
+
+/** A "file" field: open the current file; upload, replace or remove it right away. */
+function FileField({
+  entity,
+  id,
+  def,
+  file,
+  canEdit,
+}: {
+  entity: CustomEntity;
+  id: string;
+  def: CustomFieldDef;
+  file: { id: string; name: string } | undefined;
+  canEdit: boolean;
+}) {
+  const t = useTranslations("customFields");
+  const { run, pending, error, fieldErr } = useRun();
+  return (
+    <div className="min-w-0">
+      <div className="flex flex-wrap items-center gap-2">
+        {file ? (
+          <a
+            href={`/api/custom-files/${file.id}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="text-brand-900 focus-visible:ring-brand-600 inline-flex min-h-8 max-w-full items-center gap-1 truncate rounded-full hover:underline focus-visible:ring-2 focus-visible:outline-none"
+          >
+            <Paperclip className="size-3.5 shrink-0" aria-hidden />
+            <span className="truncate">{file.name}</span>
+          </a>
+        ) : (
+          <span className="text-ink-muted">{t("notSet")}</span>
+        )}
+        {canEdit ? (
+          <>
+            <FilePicker
+              label={file ? t("replaceFile") : t("uploadFile")}
+              variant="ghost"
+              pending={pending}
+              testId={`cf-file-${entity}-${def.key}`}
+              onFile={(f) =>
+                run(() => uploadCustomFileAction({ entity, id, key: def.key, file: f }))
+              }
+            />
+            {file && !def.required ? (
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                disabled={pending}
+                aria-label={t("removeFile", { field: def.label })}
+                onClick={() => {
+                  if (window.confirm(t("removeFileConfirm")))
+                    run(() => removeCustomFileAction({ entity, id, key: def.key }));
+                }}
+              >
+                <X aria-hidden />
+              </Button>
+            ) : null}
+          </>
+        ) : null}
+      </div>
+      {error || fieldErr("file") ? (
+        <p className="mt-1 text-[12px] text-rose-700">{fieldErr("file") ?? error}</p>
+      ) : null}
+    </div>
+  );
+}
 
 function display(def: CustomFieldDef, v: unknown, yes: string, no: string): string {
   if (def.type === "boolean" && typeof v === "boolean") return v ? yes : no;
@@ -74,13 +149,23 @@ export function CustomFieldsPanel({
         ) : null}
       </div>
       {!editing ? (
-        filled.length ? (
+        filled.length || (data.canEdit && data.defs.some((d) => d.type === "file")) ? (
           <dl className="grid gap-x-4 gap-y-2.5 text-[14px] sm:grid-cols-2">
             {data.defs.map((d) => (
               <div key={d.key} className="min-w-0">
                 <dt className="text-ink-muted text-[12px]">{d.label}</dt>
                 <dd className="text-ink break-words">
-                  {display(d, data.values[d.key], tc("yes"), tc("no")) || t("notSet")}
+                  {d.type === "file" ? (
+                    <FileField
+                      entity={entity}
+                      id={id}
+                      def={d}
+                      file={data.files?.[d.key]}
+                      canEdit={data.canEdit}
+                    />
+                  ) : (
+                    display(d, data.values[d.key], tc("yes"), tc("no")) || t("notSet")
+                  )}
                 </dd>
               </div>
             ))}
@@ -106,6 +191,19 @@ export function CustomFieldsPanel({
             const err = fieldErr(`custom.${d.key}`);
             const label = d.required ? `${d.label} *` : d.label;
             switch (d.type) {
+              case "file":
+                return (
+                  <div key={d.key}>
+                    <p className="text-ink-soft mb-1.5 text-[13px] font-medium">{label}</p>
+                    <FileField
+                      entity={entity}
+                      id={id}
+                      def={d}
+                      file={data.files?.[d.key]}
+                      canEdit={data.canEdit}
+                    />
+                  </div>
+                );
               case "boolean":
                 return (
                   <label

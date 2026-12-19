@@ -22,7 +22,15 @@ export const metadata = { title: "Bookings" };
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
-const STAGES = ["booked", "agreement", "loan", "registered", "possession", "cancelled"] as const;
+const STAGES = [
+  "tentative",
+  "booked",
+  "agreement",
+  "loan",
+  "registered",
+  "possession",
+  "cancelled",
+] as const;
 
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;

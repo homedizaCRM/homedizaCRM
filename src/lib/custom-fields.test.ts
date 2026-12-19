@@ -63,4 +63,23 @@ describe("custom fields", () => {
     expect(bad.ok).toBe(false);
     if (!bad.ok) expect(Object.keys(bad.errors)).toEqual(["custom.floor"]);
   });
+
+  it("file fields keep the uploaded attachment id; the form can't change it", () => {
+    const id = "01937a3e-1111-7000-8000-000000000001";
+    const defs = [def({ key: "letter", type: "file" })];
+    expect(parseCustomValue(defs[0]!, id)).toEqual({ ok: true, value: id });
+    expect(parseCustomValue(defs[0]!, "not-a-uuid").ok).toBe(false);
+    const r = mergeCustomValues(
+      defs,
+      { letter: id },
+      { letter: "01937a3e-2222-7000-8000-0000000000ff" },
+    );
+    expect(r).toEqual({ ok: true, values: { letter: id } });
+    const required = mergeCustomValues(
+      [def({ key: "letter", type: "file", required: true })],
+      {},
+      {},
+    );
+    expect(required.ok).toBe(false);
+  });
 });

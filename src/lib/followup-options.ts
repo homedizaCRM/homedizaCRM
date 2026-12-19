@@ -100,7 +100,7 @@ export const SMART_LIST_FILTERS = [
   "followup",
 ] as const;
 /** "followup": overdue = an open task past due; none = open lead without an open task. */
-export const FOLLOWUP_FILTERS = ["overdue", "today", "none", "visit"] as const;
+export const FOLLOWUP_FILTERS = ["overdue", "today", "none", "visit", "no_feedback"] as const;
 export type FollowupFilter = (typeof FOLLOWUP_FILTERS)[number];
 
 export const PICKUP_RETENTION_DAYS = 30;

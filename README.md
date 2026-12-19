@@ -8,18 +8,19 @@ changing anything.
 
 ## Status
 
-| Milestone         | Scope                                                                                                                                                        | State    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| **M1 Foundation** | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
-| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                     | **Done** |
-| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                | **Done** |
-| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                         | **Done** |
-| **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload      | **Done** |
-| **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                       | **Done** |
-| **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                   | **Done** |
-| **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                            | **Done** |
-| **M9 Privacy**    | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                    | **Done** |
-| **M10 Billing**   | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view  | **Done** |
+| Milestone         | Scope                                                                                                                                                               | State    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **M1 Foundation** | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI        | **Done** |
+| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                            | **Done** |
+| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                       | **Done** |
+| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                | **Done** |
+| **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload             | **Done** |
+| **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                              | **Done** |
+| **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                          | **Done** |
+| **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                   | **Done** |
+| **M9 Privacy**    | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                           | **Done** |
+| **M10 Billing**   | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view         | **Done** |
+| **Phase 1 gaps**  | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
 
 ## Run it locally
 
@@ -290,6 +291,27 @@ notice there.
    webhook at `https://<your-domain>/api/billing/razorpay`. Also set Homediza's own
    `PLATFORM_LEGAL_NAME`, `PLATFORM_GSTIN`, `PLATFORM_STATE_CODE` and `PLATFORM_ADDRESS` so invoices
    carry them. See [ADR 0017](./docs/decisions/0017-billing.md).
+
+## What to click (Phase 1 gaps)
+
+1. Sign in as **owner@sabarmati.example.com**, open **Bookings** and filter **Tentative**. Open
+   **Priya Soni**: the token is taken but the deal isn't final. The flat is **held** for her (not
+   booked), she is not counted in booking totals yet, and the lead is still open.
+2. On the token line press **Add receipt** and pick a PDF or photo of the cheque. It opens through
+   a 60-second private link; every view is in the audit log. Up to 5 receipts per payment.
+3. Under **More details**, **Allotment letter** is a field of the new type **File**: press
+   **Upload file**. Add your own file fields in **Settings → Custom fields** (type
+   **File (PDF or photo)**) on leads, contacts, projects, units or bookings.
+4. Press **Confirmed** in the progress bar: the flat becomes **booked** and the lead is won.
+   **Agreement done** fills the agreement date with today if it was empty. **Edit** now has
+   agreement date, possession date and the home loan (bank, amount, applied / sanctioned /
+   disbursed).
+5. The bell gets a daily reminder for a **tentative booking older than 3 days** (to its owner) and
+   for a **site visit 3+ days past with no outcome** (to the visiting agent).
+6. **Leads → Visit done, no feedback** (a shared smart list): Manish Agarwal's visit was marked done
+   without notes. Any list can use this filter under **Follow-up**.
+7. **Settings → WhatsApp and calls** has two new templates: **Site visit reminder** and **Thanks for
+   visiting** (submit them for approval in WhatsApp Manager before live use).
 
 ## Deploy a demo (Vercel + Supabase)
 

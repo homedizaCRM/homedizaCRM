@@ -1,11 +1,21 @@
 import { useTranslations } from "next-intl";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 
-export const BOOKING_STAGES = ["booked", "agreement", "loan", "registered", "possession"] as const;
+export const BOOKING_STAGES = [
+  "tentative",
+  "booked",
+  "agreement",
+  "loan",
+  "registered",
+  "possession",
+] as const;
 export type BookingStage = (typeof BOOKING_STAGES)[number] | "cancelled";
+export const LOAN_STATUSES = ["applied", "sanctioned", "disbursed"] as const;
+export type LoanStatus = (typeof LOAN_STATUSES)[number];
 export const PAYMENT_MODES = ["neft", "rtgs", "upi", "cheque", "cash", "loan", "other"] as const;
 
 const STAGE_TONE: Record<BookingStage, ChipTone> = {
+  tentative: "amber",
   booked: "violet",
   agreement: "sky",
   loan: "amber",

@@ -5,7 +5,8 @@ import { attachments } from "@/server/db/schema";
 import { getVisibleLead } from "@/server/domain/leads";
 import { NotFoundError } from "@/server/ops/errors";
 import { defineRoute } from "@/server/ops/route";
-import { grantRead, storageEnabled } from "@/server/storage";
+import { storageEnabled } from "@/server/storage";
+import { fileResponse } from "@/server/http/file-response";
 
 export const dynamic = "force-dynamic";
 
@@ -29,7 +30,7 @@ export const GET = defineRoute({
         .where(and(eq(attachments.id, input.id), isNull(attachments.deletedAt)))
         .limit(1)
     )[0];
-    if (!a || a.entityType !== "lead" || !storageEnabled()) throw new NotFoundError();
+    if (!a || a.entityType !== "lead" || a.fieldKey || !storageEnabled()) throw new NotFoundError();
     await getVisibleLead(tx, ctx, a.entityId);
     const download = input.download === "1";
     await record(tx, actor, {
@@ -38,25 +39,6 @@ export const GET = defineRoute({
       entityId: a.entityId,
       after: { attachmentId: a.id, kind: a.kind },
     });
-    const grant = await grantRead(ctx.tenantId, a.storageKey, {
-      contentType: a.contentType,
-      download,
-    });
-    const headers = {
-      "Cache-Control": "private, no-store",
-      "X-Content-Type-Options": "nosniff",
-      "Referrer-Policy": "no-referrer",
-    };
-    if (grant.kind === "redirect")
-      return new Response(null, { status: 302, headers: { ...headers, Location: grant.url } });
-    return new Response(Buffer.from(grant.body), {
-      status: 200,
-      headers: {
-        ...headers,
-        "Content-Type": grant.contentType,
-        "Content-Disposition": download ? "attachment" : "inline",
-        "Content-Security-Policy": "default-src 'none'; sandbox",
-      },
-    });
+    return fileResponse(ctx.tenantId, a, download);
   },
 });

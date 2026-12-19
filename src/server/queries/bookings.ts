@@ -33,7 +33,13 @@ import {
   units,
   users,
 } from "@/server/db/schema";
-import { getInvoice, getVisibleBooking, visibleBooking } from "@/server/domain/bookings";
+import {
+  confirmedBooking,
+  getInvoice,
+  getVisibleBooking,
+  visibleBooking,
+} from "@/server/domain/bookings";
+import { filesFor } from "@/server/domain/files";
 import { effectiveStatus } from "@/server/domain/inventory";
 import { leadVisible } from "@/server/domain/leads";
 import { defineQuery } from "@/server/ops/define";
@@ -90,7 +96,17 @@ export const bookingList = defineQuery({
   permission: "booking.read",
   input: z.object({
     stage: z
-      .enum(["booked", "agreement", "loan", "registered", "possession", "cancelled", "active", ""])
+      .enum([
+        "tentative",
+        "booked",
+        "agreement",
+        "loan",
+        "registered",
+        "possession",
+        "cancelled",
+        "active",
+        "",
+      ])
       .optional(),
     q: z.string().trim().max(80).optional(),
   }),
@@ -118,11 +134,7 @@ export const bookingList = defineQuery({
       })
       .from(bookings)
       .where(
-        and(
-          visibleBooking(ctx),
-          ne(bookings.stage, "cancelled"),
-          sql`${bookings.bookedOn} >= ${fyStart(fy)}`,
-        ),
+        and(visibleBooking(ctx), confirmedBooking(), sql`${bookings.bookedOn} >= ${fyStart(fy)}`),
       );
     const money = can(ctx, "invoice.read")
       ? (
@@ -239,6 +251,12 @@ export const bookingDetail = defineQuery({
       .from(bookingPayments)
       .where(eq(bookingPayments.bookingId, b.id))
       .orderBy(asc(bookingPayments.position), asc(bookingPayments.dueOn));
+    const files = await filesFor(
+      tx,
+      ctx.tenantId,
+      "booking_payment",
+      payments.map((p) => p.id),
+    );
     const invs = await tx
       .select({
         id: invoices.id,
@@ -278,7 +296,12 @@ export const bookingDetail = defineQuery({
         notes: b.notes,
         cancelReason: b.cancelReason,
       },
-      payments,
+      payments: payments.map((p) => ({
+        ...p,
+        receipts: files
+          .filter((f) => f.entityId === p.id)
+          .map((f) => ({ id: f.id, name: f.name, contentType: f.contentType })),
+      })),
       invoices: invs,
       commissionLeftPaise: b.commissionPaise - billed,
       can: {

@@ -22,6 +22,7 @@ import {
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
 
 export const BOOKING_STAGES = [
+  "tentative",
   "booked",
   "agreement",
   "loan",
@@ -30,6 +31,8 @@ export const BOOKING_STAGES = [
   "cancelled",
 ] as const;
 export const bookingStage = pgEnum("booking_stage", BOOKING_STAGES);
+export const LOAN_STATUSES = ["applied", "sanctioned", "disbursed"] as const;
+export const loanStatus = pgEnum("loan_status", LOAN_STATUSES);
 export const PAYMENT_MODES = ["cheque", "neft", "rtgs", "upi", "cash", "loan", "other"] as const;
 export const paymentMode = pgEnum("payment_mode", PAYMENT_MODES);
 export const INVOICE_STATUSES = ["draft", "issued", "part_paid", "paid", "cancelled"] as const;
@@ -55,6 +58,12 @@ export const bookings = pgTable(
       .notNull()
       .default(sql`0`),
     notes: text(),
+    /** Key dates and the buyer's home loan (lender name and amount; no account numbers). */
+    agreementOn: date(),
+    possessionOn: date(),
+    loanBank: text(),
+    loanAmountPaise: bigint({ mode: "bigint" }),
+    loanStatus: loanStatus(),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelReason: text(),
     createdBy: uuid().notNull(),

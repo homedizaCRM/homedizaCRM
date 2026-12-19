@@ -1,4 +1,6 @@
 "use client";
+import { useTranslations } from "next-intl";
+import { FilePicker } from "@/components/crm/file-picker";
 import { StageStepper } from "@/components/bookings/booking-detail";
 import {
   BOOKING_STAGES,
@@ -12,6 +14,7 @@ const INVOICE: InvoiceStatus[] = ["draft", "issued", "part_paid", "paid", "cance
 
 /** Bookings and invoice components (M7) for the /design page. Sample data is fictional. */
 export function BookingSamples() {
+  const t = useTranslations("bookings.payments");
   return (
     <div className="grid gap-6 md:grid-cols-2">
       <div className="space-y-4">
@@ -31,6 +34,10 @@ export function BookingSamples() {
           stage="loan"
           canManage={false}
         />
+        <div className="flex flex-wrap items-center gap-2">
+          <FilePicker label={t("addReceipt")} variant="ghost" onFile={() => undefined} />
+          <FilePicker label={t("addReceipt")} variant="outline" onFile={() => undefined} />
+        </div>
       </div>
       <InvoiceTotals
         taxable={2_40_000_00n}

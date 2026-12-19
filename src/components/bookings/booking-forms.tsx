@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
+import { Switch } from "@/components/ui/switch";
 import {
   cancelBookingAction,
   createBookingAction,
@@ -19,7 +20,7 @@ import {
 import type { BookingOptions, CommissionRuleData } from "@/server/queries/bookings";
 import { formatINR } from "@/lib/format";
 import { formatBps } from "@/lib/pricing";
-import { PAYMENT_MODES } from "./chips";
+import { LOAN_STATUSES, PAYMENT_MODES, type LoanStatus } from "./chips";
 
 const wide = "max-h-[90vh] max-w-2xl overflow-y-auto";
 
@@ -79,6 +80,7 @@ function BookingDialog({
     tokenMode: "neft",
     tokenReference: "",
   });
+  const [tentative, setTentative] = useState(false);
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }));
   const unit = options.units.find((u) => u.id === f.unitId);
   const unitLabel = (u: BookingOptions["units"][number]) =>
@@ -110,6 +112,7 @@ function BookingDialog({
                 tokenAmount: f.tokenAmount,
                 tokenMode: PAYMENT_MODES.find((m) => m === f.tokenMode) ?? "other",
                 tokenReference: f.tokenReference,
+                tentative,
               }).then((r) => {
                 if (r.ok) router.push(`/bookings/${r.data.id}`);
                 return r;
@@ -260,6 +263,18 @@ function BookingDialog({
               </Field>
             </div>
           </fieldset>
+          <label className="glass-inset flex min-h-10 items-start justify-between gap-3 rounded-2xl p-4">
+            <span>
+              <span className="text-ink block text-[14px] font-medium">{t("tentative")}</span>
+              <span className="text-ink-muted block text-[12px]">{t("tentativeHint")}</span>
+            </span>
+            <Switch
+              checked={tentative}
+              onCheckedChange={setTentative}
+              aria-label={t("tentative")}
+              data-testid="bk-tentative"
+            />
+          </label>
           <Field label={t("notes")} htmlFor="bk-notes" error={fieldErr("notes")}>
             <Textarea
               id="bk-notes"
@@ -287,6 +302,11 @@ export type BookingEditDraft = {
   bookedOn: string;
   ownerId: string | null;
   notes: string | null;
+  agreementOn: string | null;
+  possessionOn: string | null;
+  loanBank: string | null;
+  loanAmountPaise: bigint | null;
+  loanStatus: LoanStatus | null;
 };
 
 export function EditBookingButton({
@@ -305,6 +325,11 @@ export function EditBookingButton({
     bookedOn: b.bookedOn,
     ownerId: b.ownerId ?? "",
     notes: b.notes ?? "",
+    agreementOn: b.agreementOn ?? "",
+    possessionOn: b.possessionOn ?? "",
+    loanBank: b.loanBank ?? "",
+    loanAmount: b.loanAmountPaise !== null ? typedAmount(b.loanAmountPaise) : "",
+    loanStatus: b.loanStatus ?? "",
   });
   const set = (k: keyof typeof f, v: string) => setF((s) => ({ ...s, [k]: v }));
   return (
@@ -327,6 +352,11 @@ export function EditBookingButton({
                     bookedOn: f.bookedOn,
                     ownerId: f.ownerId || null,
                     notes: f.notes,
+                    agreementOn: f.agreementOn,
+                    possessionOn: f.possessionOn,
+                    loanBank: f.loanBank,
+                    loanAmount: f.loanAmount,
+                    loanStatus: LOAN_STATUSES.find((x) => x === f.loanStatus) ?? "",
                   }),
                 () => setOpen(false),
               );
@@ -378,6 +408,71 @@ export function EditBookingButton({
                 </Select>
               </Field>
             </div>
+            <fieldset className="glass-inset space-y-3 rounded-2xl p-4">
+              <legend className="text-ink px-1 text-[13px] font-medium">
+                {t("form.datesTitle")}
+              </legend>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <Field
+                  label={t("form.agreementOn")}
+                  htmlFor="eb-agr"
+                  error={fieldErr("agreementOn")}
+                >
+                  <Input
+                    id="eb-agr"
+                    type="date"
+                    value={f.agreementOn}
+                    onChange={(e) => set("agreementOn", e.target.value)}
+                  />
+                </Field>
+                <Field
+                  label={t("form.possessionOn")}
+                  htmlFor="eb-pos"
+                  error={fieldErr("possessionOn")}
+                >
+                  <Input
+                    id="eb-pos"
+                    type="date"
+                    value={f.possessionOn}
+                    onChange={(e) => set("possessionOn", e.target.value)}
+                  />
+                </Field>
+                <Field label={t("form.loanBank")} htmlFor="eb-bank" error={fieldErr("loanBank")}>
+                  <Input
+                    id="eb-bank"
+                    maxLength={80}
+                    value={f.loanBank}
+                    onChange={(e) => set("loanBank", e.target.value)}
+                  />
+                </Field>
+                <Field
+                  label={t("form.loanAmount")}
+                  htmlFor="eb-loan"
+                  error={fieldErr("loanAmount")}
+                >
+                  <Input
+                    id="eb-loan"
+                    inputMode="decimal"
+                    value={f.loanAmount}
+                    onChange={(e) => set("loanAmount", e.target.value)}
+                  />
+                </Field>
+                <Field label={t("form.loanStatus")} htmlFor="eb-loanst">
+                  <Select
+                    id="eb-loanst"
+                    value={f.loanStatus}
+                    onChange={(e) => set("loanStatus", e.target.value)}
+                  >
+                    <option value="">{t("form.loanNone")}</option>
+                    {LOAN_STATUSES.map((x) => (
+                      <option key={x} value={x}>
+                        {t(`loanStatus.${x}`)}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+            </fieldset>
             <Field label={t("form.notes")} htmlFor="eb-notes" error={fieldErr("notes")}>
               <Textarea
                 id="eb-notes"

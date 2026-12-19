@@ -433,7 +433,8 @@
       "overdue": "Overdue task",
       "today": "Due today",
       "none": "No next step",
-      "visit": "Visit booked"
+      "visit": "Visit booked",
+      "no_feedback": "Visit done, no feedback"
     },
     "lists": {
       "title": "Smart lists",
@@ -545,8 +546,9 @@
     "new": "Record booking",
     "back": "All bookings",
     "stage": {
-      "booked": "Booked",
-      "agreement": "Agreement",
+      "tentative": "Tentative",
+      "booked": "Confirmed",
+      "agreement": "Agreement done",
       "loan": "Loan",
       "registered": "Registered",
       "possession": "Possession",
@@ -588,7 +590,16 @@
       "reference": "Reference (cheque or UTR, last digits)",
       "save": "Save booking",
       "saved": "Booking saved",
-      "tokenAmount": "Amount"
+      "tokenAmount": "Amount",
+      "tentative": "Tentative booking",
+      "tentativeHint": "Token taken but not final yet. The unit is held, not booked, and you'll get a reminder after 3 days.",
+      "agreementOn": "Agreement date",
+      "possessionOn": "Possession date",
+      "loanBank": "Loan from (bank)",
+      "loanAmount": "Loan amount",
+      "loanStatus": "Loan status",
+      "loanNone": "No loan",
+      "datesTitle": "Dates and loan"
     },
     "detail": {
       "eyebrow": "Booking",
@@ -610,7 +621,13 @@
       "reason": "Reason",
       "confirmCancel": "Cancel booking",
       "keep": "Keep booking",
-      "cancelledOn": "Cancelled · {reason}"
+      "cancelledOn": "Cancelled · {reason}",
+      "agreementOn": "Agreement date",
+      "possessionOn": "Possession date",
+      "loan": "Home loan",
+      "loanNone": "No loan",
+      "confirm": "Confirm booking",
+      "tentativeNote": "Tentative: the unit is held for this buyer until you confirm. Confirming books the unit and marks the lead won."
     },
     "payments": {
       "title": "Buyer payment schedule",
@@ -637,7 +654,11 @@
         "part": "Part paid",
         "due": "Due",
         "overdue": "Overdue"
-      }
+      },
+      "addReceipt": "Add receipt",
+      "removeReceipt": "Remove {name}",
+      "removeReceiptConfirm": "Remove this receipt?",
+      "receiptsHint": "Attach the cheque, transfer slip or developer's receipt (PDF or photo, up to 4 MB)."
     },
     "modes": {
       "cheque": "Cheque",
@@ -792,7 +813,12 @@
       "signatory": "Authorised signatory",
       "footer": "This is a computer-generated invoice. Brokerage for real estate services (SAC 997222)."
     },
-    "leadLink": "Record booking"
+    "leadLink": "Record booking",
+    "loanStatus": {
+      "applied": "Applied",
+      "sanctioned": "Sanctioned",
+      "disbursed": "Disbursed"
+    }
   },
   "reports": {
     "title": "Reports",
@@ -1694,7 +1720,9 @@
       "visit_assigned": "Site visit for you",
       "payment_due": "Buyer payment due",
       "invoice_overdue": "Invoice overdue",
-      "billing": "Your HomedizaCRM plan"
+      "billing": "Your HomedizaCRM plan",
+      "booking_tentative": "Tentative booking waiting 3+ days: confirm or cancel",
+      "visit_feedback": "Site visit 3+ days ago has no outcome"
     }
   },
   "publicForm": {
@@ -2054,7 +2082,8 @@
       "date": "Date",
       "select": "Pick one",
       "multiselect": "Pick many",
-      "boolean": "Yes / No"
+      "boolean": "Yes / No",
+      "file": "File (PDF or photo)"
     },
     "add": "Add field",
     "addTitle": "New custom field",
@@ -2079,7 +2108,11 @@
     "notSet": "—",
     "pickOne": "Choose…",
     "saved": "Saved",
-    "contactTitle": "More about the contact"
+    "contactTitle": "More about the contact",
+    "uploadFile": "Upload file",
+    "replaceFile": "Replace",
+    "removeFile": "Remove the file in {field}",
+    "removeFileConfirm": "Remove this file?"
   },
   "dataRequests": {
     "title": "Data requests",

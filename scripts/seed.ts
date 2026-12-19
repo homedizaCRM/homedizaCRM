@@ -862,6 +862,215 @@ async function seedBookings() {
     );
 }
 
+/**
+ * Phase 1 gap fixes: visit reminder and thank-you WhatsApp templates, a "Visit done, no feedback"
+ * smart list with one such visit, home-loan details and a tentative booking, and a file field on
+ * bookings. Each piece is added once (checked by name), so this runs safely on a seeded demo.
+ */
+async function seedPhase1Gaps() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const added = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const owner = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const out: string[] = [];
+    const sample = async (label: string, fn: () => Promise<unknown>) => {
+      try {
+        await fn();
+        out.push(label);
+      } catch (e) {
+        if (!(e instanceof ValidationError || e instanceof NotFoundError)) throw e;
+        console.warn(`Skipped sample ${label}: ${e.message}`);
+      }
+    };
+    const leadOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(eq(contacts.name, name))
+          .limit(1)
+      )[0];
+
+    const templates = [
+      {
+        name: "visit_reminder",
+        label: "Site visit reminder",
+        category: "utility" as const,
+        body: "Hi {{1}}, a reminder of your visit to {{2}} tomorrow at {{3}}. {{4}} will meet you there. Reply here if you need to change the time.",
+        variables: [
+          { field: "lead.first_name" as const, fallback: "there" },
+          { field: "project.name" as const, fallback: "the project" },
+          { field: "visit.time" as const, fallback: null },
+          { field: "agent.name" as const, fallback: "Our team" },
+        ],
+      },
+      {
+        name: "visit_thank_you",
+        label: "Thanks for visiting",
+        category: "utility" as const,
+        body: "Hi {{1}}, thank you for visiting {{2}} today. I hope you liked it. Any questions on price, floor plans or loans? Just reply here. {{3}}",
+        variables: [
+          { field: "lead.first_name" as const, fallback: "there" },
+          { field: "project.name" as const, fallback: "the project" },
+          { field: "agent.name" as const, fallback: null },
+        ],
+      },
+    ];
+    for (const v of templates) {
+      const [has] = await tx
+        .select({ id: messageTemplates.id })
+        .from(messageTemplates)
+        .where(eq(messageTemplates.name, v.name))
+        .limit(1);
+      if (has) continue;
+      const id = uuidv7();
+      await tx.insert(messageTemplates).values({ id, tenantId, createdBy: ids.owner, ...v });
+      await record(tx, actor, {
+        action: "template.create",
+        entityType: "message_template",
+        entityId: id,
+        after: { name: v.name, label: v.label },
+      });
+      out.push(`template ${v.name}`);
+    }
+
+    const [list] = await tx
+      .select({ id: smartLists.id })
+      .from(smartLists)
+      .where(eq(smartLists.name, "Visit done, no feedback"))
+      .limit(1);
+    if (!list) {
+      await tx.insert(smartLists).values({
+        id: uuidv7(),
+        tenantId,
+        userId: null,
+        name: "Visit done, no feedback",
+        filters: { followup: "no_feedback" },
+        createdBy: ids.owner,
+      });
+      out.push("smart list");
+      const manish = await leadOf("Manish Agarwal");
+      const skyline = (
+        await tx
+          .select({ id: projects.id })
+          .from(projects)
+          .where(eq(projects.name, "Sabarmati Skyline"))
+      )[0]?.id;
+      if (manish)
+        await sample("done visit without feedback", async () => {
+          const { id } = await scheduleVisit(tx, owner, actor, manish.id, {
+            scheduledAt: parseIstLocal(toIstLocal(new Date(Date.now() - 26 * 3_600_000)))!,
+            durationMinutes: 45,
+            projectId: skyline ?? null,
+            agentId: ids.agent,
+            pickup: false,
+            pickupAddress: null,
+            pickupAt: null,
+            pickupNote: null,
+          });
+          await setVisitStatus(tx, owner, actor, id, {
+            status: "done",
+            interest: "hot",
+            rating: null,
+            feedback: null,
+          });
+        });
+    }
+
+    // Home-loan details on the Kiran Chauhan booking.
+    const [kiranBooking] = await tx
+      .select({ id: bookings.id, loanBank: bookings.loanBank })
+      .from(bookings)
+      .innerJoin(leads, eq(leads.id, bookings.leadId))
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(eq(contacts.name, "Kiran Chauhan"))
+      .limit(1);
+    if (kiranBooking && !kiranBooking.loanBank) {
+      await tx
+        .update(bookings)
+        .set({
+          loanBank: "State Bank of India",
+          loanAmountPaise: 1_20_00_000_00n,
+          loanStatus: "applied",
+        })
+        .where(eq(bookings.id, kiranBooking.id));
+      await record(tx, actor, {
+        action: "booking.update",
+        entityType: "booking",
+        entityId: kiranBooking.id,
+        after: { loanBank: "State Bank of India", loanStatus: "applied" },
+      });
+      out.push("home loan on Kiran's booking");
+    }
+
+    // A tentative booking waiting 4 days, so the daily reminder has something to say.
+    const [tentative] = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(eq(bookings.stage, "tentative"))
+      .limit(1);
+    const priya = await leadOf("Priya Soni");
+    const visat = (
+      await tx.select({ id: projects.id }).from(projects).where(eq(projects.name, "Visat Heights"))
+    )[0]?.id;
+    const [unit] = visat
+      ? await tx
+          .select({ id: units.id, pricePaise: units.pricePaise })
+          .from(units)
+          .where(and(eq(units.projectId, visat), eq(units.status, "available")))
+          .orderBy(units.unitNumber)
+          .limit(1)
+      : [];
+    if (!tentative && priya && unit)
+      await sample("tentative booking for Priya", async () => {
+        const today = istDateKey(new Date());
+        const { id } = await createBooking(tx, owner, actor, {
+          leadId: priya.id,
+          unitId: unit.id,
+          bookedOn: addDays(today, -4),
+          agreementValue: unit.pricePaise ?? 85_00_000_00n,
+          ownerId: ids.agent,
+          notes: "Token by cheque; waiting for the loan pre-approval before confirming.",
+          tokenAmount: 51_000_00n,
+          tokenMode: "cheque",
+          tokenReference: "Chq …0193",
+          tentative: true,
+        });
+        await tx
+          .update(bookings)
+          .set({ createdAt: new Date(Date.now() - 4 * 86_400_000) })
+          .where(eq(bookings.id, id));
+      });
+
+    const [fileField] = await tx
+      .select({ id: customFieldDefs.id })
+      .from(customFieldDefs)
+      .where(and(eq(customFieldDefs.entity, "booking"), eq(customFieldDefs.type, "file")))
+      .limit(1);
+    if (!fileField)
+      await sample("file field on bookings", () =>
+        saveFieldDef(tx, owner, actor, {
+          entity: "booking",
+          label: "Allotment letter",
+          type: "file",
+          options: [],
+          required: false,
+        }),
+      );
+    return out;
+  });
+  if (added.length) console.log(`Added Phase 1 extras: ${added.join(", ")}.`);
+}
+
 async function seedReports() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -1297,6 +1506,7 @@ async function main() {
     await seedMatching();
     await seedBookings();
     await seedReports();
+    await seedPhase1Gaps();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -1465,6 +1675,7 @@ async function main() {
   await seedMatching();
   await seedBookings();
   await seedReports();
+  await seedPhase1Gaps();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

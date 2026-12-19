@@ -1,12 +1,15 @@
 "use server";
 import { z } from "zod";
 import {
+  customFileInput,
   customValuesInput,
   fieldDefInput,
   moveFieldDef,
+  removeCustomFile,
   saveCustomValues,
   saveFieldDef,
   setFieldArchived,
+  uploadCustomFile,
 } from "@/server/domain/custom-fields";
 import { defineAction } from "@/server/ops/define";
 
@@ -51,4 +54,31 @@ export const saveCustomValuesAction = defineAction({
     { entity: "booking", id: b.bookingId, values: {} },
   ],
   handler: ({ tx, ctx, input, actor }) => saveCustomValues(tx, ctx, actor, input),
+});
+
+/** Upload the file for a "file" custom field. Scope and the record's edit permission inside. */
+export const uploadCustomFileAction = defineAction({
+  name: "customFields.uploadFile",
+  auth: "tenant",
+  permission: "app.access",
+  input: customFileInput.extend({ file: z.instanceof(File) }),
+  probe: (b) => ({
+    entity: "lead",
+    id: b.leadId,
+    key: "probe_file",
+    file: new File([new TextEncoder().encode("%PDF-1.4 probe")], "probe.pdf", {
+      type: "application/pdf",
+    }),
+  }),
+  rateLimit: { limit: 60, windowSeconds: 600 },
+  handler: ({ tx, ctx, input, actor }) => uploadCustomFile(tx, ctx, actor, input),
+});
+
+export const removeCustomFileAction = defineAction({
+  name: "customFields.removeFile",
+  auth: "tenant",
+  permission: "app.access",
+  input: customFileInput,
+  probe: (b) => ({ entity: "lead", id: b.leadId, key: "probe_file" }),
+  handler: ({ tx, ctx, input, actor }) => removeCustomFile(tx, ctx, actor, input),
 });

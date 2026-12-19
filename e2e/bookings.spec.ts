@@ -44,8 +44,8 @@ test("a manager records a booking from the lead and tracks the buyer's payments"
   await rc.getByRole("button", { name: "Mark received" }).click();
   await expect(page.getByText("Part paid")).toBeVisible();
 
-  await page.getByRole("button", { name: "Move to Agreement" }).click();
-  await expect(page.getByRole("button", { name: "Move to Booked" })).toBeVisible();
+  await page.getByRole("button", { name: "Move to Agreement done" }).click();
+  await expect(page.getByRole("button", { name: "Move to Confirmed" })).toBeVisible();
   expect(problems).toEqual([]);
 });
 

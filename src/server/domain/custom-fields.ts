@@ -3,10 +3,19 @@ import { and, asc, eq, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { record, type AuditActor } from "@/server/audit";
 import type { Tx } from "@/server/db/client";
-import { bookings, contacts, customFieldDefs, leads, projects, units } from "@/server/db/schema";
+import {
+  attachments,
+  bookings,
+  contacts,
+  customFieldDefs,
+  leads,
+  projects,
+  units,
+} from "@/server/db/schema";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/server/ops/errors";
 import { canCustom, type PolicySubject } from "@/server/policy";
 import { getVisibleBooking } from "./bookings";
+import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { getVisibleLead, leadVisible } from "./leads";
 import {
   CUSTOM_ENTITIES,
@@ -217,7 +226,128 @@ async function storedValues(
 export async function customForRecord(tx: Tx, ctx: Subject, entity: CustomEntity, id: string) {
   if (!canCustom(ctx, entity, "read")) throw new NotFoundError();
   const values = await storedValues(tx, ctx, entity, id);
-  return { defs: await activeDefs(tx, entity), values, canEdit: canCustom(ctx, entity, "edit") };
+  const defs = await activeDefs(tx, entity);
+  // File fields: the stored value is an attachment id; show its (decrypted) name.
+  const files: Record<string, { id: string; name: string }> = {};
+  if (defs.some((d) => d.type === "file"))
+    for (const f of await filesFor(tx, ctx.tenantId, entity, [id], { fieldFiles: true }))
+      if (f.fieldKey && values[f.fieldKey] === f.id) files[f.fieldKey] = { id: f.id, name: f.name };
+  return { defs, values, files, canEdit: canCustom(ctx, entity, "edit") };
+}
+
+const CUSTOM_TABLES = {
+  lead: leads,
+  contact: contacts,
+  project: projects,
+  unit: units,
+  booking: bookings,
+} as const;
+
+/** The active file-type field `key` of this entity, or a validation error. */
+async function fileDef(tx: Tx, entity: CustomEntity, key: string) {
+  const def = (await activeDefs(tx, entity)).find((d) => d.key === key);
+  if (!def || def.type !== "file") throw new ValidationError("This field doesn't take files.");
+  return def;
+}
+
+export const customFileInput = z.object({
+  entity: z.enum(CUSTOM_ENTITIES),
+  id: z.uuid(),
+  key: z.string().regex(CUSTOM_KEY),
+});
+
+/**
+ * Upload the file for a custom field of type "file" on a record. The record's scope and edit
+ * permission are checked first; a file already in the field is replaced (its bytes deleted).
+ * Audited as a custom value change, naming the field but never the file.
+ */
+export async function uploadCustomFile(
+  tx: Tx,
+  ctx: Subject & { userId: string },
+  actor: AuditActor,
+  input: z.output<typeof customFileInput> & { file: File },
+) {
+  if (!canCustom(ctx, input.entity, "read")) throw new NotFoundError();
+  const stored = await storedValues(tx, ctx, input.entity, input.id);
+  if (!canCustom(ctx, input.entity, "edit")) throw new ForbiddenError();
+  await fileDef(tx, input.entity, input.key);
+  const f = await storeAttachment(tx, ctx, {
+    file: input.file,
+    kind: "document",
+    entityType: input.entity,
+    entityId: input.id,
+    fieldKey: input.key,
+  });
+  const prev = stored[input.key];
+  if (typeof prev === "string") {
+    const old = await findAttachment(tx, prev, input.entity, input.key);
+    if (old && old.entityId === input.id) await discardAttachment(tx, ctx.tenantId, old.id);
+  }
+  const table = CUSTOM_TABLES[input.entity];
+  await tx
+    .update(table)
+    .set({ custom: { ...stored, [input.key]: f.id } })
+    .where(eq(table.id, input.id));
+  await record(tx, actor, {
+    action: "custom_values.update",
+    entityType: input.entity,
+    entityId: input.id,
+    after: { fields: [input.key], attachmentId: f.id, contentType: f.contentType },
+  });
+  return { id: f.id };
+}
+
+/** Clear a file field. A required field can only be replaced, not emptied. */
+export async function removeCustomFile(
+  tx: Tx,
+  ctx: Subject,
+  actor: AuditActor,
+  input: z.output<typeof customFileInput>,
+) {
+  if (!canCustom(ctx, input.entity, "read")) throw new NotFoundError();
+  const stored = await storedValues(tx, ctx, input.entity, input.id);
+  if (!canCustom(ctx, input.entity, "edit")) throw new ForbiddenError();
+  const def = await fileDef(tx, input.entity, input.key);
+  if (def.required)
+    throw new ValidationError(`${def.label} is required. Upload a new file instead.`);
+  const prev = stored[input.key];
+  if (typeof prev !== "string") return { id: input.id };
+  const old = await findAttachment(tx, prev, input.entity, input.key);
+  if (old && old.entityId === input.id) await discardAttachment(tx, ctx.tenantId, old.id);
+  const next = { ...stored };
+  delete next[input.key];
+  const table = CUSTOM_TABLES[input.entity];
+  await tx.update(table).set({ custom: next }).where(eq(table.id, input.id));
+  await record(tx, actor, {
+    action: "custom_values.update",
+    entityType: input.entity,
+    entityId: input.id,
+    after: { fields: [input.key], removed: true },
+  });
+  return { id: input.id };
+}
+
+/**
+ * The file in a custom field, for opening: the record must be in the user's scope and the file
+ * must still be the field's current value. Not found otherwise.
+ */
+export async function getVisibleCustomFile(tx: Tx, ctx: Subject, attachmentId: string) {
+  const [a] = await tx
+    .select()
+    .from(attachments)
+    .where(
+      and(
+        eq(attachments.id, attachmentId),
+        isNull(attachments.deletedAt),
+        sql`${attachments.fieldKey} is not null`,
+      ),
+    )
+    .limit(1);
+  const entity = CUSTOM_ENTITIES.find((e) => e === a?.entityType);
+  if (!a || !entity || !a.fieldKey || !canCustom(ctx, entity, "read")) throw new NotFoundError();
+  const stored = await storedValues(tx, ctx, entity, a.entityId);
+  if (stored[a.fieldKey] !== a.id) throw new NotFoundError();
+  return { attachment: a, entity };
 }
 
 export const customValuesInput = z.object({
@@ -238,13 +368,7 @@ export async function saveCustomValues(
   const defs = await activeDefs(tx, input.entity);
   const r = mergeCustomValues(defs, stored, input.values);
   if (!r.ok) throw new ValidationError("Check the highlighted fields.", r.errors);
-  const table = {
-    lead: leads,
-    contact: contacts,
-    project: projects,
-    unit: units,
-    booking: bookings,
-  }[input.entity];
+  const table = CUSTOM_TABLES[input.entity];
   await tx.update(table).set({ custom: r.values }).where(eq(table.id, input.id));
   // Audit which fields changed, never their values (custom text may still be personal).
   const changed = [...new Set([...Object.keys(stored), ...Object.keys(r.values)])].filter(

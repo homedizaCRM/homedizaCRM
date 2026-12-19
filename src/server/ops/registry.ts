@@ -48,6 +48,10 @@ export type IsolationFixture = {
   shareToken: string;
   bookingId: string;
   bookingPaymentId: string;
+  /** A receipt file on B's buyer payment. */
+  receiptId: string;
+  /** The file in B's lead custom field "probe_file". */
+  customFileId: string;
   commissionRuleId: string;
   invoiceId: string;
   /** M10: a Homediza invoice issued to tenant B. */

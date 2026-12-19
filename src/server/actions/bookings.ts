@@ -21,12 +21,14 @@ import {
   receiveInput,
   receivePayment,
   recordInvoicePayment,
+  removeReceipt,
   saveCommissionRule,
   saveInvoiceDraft,
   savePayment,
   setBookingStage,
   stageInput,
   updateBooking,
+  uploadReceipt,
 } from "@/server/domain/bookings";
 import { defineAction } from "@/server/ops/define";
 
@@ -135,6 +137,30 @@ export const deletePaymentAction = defineAction({
   input: z.object({ paymentId: z.uuid() }),
   probe: (b) => ({ paymentId: b.bookingPaymentId }),
   handler: ({ tx, ctx, input, actor }) => deletePayment(tx, ctx, actor, input.paymentId),
+});
+
+export const uploadReceiptAction = defineAction({
+  name: "bookings.receipts.upload",
+  auth: "tenant",
+  permission: "booking.manage",
+  input: z.object({ paymentId: z.uuid(), file: z.instanceof(File) }),
+  probe: (b) => ({
+    paymentId: b.bookingPaymentId,
+    file: new File([new TextEncoder().encode("%PDF-1.4 probe")], "receipt.pdf", {
+      type: "application/pdf",
+    }),
+  }),
+  rateLimit: { limit: 60, windowSeconds: 600 },
+  handler: ({ tx, ctx, input, actor }) => uploadReceipt(tx, ctx, actor, input),
+});
+
+export const removeReceiptAction = defineAction({
+  name: "bookings.receipts.remove",
+  auth: "tenant",
+  permission: "booking.manage",
+  input: z.object({ attachmentId: z.uuid() }),
+  probe: (b) => ({ attachmentId: b.receiptId }),
+  handler: ({ tx, ctx, input, actor }) => removeReceipt(tx, ctx, actor, input.attachmentId),
 });
 
 // ---- Brokerage invoices --------------------------------------------------------------------------
