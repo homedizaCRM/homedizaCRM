@@ -6,6 +6,9 @@ import { withTenant } from "@/server/db/client";
 import {
   inboundLeads,
   notifications,
+  calls,
+  messages,
+  siteVisits,
   attachments,
   contacts,
   DEFAULT_RETENTION,
@@ -16,6 +19,7 @@ import {
   tenantSettings,
 } from "@/server/db/schema";
 import { deleteObject } from "@/server/storage";
+import { PICKUP_RETENTION_DAYS } from "@/lib/followup-options";
 
 /** Days after an invite expires, is accepted or revoked before its encrypted email is deleted. */
 export const INVITE_RETENTION_DAYS = 30;
@@ -35,13 +39,17 @@ export type SweepResult = {
   filesDeleted: number;
   inboundDeleted: number;
   notificationsDeleted: number;
+  messageTextCleared: number;
+  callNotesCleared: number;
+  pickupAddressesCleared: number;
 };
 
 /**
  * Per-tenant retention sweep, using tenant_settings.retention. Covers every table holding personal
  * data: invites, leads (deleted, merged or long closed) with their notes, timeline and files,
- * contacts left without leads (and their consents), and raw import rows. M3+ add inbound payloads
- * and recordings here.
+ * contacts left without leads (and their consents), and raw import rows. M3 adds raw inbound
+ * payloads; M4 message text, call notes and pickup addresses (tasks, visits, messages and calls
+ * also go with their lead).
  * The audit log is append-only and is never swept.
  */
 export async function runRetentionSweep(tenantId: string, now = new Date()): Promise<SweepResult> {
@@ -133,6 +141,39 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       .delete(inboundLeads)
       .where(lt(inboundLeads.receivedAt, inboundCutoff))
       .returning({ id: inboundLeads.id });
+    // Message text and parameters (names, times) go with raw payloads; the status row stays.
+    const msgText = await tx
+      .update(messages)
+      .set({ bodyEnc: null, paramsEnc: null })
+      .where(and(lt(messages.createdAt, inboundCutoff), isNotNull(messages.bodyEnc)))
+      .returning({ id: messages.id });
+    // Call notes and recordings, by the firm's call-recording setting.
+    const callCutoff = new Date(now);
+    callCutoff.setMonth(
+      callCutoff.getMonth() -
+        (settings?.retention.callRecordingsMonths ?? DEFAULT_RETENTION.callRecordingsMonths),
+    );
+    const callNotes = await tx
+      .update(calls)
+      .set({ note: null, recordingKey: null })
+      .where(
+        and(
+          lt(calls.startedAt, callCutoff),
+          or(isNotNull(calls.note), isNotNull(calls.recordingKey)),
+        ),
+      )
+      .returning({ id: calls.id });
+    // Pickup addresses are needed only around the visit.
+    const pickups = await tx
+      .update(siteVisits)
+      .set({ pickupAddressEnc: null })
+      .where(
+        and(
+          isNotNull(siteVisits.pickupAddressEnc),
+          lt(siteVisits.scheduledAt, days(PICKUP_RETENTION_DAYS)),
+        ),
+      )
+      .returning({ id: siteVisits.id });
     const oldNotes = await tx
       .delete(notifications)
       .where(lt(notifications.createdAt, days(NOTIFICATION_DAYS)))
@@ -146,6 +187,9 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       filesDeleted,
       inboundDeleted: inbound.length,
       notificationsDeleted: oldNotes.length,
+      messageTextCleared: msgText.length,
+      callNotesCleared: callNotes.length,
+      pickupAddressesCleared: pickups.length,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(

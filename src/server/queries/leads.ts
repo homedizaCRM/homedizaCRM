@@ -1,9 +1,23 @@
 import "server-only";
-import { and, asc, count, desc, eq, ilike, inArray, isNull, or, sql, type SQL } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  ilike,
+  inArray,
+  isNull,
+  lt,
+  or,
+  sql,
+  type SQL,
+} from "drizzle-orm";
 import { z } from "zod";
 import { blindIndex, decryptField, decryptOptional } from "@/server/crypto";
 import {
   activities,
+  smartLists,
   attachments,
   consents,
   contacts,
@@ -31,10 +45,14 @@ import {
   type PhoneView,
 } from "@/server/domain/leads";
 import { defineQuery } from "@/server/ops/define";
+import { NotFoundError } from "@/server/ops/errors";
+import { overdueByLead, smartListsFor } from "./followups";
 import type { TenantContext } from "@/server/context";
 import type { Tx } from "@/server/db/client";
 import { can, canCreateLead, canRevealPhone, isPartnerOnly } from "@/server/policy";
 import { mapSeq } from "@/lib/async";
+import { FOLLOWUP_FILTERS, type FollowupFilter } from "@/lib/followup-options";
+import { istDayStart } from "@/lib/ist";
 import { LEAD_SOURCES } from "@/lib/lead-options";
 import { normalizePhone } from "@/lib/phone";
 
@@ -78,6 +96,49 @@ export type LeadCapabilities = ReturnType<typeof capabilities>;
 
 // ---- List ----------------------------------------------------------------------------------------
 
+const savedFilters = z.object({
+  view: z.enum(["open", "waiting", "won", "lost", "all"]).optional(),
+  stageId: z.uuid().optional(),
+  ownerId: z.union([z.uuid(), z.literal("none"), z.literal("me")]).optional(),
+  source: z.enum(LEAD_SOURCES).optional(),
+  tag: z.string().max(30).optional(),
+  idle: z.enum(["3", "7", "14", "30"]).optional(),
+  followup: z.enum(FOLLOWUP_FILTERS).optional(),
+});
+
+/** A saved list's filters (your own or a shared one) over the URL's; unknown keys are dropped. */
+async function applySmartList<T extends { list?: string }>(tx: Tx, ctx: TenantContext, input: T) {
+  const l = (
+    await tx
+      .select({ filters: smartLists.filters })
+      .from(smartLists)
+      .where(
+        and(
+          eq(smartLists.id, input.list!),
+          or(eq(smartLists.userId, ctx.userId), isNull(smartLists.userId)),
+        ),
+      )
+  )[0];
+  if (!l) throw new NotFoundError();
+  const saved = savedFilters.safeParse(l.filters);
+  return { ...input, ...(saved.success ? saved.data : {}) };
+}
+
+/** Follow-up filters for the lead list and smart lists. */
+function followupFilter(f: FollowupFilter): SQL {
+  const now = new Date();
+  switch (f) {
+    case "overdue":
+      return sql`EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = ${leads.id} AND t.done_at IS NULL AND t.due_at < ${now})`;
+    case "today":
+      return sql`EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = ${leads.id} AND t.done_at IS NULL AND t.due_at < ${istDayStart(now, 1)})`;
+    case "none":
+      return sql`(${pipelineStages.category} = 'open' AND NOT EXISTS (SELECT 1 FROM tasks t WHERE t.lead_id = ${leads.id} AND t.done_at IS NULL))`;
+    case "visit":
+      return sql`EXISTS (SELECT 1 FROM site_visits v WHERE v.lead_id = ${leads.id} AND v.status IN ('scheduled', 'confirmed') AND v.scheduled_at >= ${istDayStart(now)})`;
+  }
+}
+
 export const listLeads = defineQuery({
   name: "leads.list",
   auth: "tenant",
@@ -85,19 +146,33 @@ export const listLeads = defineQuery({
   input: z.object({
     q: z.string().trim().max(80).optional(),
     stageId: z.uuid().optional(),
-    ownerId: z.union([z.uuid(), z.literal("none")]).optional(),
+    ownerId: z.union([z.uuid(), z.literal("none"), z.literal("me")]).optional(),
     source: z.enum(LEAD_SOURCES).optional(),
     tag: z.string().trim().toLowerCase().max(30).optional(),
     view: z.enum(["open", "waiting", "won", "lost", "all"]).default("open"),
+    /** No activity for this many days. */
+    idle: z.enum(["3", "7", "14", "30"]).optional(),
+    followup: z.enum(FOLLOWUP_FILTERS).optional(),
+    list: z.uuid().optional(),
     page: z.coerce.number().int().min(1).max(1000).default(1),
   }),
-  probe: (b) => [{ stageId: b.stageId }, { ownerId: b.ownerUserId }, { q: "Bravo" }],
-  handler: async ({ tx, ctx, input }) => {
+  probe: (b) => [
+    { stageId: b.stageId },
+    { ownerId: b.ownerUserId },
+    { q: "Bravo" },
+    { list: b.smartListId },
+  ],
+  handler: async ({ tx, ctx, input: raw }) => {
+    const input = raw.list ? await applySmartList(tx, ctx, raw) : raw;
     const opts = await stageOptions(tx, ctx.tenantId);
     const conds: (SQL | undefined)[] = [leadVisible(ctx)];
     if (input.stageId) conds.push(eq(leads.stageId, input.stageId));
     if (input.ownerId === "none") conds.push(isNull(leads.ownerId));
+    else if (input.ownerId === "me") conds.push(eq(leads.ownerId, ctx.userId));
     else if (input.ownerId) conds.push(eq(leads.ownerId, input.ownerId));
+    if (input.idle)
+      conds.push(lt(leads.lastActivityAt, new Date(Date.now() - Number(input.idle) * 86_400_000)));
+    if (input.followup) conds.push(followupFilter(input.followup));
     if (input.source) conds.push(eq(leads.source, input.source));
     if (input.tag) conds.push(sql`${input.tag} = ANY(${leads.tags})`);
     if (input.view === "waiting")
@@ -172,8 +247,14 @@ export const listLeads = defineQuery({
         phone: phoneView(ctx, await decryptOptional(tx, ctx.tenantId, F.phone, phoneEnc)),
       };
     });
+    const overdue = await overdueByLead(
+      tx,
+      items.map((i) => i.id),
+    );
     return {
-      items,
+      items: items.map((i) => ({ ...i, overdueTasks: overdue.get(i.id) ?? 0 })),
+      lists: await smartListsFor(tx, ctx),
+      canShareLists: can(ctx, "settings.manage"),
       total: total[0]?.n ?? 0,
       page: input.page,
       pageSize: PAGE_SIZE,

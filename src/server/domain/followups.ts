@@ -277,8 +277,6 @@ export const visitFields = z
     pickupNote: freeText(200).nullable().default(null),
   })
   .superRefine((v, c) => {
-    if (v.pickup && !v.pickupAddress)
-      c.addIssue({ code: "custom", path: ["pickupAddress"], message: "Add the pickup address." });
     if (v.pickup && v.pickupAt && v.pickupAt > v.scheduledAt)
       c.addIssue({
         code: "custom",
@@ -286,6 +284,9 @@ export const visitFields = z
         message: "Pickup must be before the visit.",
       });
   });
+
+const noAddress = () =>
+  new ValidationError("Add the pickup address.", { pickupAddress: ["Add the pickup address."] });
 
 export async function getVisibleVisit(tx: Tx, ctx: PolicySubject, visitId: string) {
   const r = (
@@ -332,6 +333,7 @@ export async function scheduleVisit(
   const agentId = input.agentId ?? lead.ownerId ?? ctx.userId;
   await assertAssignee(tx, ctx, lead, agentId, "agentId");
   await assertProject(tx, input.projectId);
+  if (input.pickup && !input.pickupAddress) throw noAddress();
   const id = uuidv7();
   const [v] = await tx
     .insert(siteVisits)
@@ -383,6 +385,7 @@ export async function rescheduleVisit(
   const agentId = input.agentId ?? visit.agentId;
   if (agentId !== visit.agentId) await assertAssignee(tx, ctx, lead, agentId, "agentId");
   await assertProject(tx, input.projectId);
+  if (input.pickup && !input.pickupAddress && !visit.pickupAddressEnc) throw noAddress();
   const [v] = await tx
     .update(siteVisits)
     .set({
@@ -394,10 +397,12 @@ export async function rescheduleVisit(
       status:
         input.scheduledAt.getTime() === visit.scheduledAt.getTime() ? visit.status : "scheduled",
       pickup: input.pickup,
-      pickupAddressEnc:
-        input.pickup && input.pickupAddress
+      // Left empty on a reschedule, the stored address stays.
+      pickupAddressEnc: !input.pickup
+        ? null
+        : input.pickupAddress
           ? await encryptField(tx, ctx.tenantId, PICKUP_ADDRESS, input.pickupAddress)
-          : null,
+          : visit.pickupAddressEnc,
       pickupAt: input.pickup ? input.pickupAt : null,
       pickupNote: input.pickup ? input.pickupNote : null,
     })

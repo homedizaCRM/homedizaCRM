@@ -504,19 +504,17 @@ export const rotateHookAction = defineAction({
   handler: async ({ tx, ctx, input, actor }) => {
     const hook = newSourceToken(ctx.tenantId);
     const hash = hookHash(ctx.tenantId, input.kind, hook);
-    await tx
-      .update(tenantSettings)
-      .set(
-        input.kind === "wa"
-          ? {
-              waHookTokenHash: hash,
-              waHookTokenEnc: await encryptField(tx, ctx.tenantId, WA_HOOK, hook),
-            }
-          : {
-              telHookTokenHash: hash,
-              telHookTokenEnc: await encryptField(tx, ctx.tenantId, TEL_HOOK, hook),
-            },
-      );
+    await tx.update(tenantSettings).set(
+      input.kind === "wa"
+        ? {
+            waHookTokenHash: hash,
+            waHookTokenEnc: await encryptField(tx, ctx.tenantId, WA_HOOK, hook),
+          }
+        : {
+            telHookTokenHash: hash,
+            telHookTokenEnc: await encryptField(tx, ctx.tenantId, TEL_HOOK, hook),
+          },
+    );
     await record(tx, actor, {
       action: `settings.${input.kind === "wa" ? "whatsapp" : "telephony"}.rotate`,
       entityType: "tenant_settings",

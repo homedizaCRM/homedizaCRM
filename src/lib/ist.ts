@@ -23,8 +23,7 @@ export function toIstLocal(d: Date): string {
 export function istDayStart(d: Date, addDays = 0): Date {
   const local = new Date(d.getTime() + OFFSET_MS);
   return new Date(
-    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + addDays) -
-      OFFSET_MS,
+    Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate() + addDays) - OFFSET_MS,
   );
 }
 

@@ -1,5 +1,12 @@
 /** Value lists for follow-ups (M4), shared by database enums, Zod schemas and the UI. */
-export const TASK_KINDS = ["call", "follow_up", "whatsapp", "meeting", "documents", "other"] as const;
+export const TASK_KINDS = [
+  "call",
+  "follow_up",
+  "whatsapp",
+  "meeting",
+  "documents",
+  "other",
+] as const;
 export type TaskKind = (typeof TASK_KINDS)[number];
 
 export const TASK_PRIORITIES = ["normal", "high"] as const;
@@ -43,7 +50,14 @@ export const UNREACHED_OUTCOMES: readonly CallOutcome[] = [
   "wrong_number",
 ];
 
-export const MESSAGE_STATUSES = ["queued", "sending", "sent", "delivered", "read", "failed"] as const;
+export const MESSAGE_STATUSES = [
+  "queued",
+  "sending",
+  "sent",
+  "delivered",
+  "read",
+  "failed",
+] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 /** Status only moves forward (a late "delivered" never overwrites "read"). */
 export const MESSAGE_RANK: Record<MessageStatus, number> = {
