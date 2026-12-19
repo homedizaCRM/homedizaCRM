@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
 import { LeadList } from "@/components/leads/lead-list";
+import { QuickAddLead } from "@/components/leads/quick-add";
 import { Button } from "@/components/ui/button";
 import { load } from "@/server/ops/page";
 import { listLeads } from "@/server/queries/leads";
@@ -66,6 +67,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
                 </Link>
               </Button>
             ) : null}
+            {data.can.create && !data.can.partner ? <QuickAddLead /> : null}
             {data.can.create ? (
               <Button asChild>
                 <Link href="/leads/new">

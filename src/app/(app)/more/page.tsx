@@ -5,6 +5,7 @@ import { PageHeader } from "@/components/crm/blocks";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
 import { can } from "@/server/policy";
+import { env } from "@/server/env";
 
 export const metadata = { title: "More" };
 
@@ -20,7 +21,12 @@ export default async function MorePage() {
       icon: Settings,
     },
     { href: "/settings/security", label: t("profile"), icon: UserRound },
-    { href: "/design", label: t("design"), icon: Palette },
+    // The design reference is for the people building HomedizaCRM, not for customer firms.
+    ["development", "test"].includes(env().APP_ENV) && {
+      href: "/design",
+      label: t("design"),
+      icon: Palette,
+    },
   ].filter(Boolean) as { href: string; label: string; icon: typeof Settings }[];
   return (
     <>

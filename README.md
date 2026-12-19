@@ -18,6 +18,7 @@ changing anything.
 | **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                       | **Done** |
 | **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                   | **Done** |
 | **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                            | **Done** |
+| **M9 Privacy**    | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                    | **Done** |
 
 ## Run it locally
 
@@ -237,6 +238,25 @@ notice there.
 7. Open any lead: **More details** shows your fields (try **Edit**). Projects show them under
    **Details**, units on the **Matching buyers** page, and bookings in the right column.
 8. Reports are scoped like everything else: an agent with report access sees only their own leads.
+
+## What to click (M9)
+
+1. Sign in as **owner@sabarmati.example.com** and open **Settings → Privacy**. **Data requests**
+   lists what buyers asked for under the DPDP Act, with a due date 30 days after it arrived. The
+   sample: Sneha Kapadia asked to see her data.
+2. Press **Download data report** on her request: a file with everything the firm holds about her
+   (name, numbers, enquiries, consents, visits). The download is written to the audit log.
+3. Open any lead and press **Privacy request** (under the person's details). Record a **Delete my
+   data** request. Back in **Settings → Privacy**, press **Erase…**, type `ERASE` and confirm. The
+   person's name becomes "Erased contact", their numbers, notes, files and timeline are removed, and
+   leads without a booking disappear. Bookings and invoices stay for tax records.
+4. **Record a request** without a lead: find the person by mobile number or email. What you type is
+   never stored.
+5. On a phone (or a narrow browser window), open **Leads**: the stage, owner and source filters sit
+   behind **Filters**. **Quick add** saves a lead with just a name, mobile and source.
+6. Open a lead on a phone: the next task, stage and owner now come right under the name, before the
+   tabs.
+7. **Design system** no longer shows in **More** on the demo; it stays for local development.
 
 ## Deploy a demo (Vercel + Supabase)
 

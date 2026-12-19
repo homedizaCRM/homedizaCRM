@@ -1,5 +1,5 @@
 "use client";
-import { ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
+import { ChevronLeft, ChevronRight, Search, SlidersHorizontal, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -17,6 +17,7 @@ import { LEAD_SOURCES } from "@/lib/lead-options";
 import { LeadCard, OverdueChip, SlaChip, StageChip } from "./bits";
 import { SmartLists, type SmartListItem } from "./smart-lists";
 import { FOLLOWUP_FILTERS } from "@/lib/followup-options";
+import { cn } from "@/lib/cn";
 
 type Stage = { id: string; name: string; tone: ChipTone; category: string };
 type Member = { userId: string; name: string };
@@ -51,6 +52,7 @@ export function LeadList({
   const path = usePathname();
   const params = useSearchParams();
   const [q, setQ] = useState(filters.q ?? "");
+  const [showFilters, setShowFilters] = useState(false);
   const [selected, setSelected] = useState<string[]>([]);
   const [owner, setOwner] = useState("");
   const [msg, setMsg] = useState<{ tone: "success" | "error"; text: string } | null>(null);
@@ -103,6 +105,14 @@ export function LeadList({
     filters.idle ||
     filters.followup,
   );
+  /** Pick-list filters in use; on phones they sit behind the Filters button. */
+  const picked = [
+    filters.stageId,
+    filters.ownerId,
+    filters.source,
+    filters.followup,
+    filters.idle,
+  ].filter(Boolean).length;
   /** What "Save as list" stores: the current filters, minus search text and paging. */
   const saveable = Object.fromEntries(
     (["view", "stageId", "ownerId", "source", "tag", "idle", "followup"] as const)
@@ -124,7 +134,7 @@ export function LeadList({
         <div
           role="tablist"
           aria-label={t("title")}
-          className="glass-inset inline-flex rounded-full p-1"
+          className="glass-inset inline-flex max-w-full overflow-x-auto rounded-full p-1"
         >
           {(["open", "waiting", "won", "lost", "all"] as const).map((v) => (
             <button
@@ -165,75 +175,91 @@ export function LeadList({
         </form>
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Select
-          aria-label={t("filters.stage")}
-          className="h-10 w-auto min-w-40"
-          value={filters.stageId ?? ""}
-          onChange={(e) => go({ stageId: e.target.value || undefined })}
+        <Button
+          variant="secondary"
+          size="sm"
+          className="lg:hidden"
+          aria-expanded={showFilters}
+          aria-controls="lead-filters"
+          onClick={() => setShowFilters((v) => !v)}
         >
-          <option value="">{t("filters.anyStage")}</option>
-          {stages.map((s) => (
-            <option key={s.id} value={s.id}>
-              {s.name}
-            </option>
-          ))}
-        </Select>
-        {members.length ? (
+          <SlidersHorizontal aria-hidden />
+          {picked ? t("filters.toggleCount", { n: picked }) : t("filters.toggle")}
+        </Button>
+        <div
+          id="lead-filters"
+          className={cn(showFilters ? "grid w-full grid-cols-2 gap-2" : "hidden", "lg:contents")}
+        >
           <Select
-            aria-label={t("filters.owner")}
-            className="h-10 w-auto min-w-40"
-            value={filters.ownerId ?? ""}
-            onChange={(e) => go({ ownerId: e.target.value || undefined })}
+            aria-label={t("filters.stage")}
+            className="h-10 w-full lg:w-auto lg:min-w-40"
+            value={filters.stageId ?? ""}
+            onChange={(e) => go({ stageId: e.target.value || undefined })}
           >
-            <option value="">{t("filters.anyOwner")}</option>
-            <option value="me">{t("filters.me")}</option>
-            <option value="none">{t("filters.unassigned")}</option>
-            {members.map((m) => (
-              <option key={m.userId} value={m.userId}>
-                {m.name}
+            <option value="">{t("filters.anyStage")}</option>
+            {stages.map((s) => (
+              <option key={s.id} value={s.id}>
+                {s.name}
               </option>
             ))}
           </Select>
-        ) : null}
-        <Select
-          aria-label={t("filters.source")}
-          className="h-10 w-auto min-w-40"
-          value={filters.source ?? ""}
-          onChange={(e) => go({ source: e.target.value || undefined })}
-        >
-          <option value="">{t("filters.anySource")}</option>
-          {LEAD_SOURCES.map((s) => (
-            <option key={s} value={s}>
-              {t(`sources.${s}`)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label={t("filters.followup")}
-          className="h-10 w-auto min-w-40"
-          value={filters.followup ?? ""}
-          onChange={(e) => go({ followup: e.target.value || undefined })}
-        >
-          <option value="">{t("filters.anyFollowup")}</option>
-          {FOLLOWUP_FILTERS.map((f) => (
-            <option key={f} value={f}>
-              {t(`followupFilter.${f}`)}
-            </option>
-          ))}
-        </Select>
-        <Select
-          aria-label={t("filters.idle")}
-          className="h-10 w-auto min-w-36"
-          value={filters.idle ?? ""}
-          onChange={(e) => go({ idle: e.target.value || undefined })}
-        >
-          <option value="">{t("filters.anyIdle")}</option>
-          {(["3", "7", "14", "30"] as const).map((d) => (
-            <option key={d} value={d}>
-              {t("filters.idleDays", { n: Number(d) })}
-            </option>
-          ))}
-        </Select>
+          {members.length ? (
+            <Select
+              aria-label={t("filters.owner")}
+              className="h-10 w-full lg:w-auto lg:min-w-40"
+              value={filters.ownerId ?? ""}
+              onChange={(e) => go({ ownerId: e.target.value || undefined })}
+            >
+              <option value="">{t("filters.anyOwner")}</option>
+              <option value="me">{t("filters.me")}</option>
+              <option value="none">{t("filters.unassigned")}</option>
+              {members.map((m) => (
+                <option key={m.userId} value={m.userId}>
+                  {m.name}
+                </option>
+              ))}
+            </Select>
+          ) : null}
+          <Select
+            aria-label={t("filters.source")}
+            className="h-10 w-full lg:w-auto lg:min-w-40"
+            value={filters.source ?? ""}
+            onChange={(e) => go({ source: e.target.value || undefined })}
+          >
+            <option value="">{t("filters.anySource")}</option>
+            {LEAD_SOURCES.map((s) => (
+              <option key={s} value={s}>
+                {t(`sources.${s}`)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label={t("filters.followup")}
+            className="h-10 w-full lg:w-auto lg:min-w-40"
+            value={filters.followup ?? ""}
+            onChange={(e) => go({ followup: e.target.value || undefined })}
+          >
+            <option value="">{t("filters.anyFollowup")}</option>
+            {FOLLOWUP_FILTERS.map((f) => (
+              <option key={f} value={f}>
+                {t(`followupFilter.${f}`)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label={t("filters.idle")}
+            className="h-10 w-full lg:w-auto lg:min-w-36"
+            value={filters.idle ?? ""}
+            onChange={(e) => go({ idle: e.target.value || undefined })}
+          >
+            <option value="">{t("filters.anyIdle")}</option>
+            {(["3", "7", "14", "30"] as const).map((d) => (
+              <option key={d} value={d}>
+                {t("filters.idleDays", { n: Number(d) })}
+              </option>
+            ))}
+          </Select>
+        </div>
         {filters.tag ? (
           <Button variant="secondary" size="sm" onClick={() => go({ tag: undefined })}>
             #{filters.tag} ×

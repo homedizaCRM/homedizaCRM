@@ -10,3 +10,36 @@ test("agent on a phone gets the bottom nav and project cards", async ({ page }) 
   await bottom.getByRole("link", { name: "Inventory" }).click();
   await expect(page.getByText("Visat Heights").first()).toBeVisible();
 });
+
+test("agent on a phone quick-adds a lead, sees the next step first and opens filters", async ({
+  page,
+}) => {
+  const run = String(Date.now()).slice(-5);
+  const name = `Quick Buyer ${run}`;
+  await signIn(page, "agent@sabarmati.example.com");
+  await page.waitForURL((u) => u.pathname === "/today");
+  await page.goto("/leads");
+
+  // Pick-list filters stay folded away until asked for.
+  await expect(page.getByLabel("Stage")).toBeHidden();
+  await page.getByRole("button", { name: "Filters" }).click();
+  await expect(page.getByLabel("Stage")).toBeVisible();
+
+  await page.getByRole("button", { name: "Quick add" }).click();
+  const dialog = page.getByRole("dialog", { name: "Quick add a lead" });
+  await dialog.getByLabel("Full name").fill(name);
+  await dialog.getByLabel("Mobile number").fill(`70008${run}`);
+  await dialog.getByLabel("Source").selectOption("walk_in");
+  await dialog.getByRole("button", { name: "Save lead" }).click();
+  // Consent is required: the server refuses without it.
+  await expect(dialog.getByText("Confirm the person agreed to be contacted.")).toBeVisible();
+  await dialog.getByLabel("They agreed to be contacted about their enquiry.").check();
+  await dialog.getByRole("button", { name: "Save lead" }).click();
+  await page.waitForURL(/\/leads\/[0-9a-f-]+$/);
+  await expect(page.getByRole("heading", { level: 1, name })).toBeVisible();
+
+  // On a phone the stage and next-task rail comes before the tabs.
+  const rail = await page.getByRole("complementary", { name: "Actions" }).boundingBox();
+  const tabs = await page.getByRole("tablist").first().boundingBox();
+  expect(rail && tabs && rail.y < tabs.y).toBe(true);
+});

@@ -206,7 +206,9 @@
       "idle": "No activity",
       "anyIdle": "Any time",
       "idleDays": "{n}+ days",
-      "me": "Me"
+      "me": "Me",
+      "toggle": "Filters",
+      "toggleCount": "Filters ({n})"
     },
     "cols": {
       "name": "Name",
@@ -460,6 +462,14 @@
         "localities": "Localities",
         "created": "Created"
       }
+    },
+    "quick": {
+      "button": "Quick add",
+      "title": "Quick add a lead",
+      "body": "Just the name, mobile and where they came from. Add the rest later on the lead.",
+      "consent": "They agreed to be contacted about their enquiry.",
+      "duplicate": "This number is already in your records. Use the full form to see the match.",
+      "fullForm": "Use the full form"
     }
   },
   "visits": {

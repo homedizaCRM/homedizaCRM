@@ -63,6 +63,22 @@ export function LeadDetailView({
     run(() => changeStageAction({ leadId: d.lead.id, stageId, lostReason }));
   };
 
+  const deleteButton = d.can.remove ? (
+    <Button
+      variant="ghost"
+      className="w-full text-rose-700"
+      disabled={pending}
+      onClick={() =>
+        confirm(td("deleteConfirm")) &&
+        run(
+          () => deleteLeadAction({ leadId: d.lead.id }),
+          () => router.push("/leads"),
+        )
+      }
+    >
+      {td("delete")}
+    </Button>
+  ) : null;
   return (
     <div className="space-y-5">
       {/* Sticky header: name, stage, owner, call, WhatsApp */}
@@ -143,8 +159,8 @@ export function LeadDetailView({
           </TabsContent>
         </Tabs>
 
-        {/* Right rail: next task, stage, owner */}
-        <aside className="space-y-4" aria-label={td("actions")}>
+        {/* Right rail: next task, stage, owner. On phones it comes first, right under the header. */}
+        <aside className="order-first space-y-4 lg:order-none" aria-label={td("actions")}>
           <LeadFollowupRail leadId={d.lead.id} f={f} />
           <LeadBookingsCard d={d} />
           <Card className="space-y-4 p-5">
@@ -189,23 +205,9 @@ export function LeadDetailView({
               {td("lastActivity", { date: formatDate(d.lead.lastActivityAt) })}
             </p>
           </Card>
-          {d.can.remove ? (
-            <Button
-              variant="ghost"
-              className="w-full text-rose-700"
-              disabled={pending}
-              onClick={() =>
-                confirm(td("deleteConfirm")) &&
-                run(
-                  () => deleteLeadAction({ leadId: d.lead.id }),
-                  () => router.push("/leads"),
-                )
-              }
-            >
-              {td("delete")}
-            </Button>
-          ) : null}
+          {deleteButton ? <div className="hidden lg:block">{deleteButton}</div> : null}
         </aside>
+        {deleteButton ? <div className="lg:hidden">{deleteButton}</div> : null}
       </div>
     </div>
   );
