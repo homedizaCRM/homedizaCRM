@@ -127,6 +127,7 @@ export const NOTIFICATION_KINDS = [
   "visit_assigned",
   "payment_due",
   "invoice_overdue",
+  "billing",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

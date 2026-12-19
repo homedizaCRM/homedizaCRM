@@ -10,3 +10,5 @@ import "./bookings";
 import "./custom-fields";
 import "./reports";
 import "./data-requests";
+import "./billing";
+import "./platform";

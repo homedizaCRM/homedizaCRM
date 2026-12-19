@@ -50,6 +50,7 @@ import {
   dataRequests,
   invoicePayments,
 } from "@/server/db/schema";
+import { ensureSubscription, insertInvoice } from "@/server/billing/store";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
 import { MESSAGE_BODY, PICKUP_ADDRESS } from "@/server/domain/followups";
@@ -550,7 +551,32 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
         createdBy: owner.userId,
       },
     ]);
+    // M10: Homediza's invoice to this firm, and its plan.
+    await ensureSubscription(tx, tenantId);
+    const billingInvoice = await insertInvoice(tx, "2026-27", "ISO", {
+      tenantId,
+      status: "paid",
+      invoiceDate: "2026-04-01",
+      periodStart: "2026-04-01",
+      periodEnd: "2026-04-30",
+      seats: 2,
+      pricePerSeatPaise: 49_900n,
+      gstBps: 1800,
+      taxablePaise: 99_800n,
+      cgstPaise: 8_982n,
+      sgstPaise: 8_982n,
+      igstPaise: 0n,
+      totalPaise: 117_764n,
+      billedName: `${marker} firm`,
+      billedStateCode: "24",
+      supplierStateCode: "24",
+      placeOfSupply: "24",
+      provider: "stub",
+      providerPaymentId: `iso_${tenantId}`,
+      paidAt: new Date(),
+    });
     return {
+      billingInvoiceId: billingInvoice.id,
       dataRequestId,
       erasureRequestId,
       customFieldId,

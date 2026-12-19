@@ -11,11 +11,14 @@ import {
   roleGrants,
   teamMembers,
   teams,
+  subscriptions,
   tenantSettings,
   tenants,
   userGrants,
 } from "@/server/db/schema";
 import { mfaEnabled } from "@/server/auth/mfa-mode";
+import { ensureSubscription } from "@/server/billing/store";
+import { billingState, type BillingState, type SubscriptionStatus } from "@/lib/billing";
 import { MfaRequiredError, NoTenantError, UnauthorizedError } from "@/server/ops/errors";
 import { requiresMfa, resolvePermissions, type PolicySubject, type Role } from "@/server/policy";
 
@@ -41,6 +44,8 @@ export type TenantContext = PolicySubject &
     userName: string;
     email: string;
     idleTimeoutMinutes: number;
+    /** The firm's HomedizaCRM plan right now (trial, paid, grace, read-only). */
+    billing: BillingState;
   };
 
 const DEFAULT_IDLE_MINUTES = 30;
@@ -130,6 +135,14 @@ export async function loadTenantContext(
           idle: sql<
             number | null
           >`(select ${tenantSettings.idleTimeoutMinutes} from ${tenantSettings} limit 1)`,
+          plan: sql<{
+            status: SubscriptionStatus;
+            trialEndsAt: string;
+            periodEnd: string | null;
+          } | null>`(
+            select json_build_object('status', ${subscriptions.status}, 'trialEndsAt', ${subscriptions.trialEndsAt},
+              'periodEnd', ${subscriptions.currentPeriodEnd})
+            from ${subscriptions} limit 1)`,
         })
         .from(memberships)
         .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
@@ -138,6 +151,14 @@ export async function loadTenantContext(
     )[0];
     if (!m || m.status !== "active") return null;
     const role = m.role as Role;
+    // Firms made before billing existed start their 14-day trial on first use (one write, once).
+    const plan = m.plan
+      ? {
+          status: m.plan.status,
+          trialEndsAt: new Date(m.plan.trialEndsAt),
+          currentPeriodEnd: m.plan.periodEnd ? new Date(m.plan.periodEnd) : null,
+        }
+      : await ensureSubscription(tx, tenantId);
     return {
       kind: "tenant",
       // Only the request fields: callers may pass a whole UserContext here.
@@ -154,6 +175,7 @@ export async function loadTenantContext(
       permissions: resolvePermissions(role, m.roleGrants, m.userGrants),
       teamIds: m.teamIds,
       idleTimeoutMinutes: m.idle ?? DEFAULT_IDLE_MINUTES,
+      billing: billingState(plan),
     } satisfies TenantContext;
   });
 }
@@ -200,3 +222,10 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
   if (Date.now() - last.getTime() > 60_000) await store.touchSession(user.sessionId);
   return ctx;
 });
+
+export type PlatformContext = UserContext & { platformAdmin: boolean };
+
+/** The signed-in user plus whether they run the platform (identity role reads `platform_admins`). */
+export async function platformContext(ctx: UserContext): Promise<PlatformContext> {
+  return { ...ctx, platformAdmin: await store.isPlatformAdmin(ctx.userId) };
+}

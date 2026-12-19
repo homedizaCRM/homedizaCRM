@@ -13,6 +13,7 @@ export const PERMISSIONS = [
   "audit.read",
   "privacy.manage",
   "export.run",
+  "billing.manage",
   // Leads and contacts (M2+)
   "lead.read",
   "lead.read.team",
@@ -77,6 +78,7 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "audit.read",
       "privacy.manage",
       "export.run",
+      "billing.manage",
     ],
   },
   {

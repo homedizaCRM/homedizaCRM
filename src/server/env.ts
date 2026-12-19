@@ -6,6 +6,10 @@ const base64Key = z
   .string()
   .refine((v) => Buffer.from(v, "base64").length === 32, "must be 32 bytes, base64-encoded");
 
+/** Treat `NAME=` (empty) in .env as not set. */
+const unsetIfBlank = <T extends z.ZodType>(schema: T) =>
+  z.preprocess((v) => (v === "" ? undefined : v), schema);
+
 const EnvSchema = z
   .object({
     /** Where this deployment runs. Required (no default) so a production deploy cannot fall back to dev keys. */
@@ -57,6 +61,36 @@ const EnvSchema = z
     /** Server-side encryption. aws:kms (with S3_KMS_KEY_ID) is required in staging and production. */
     S3_SSE: z.enum(["aws:kms", "AES256", "none"]).default("aws:kms"),
     S3_KMS_KEY_ID: z.string().optional(),
+    /**
+     * How firms pay Homediza (M10). stub: payments succeed at once, for development and the demo.
+     * razorpay: real subscriptions (needs the four RAZORPAY_* values). Staging and production need razorpay.
+     */
+    BILLING_PROVIDER: z.enum(["stub", "razorpay"]).default("stub"),
+    /** Price per user per month, in paise, before GST. ₹499 = 49900. */
+    BILLING_PRICE_PER_SEAT_PAISE: z.coerce.bigint().positive().default(49_900n),
+    RAZORPAY_KEY_ID: unsetIfBlank(z.string().optional()),
+    RAZORPAY_KEY_SECRET: unsetIfBlank(z.string().optional()),
+    RAZORPAY_WEBHOOK_SECRET: unsetIfBlank(z.string().min(16).optional()),
+    /** A Razorpay plan for one seat for one month at the price above; quantity = seats. */
+    RAZORPAY_PLAN_ID: unsetIfBlank(z.string().optional()),
+    /** Homediza's own details, printed on the invoices it sends firms. */
+    PLATFORM_LEGAL_NAME: z.string().default("Homediza"),
+    PLATFORM_GSTIN: unsetIfBlank(
+      z
+        .string()
+        .regex(/^\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]$/, "not a GSTIN")
+        .optional(),
+    ),
+    PLATFORM_STATE_CODE: z
+      .string()
+      .regex(/^\d{2}$/)
+      .default("24"),
+    PLATFORM_ADDRESS: unsetIfBlank(z.string().optional()),
+    /** SAC for software subscriptions. Confirm with your CA. */
+    PLATFORM_SAC: z
+      .string()
+      .regex(/^\d{6}$/)
+      .default("997331"),
   })
   .superRefine((env, ctx) => {
     if (env.KEY_PROVIDER === "local" && !env.LOCAL_MASTER_KEY) {
@@ -71,6 +105,27 @@ const EnvSchema = z
         code: "custom",
         path: ["KMS_KEY_ID"],
         message: "required when KEY_PROVIDER=kms",
+      });
+    }
+    if (
+      env.BILLING_PROVIDER === "razorpay" &&
+      (!env.RAZORPAY_KEY_ID ||
+        !env.RAZORPAY_KEY_SECRET ||
+        !env.RAZORPAY_WEBHOOK_SECRET ||
+        !env.RAZORPAY_PLAN_ID)
+    ) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["BILLING_PROVIDER"],
+        message:
+          "razorpay needs RAZORPAY_KEY_ID, RAZORPAY_KEY_SECRET, RAZORPAY_WEBHOOK_SECRET and RAZORPAY_PLAN_ID",
+      });
+    }
+    if (env.PLATFORM_GSTIN && env.PLATFORM_GSTIN.slice(0, 2) !== env.PLATFORM_STATE_CODE) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["PLATFORM_STATE_CODE"],
+        message: "must match the first two digits of PLATFORM_GSTIN",
       });
     }
     if (env.STORAGE_PROVIDER === "s3" && !env.S3_BUCKET) {
@@ -123,6 +178,13 @@ const EnvSchema = z
           code: "custom",
           path: ["S3_SSE"],
           message: "staging and production must use SSE-KMS (S3_SSE=aws:kms and S3_KMS_KEY_ID)",
+        });
+      }
+      if (env.BILLING_PROVIDER !== "razorpay") {
+        ctx.addIssue({
+          code: "custom",
+          path: ["BILLING_PROVIDER"],
+          message: "staging and production must take real payments (razorpay)",
         });
       }
       if (env.EMAIL_PROVIDER !== "ses" || env.SMS_PROVIDER !== "msg91") {

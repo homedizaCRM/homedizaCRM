@@ -46,6 +46,14 @@ export class RateLimitedError extends Error {
   }
 }
 
+/** The firm's plan has ended (after grace): it can view and export, but not change anything. */
+export class ReadOnlyError extends Error {
+  readonly code = "read_only";
+  constructor() {
+    super("Your plan has ended. Pay in Settings, Billing to make changes again.");
+  }
+}
+
 export type KnownError =
   | ForbiddenError
   | NotFoundError
@@ -54,7 +62,8 @@ export type KnownError =
   | NoTenantError
   | ValidationError
   | ConflictError
-  | RateLimitedError;
+  | RateLimitedError
+  | ReadOnlyError;
 
 export function isKnownError(e: unknown): e is KnownError {
   return (
@@ -65,7 +74,8 @@ export function isKnownError(e: unknown): e is KnownError {
     e instanceof NoTenantError ||
     e instanceof ValidationError ||
     e instanceof ConflictError ||
-    e instanceof RateLimitedError
+    e instanceof RateLimitedError ||
+    e instanceof ReadOnlyError
   );
 }
 

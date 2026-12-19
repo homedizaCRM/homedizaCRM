@@ -18,6 +18,9 @@ export const GLOBAL_TABLES: Record<string, string> = {
   platform_keys: "wrapped platform data key",
   rate_limits: "app rate-limit counters; keys hold no raw PII",
   tenants: "the tenant table itself; RLS on id",
+  billing_invoice_counters: "Homediza's invoice number per financial year; no firm data (ADR 0017)",
+  billing_webhook_events: "payment-provider event ids already handled; no firm data (ADR 0017)",
+  platform_admins: "user ids of platform staff; identity role reads it, app role has no grant",
 };
 
 /** Extra permissive policies beyond tenant_isolation. Each widens access, so each is listed. */

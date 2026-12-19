@@ -18,6 +18,7 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:seed": "tsx --conditions=react-server --env-file-if-exists=.env scripts/seed.ts",
     "deploy:db": "tsx --env-file=.env.deploy scripts/deploy-db.ts",
+    "platform:admin": "tsx --env-file-if-exists=.env scripts/platform-admin.ts",
     "db:reset": "tsx --env-file-if-exists=.env scripts/db-reset.ts && pnpm db:seed",
     "typecheck": "tsc --noEmit",
     "lint": "eslint . --max-warnings=0",
@@ -52,6 +53,7 @@
     "read-excel-file": "^9.3.29",
     "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
+    "use-intl": "4.16.2",
     "zod": "^4.6.7"
   },
   "devDependencies": {

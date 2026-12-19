@@ -7,7 +7,13 @@ import { ASSIGNABLE_ROLES, DEFAULT_ROLE_PERMISSIONS, MFA_REQUIRED_ROLES } from "
 import { isPermission, type Permission, type Role } from "./permissions";
 
 export * from "./permissions";
-export { DEFAULT_ROLE_PERMISSIONS, MFA_REQUIRED_ROLES, ASSIGNABLE_ROLES } from "./defaults";
+export {
+  DEFAULT_ROLE_PERMISSIONS,
+  MFA_REQUIRED_ROLES,
+  ASSIGNABLE_ROLES,
+  BILLING_CONTACT_ROLES,
+  FREE_SEAT_ROLES,
+} from "./defaults";
 
 export type PolicySubject = {
   userId: string;
@@ -197,4 +203,15 @@ export const canShareReports = (s: PolicySubject) => can(s, "settings.manage");
 export function canExport(s: PolicySubject, entity: "leads" | "report"): boolean {
   if (!can(s, "export.run")) return false;
   return entity === "leads" ? can(s, "lead.export") : can(s, "report.read");
+}
+
+/** Someone who runs HomedizaCRM itself, resolved from `platform_admins` by the context loader. */
+export type PlatformSubject = { userId: string; platformAdmin: boolean };
+
+/**
+ * The platform view (every firm's plan) is for platform admins only. Anyone else gets not found,
+ * so the page does not reveal that it exists.
+ */
+export function assertPlatformAdmin(s: PlatformSubject): void {
+  if (!s.platformAdmin) throw new NotFoundError();
 }

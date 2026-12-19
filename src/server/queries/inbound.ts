@@ -277,13 +277,15 @@ export async function notificationsFor(tx: Tx, ctx: TenantContext) {
         channel: typeof r.data.channel === "string" ? r.data.channel : null,
         /** Where the item opens: a booking or invoice when it names one, else the lead. */
         href:
-          typeof r.data.bookingId === "string"
-            ? `/bookings/${r.data.bookingId}`
-            : typeof r.data.invoiceId === "string"
-              ? `/bookings/invoices/${r.data.invoiceId}`
-              : r.leadId
-                ? `/leads/${r.leadId}`
-                : "/leads",
+          r.kind === "billing"
+            ? "/settings/billing"
+            : typeof r.data.bookingId === "string"
+              ? `/bookings/${r.data.bookingId}`
+              : typeof r.data.invoiceId === "string"
+                ? `/bookings/invoices/${r.data.invoiceId}`
+                : r.leadId
+                  ? `/leads/${r.leadId}`
+                  : "/leads",
         detail: typeof r.data.detail === "string" ? r.data.detail : null,
         read: Boolean(r.readAt),
         createdAt: r.createdAt,

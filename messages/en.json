@@ -41,7 +41,8 @@
     "validation": "Please check the highlighted fields.",
     "conflict": "That conflicts with something that already exists.",
     "rate_limited": "Too many attempts. Please wait a moment and try again.",
-    "internal": "Something went wrong. Please try again."
+    "internal": "Something went wrong. Please try again.",
+    "read_only": "Your plan has ended, so the firm is read-only. You can still view and export. Pay in Settings → Billing to make changes again."
   },
   "nav": {
     "main": "Main navigation",
@@ -1262,6 +1263,7 @@
     "role_manage": "Manage roles and permissions",
     "audit_read": "View the audit log",
     "privacy_manage": "Manage privacy notice and retention",
+    "billing_manage": "Manage the plan, payments and invoices",
     "export_run": "Export data",
     "lead_read": "See own leads",
     "lead_read_team": "See team's leads",
@@ -1301,7 +1303,8 @@
       "sources": "Lead sources",
       "routing": "Routing",
       "whatsapp": "WhatsApp and calls",
-      "customFields": "Custom fields"
+      "customFields": "Custom fields",
+      "billing": "Billing"
     },
     "firm": {
       "title": "Firm profile",
@@ -1690,7 +1693,8 @@
       "task_assigned": "New task for you",
       "visit_assigned": "Site visit for you",
       "payment_due": "Buyer payment due",
-      "invoice_overdue": "Invoice overdue"
+      "invoice_overdue": "Invoice overdue",
+      "billing": "Your HomedizaCRM plan"
     }
   },
   "publicForm": {
@@ -2131,5 +2135,93 @@
     "empty": "No data requests yet.",
     "openCount": "{n, plural, one {# request is open} other {# requests are open}}",
     "fromLeadLink": "Privacy request"
+  },
+  "billing": {
+    "title": "Plan and billing",
+    "body": "₹499 per user per month, plus GST. Channel partners are free. You can stop any time.",
+    "planName": "HomedizaCRM Team",
+    "phases": {
+      "trial": "Free trial",
+      "active": "Paid",
+      "grace": "Payment due",
+      "read_only": "Read-only",
+      "comped": "Free plan"
+    },
+    "trialEnds": "Free trial ends on {date} ({n, plural, one {# day} other {# days}} left).",
+    "renewsOn": "Paid up. Renews on {date}.",
+    "endsOn": "Cancelled. Full use until {date}.",
+    "graceUntil": "Payment is due. Everything works until {date}, then the CRM becomes read-only.",
+    "readOnlyNow": "Read-only: you can view and export everything, but not add or change anything until you pay.",
+    "compedNote": "Your firm is on a free plan. Nothing to pay.",
+    "seats": "Users",
+    "perSeat": "Per user / month",
+    "monthly": "Monthly total",
+    "monthlyBreakup": "{taxable} + {gst} GST",
+    "payNow": "Pay now",
+    "payEarly": "Pay now (starts after trial)",
+    "paid": "Payment received. Invoice {number} is below.",
+    "stubNote": "Test mode: no money is charged. Online payment turns on once Razorpay is connected.",
+    "resumeCheckout": "Continue to payment page",
+    "cancel": "Cancel plan",
+    "cancelTitle": "Cancel your plan?",
+    "cancelBody": "You keep full use until the end of the month you paid for. After that the CRM becomes read-only. Your data is never deleted.",
+    "cancelConfirm": "Type CANCEL to confirm",
+    "cancelNow": "Cancel plan",
+    "readOnlyAlert": "Your CRM is read-only because the plan is unpaid. Pay below to switch everything back on.",
+    "billedTo": "Invoices are made out to",
+    "noLegalName": "Add your firm's legal name in Settings → Firm.",
+    "gstin": "GSTIN {gstin}",
+    "noGstin": "No GSTIN added",
+    "editFirm": "Edit firm details",
+    "invoices": "Invoices",
+    "noInvoices": "No invoices yet. Your first one appears here after you pay.",
+    "invoiceStatus": {
+      "paid": "Paid",
+      "due": "Due",
+      "void": "Void"
+    },
+    "invoiceMeta": "{date} · for {from} – {to} · {seats, plural, one {# user} other {# users}}",
+    "pdf": {
+      "line": "HomedizaCRM Team plan: {seats, plural, one {# user} other {# users}}, {from} – {to}",
+      "paid": "Paid in full. Thank you.",
+      "footer": "SAC {sac} · Software as a service. This is a computer-generated invoice and needs no signature."
+    },
+    "banner": {
+      "trial": "Free trial: {n, plural, one {# day} other {# days}} left.",
+      "grace": "Payment is due. The CRM becomes read-only on {date}.",
+      "read_only": "Read-only: the plan is unpaid. You can view and export, but not make changes.",
+      "action": "See plan",
+      "ask": "Ask your firm owner to renew the plan."
+    },
+    "notice": {
+      "subject": "Your HomedizaCRM plan",
+      "trial_ending": "Your free trial ends in a few days. Pay in Settings → Billing to keep using the CRM without a break.",
+      "grace": "Your HomedizaCRM payment is due. The CRM becomes read-only after 7 days unless the plan is paid.",
+      "read_only": "Your CRM is now read-only because the plan is unpaid. Your data is safe. Pay to switch everything back on.",
+      "open": "Open billing:"
+    },
+    "download": "PDF"
+  },
+  "platform": {
+    "title": "All firms",
+    "body": "Every broker firm on HomedizaCRM and its plan. Plan facts only: no leads or buyer details.",
+    "firms": "Firms",
+    "paying": "Paying",
+    "mrr": "Monthly revenue (before GST)",
+    "firm": "Firm",
+    "plan": "Plan",
+    "users": "Users",
+    "dates": "Key date",
+    "monthly": "Per month",
+    "actions": "Actions",
+    "since": "Joined {date}",
+    "paidThrough": "Paid through {date}",
+    "trialEnds": "Trial ends {date}",
+    "cardMeta": "{users, plural, one {# user} other {# users}} · {when}",
+    "extend": "Extend trial 7 days",
+    "comp": "Make free",
+    "uncomp": "End free plan",
+    "empty": "No firms yet.",
+    "note": "Every change here is recorded in that firm's own audit log with your name."
   }
 }

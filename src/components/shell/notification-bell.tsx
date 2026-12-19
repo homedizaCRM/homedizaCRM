@@ -27,6 +27,7 @@ const DOT: Record<NotificationKind, string> = {
   visit_assigned: "bg-violet-500",
   payment_due: "bg-amber-500",
   invoice_overdue: "bg-rose-500",
+  billing: "bg-amber-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

@@ -1,4 +1,5 @@
 import "server-only";
+import { billingSweep } from "@/server/billing";
 import { bookingNudges } from "@/server/domain/bookings";
 import { sweepSla } from "@/server/domain/inbound";
 import { expireHolds } from "@/server/domain/inventory";
@@ -14,8 +15,23 @@ export type NightlyReport = {
   holdsExpired: number;
   bookingNudges: number;
   chainsBroken: number;
+  billingRenewed: number;
+  billingNotices: number;
   failures: number;
 };
+
+/** Every firm the server has scheduled jobs for (written at firm creation, never by a client). */
+export async function scheduledTenantIds(): Promise<string[]> {
+  const boss = await jobs();
+  const tenantIds = new Set<string>();
+  for (const queue of [QUEUES.retentionSweep, QUEUES.auditChainVerify]) {
+    for (const s of await boss.getSchedules(queue)) {
+      const parsed = tenantJobPayload.safeParse(s.data);
+      if (parsed.success) tenantIds.add(parsed.data.tenantId);
+    }
+  }
+  return [...tenantIds];
+}
 
 /**
  * Run the nightly per-tenant jobs in one pass, for hosts without a long-running worker (Vercel Cron).
@@ -23,7 +39,6 @@ export type NightlyReport = {
  * never from the request. Each tenant runs in its own withTenant() transaction.
  */
 export async function runNightly(): Promise<NightlyReport> {
-  const boss = await jobs();
   const report: NightlyReport = {
     tenants: 0,
     invitesDeleted: 0,
@@ -32,18 +47,12 @@ export async function runNightly(): Promise<NightlyReport> {
     holdsExpired: 0,
     bookingNudges: 0,
     chainsBroken: 0,
+    billingRenewed: 0,
+    billingNotices: 0,
     failures: 0,
   };
 
-  const tenantIds = new Set<string>();
-  for (const queue of [QUEUES.retentionSweep, QUEUES.auditChainVerify]) {
-    for (const s of await boss.getSchedules(queue)) {
-      const parsed = tenantJobPayload.safeParse(s.data);
-      if (parsed.success) tenantIds.add(parsed.data.tenantId);
-    }
-  }
-
-  for (const tenantId of tenantIds) {
+  for (const tenantId of await scheduledTenantIds()) {
     report.tenants++;
     try {
       const sweep = await runRetentionSweep(tenantId);
@@ -54,6 +63,9 @@ export async function runNightly(): Promise<NightlyReport> {
       const n = await bookingNudges(tenantId);
       report.bookingNudges += n.payments + n.invoices;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
+      const bill = await billingSweep(tenantId);
+      report.billingRenewed += bill.renewed;
+      report.billingNotices += bill.notices;
     } catch (e) {
       report.failures++;
       console.error("[nightly] tenant job failed", e instanceof Error ? e.message : "unknown");

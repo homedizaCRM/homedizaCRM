@@ -12,6 +12,7 @@ import {
   ForbiddenError,
   UnauthorizedError,
   ValidationError,
+  ReadOnlyError,
 } from "./errors";
 import { register, type Probe } from "./registry";
 import type { TenantContext, UserContext, RequestMeta } from "@/server/context";
@@ -32,6 +33,7 @@ const STATUS: Record<string, number> = {
   validation: 400,
   conflict: 409,
   rate_limited: 429,
+  read_only: 402,
   internal: 500,
 };
 
@@ -107,6 +109,8 @@ async function run<S extends z.ZodType>(
     case "tenant": {
       if (!ctx || ctx.kind !== "tenant") throw new UnauthorizedError();
       assert(ctx, def.permission);
+      // Plan ended (after grace): downloads and exports (GET) still work; changes do not.
+      if (ctx.billing.readOnly && def.method !== "GET") throw new ReadOnlyError();
       if (def.rateLimit) await consume(`route:${def.name}:${ctx.userId}`, def.rateLimit);
       const input = parseIn();
       return withTenant({ tenantId: ctx.tenantId, userId: ctx.userId }, (tx) =>

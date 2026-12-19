@@ -19,6 +19,7 @@ changing anything.
 | **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                   | **Done** |
 | **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                            | **Done** |
 | **M9 Privacy**    | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                    | **Done** |
+| **M10 Billing**   | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view  | **Done** |
 
 ## Run it locally
 
@@ -67,6 +68,8 @@ Two-step sign-in (TOTP 2FA) is **parked**: with `MFA_MODE=off` (the default) eve
 email and password only (ADR 0015). If you switch it on (`MFA_MODE=on`), Owner and Admin use the seed
 TOTP key `JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP`, which is for local seed data only.
 The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chandkheda.
+It is on a paid plan (test mode) with one invoice from Homediza. **ops@homediza.example.com** is a
+fictional Homediza staff login (no firm) that can open `/platform`.
 
 ## What to click (M1)
 
@@ -258,6 +261,34 @@ notice there.
    tabs.
 7. **Design system** no longer shows in **More** on the demo; it stays for local development.
 
+## What to click (M10)
+
+1. Sign in as **owner@sabarmati.example.com** (or **accounts@…**) and open **Settings → Billing**.
+   The plan card shows **Paid**, the renewal date, users × ₹499 and the monthly total with GST.
+   Below it: who invoices are made out to (from **Settings → Firm**) and the invoices.
+2. Press **PDF** on `HDZ/2026-27/0001`: Homediza's GST tax invoice to the firm (SAC 997331, CGST +
+   SGST inside Gujarat, IGST for other states). The download is written to the audit log.
+3. Sign out and **sign up** a new account, then create a firm. In **Settings → Billing** it is on a
+   **Free trial** with 14 days left. Press **Pay now (starts after trial)**: in test mode no money
+   moves, the plan turns **Paid** and the first invoice appears.
+4. What happens when a firm does not pay: from 5 days before the end, owners and accounts see a
+   reminder strip at the top and get an email; after the trial or paid month there are **7 days of
+   grace**; then the CRM is **read-only**: everyone can still look and export, but saving shows
+   "Your plan is read-only". Paying switches everything back on at once. Data is never deleted.
+   Privacy requests from buyers still work in read-only.
+5. **Cancel plan** (type `CANCEL`) stops renewal; the firm keeps full use until the paid month ends.
+6. Sign in as **ops@homediza.example.com** and open **/platform**: every firm, its plan, users, key
+   date and monthly value, with **Extend trial 7 days** and **Make free**. Each change is written
+   to that firm's own audit log with your name. Anyone else gets "Page not found".
+7. Make a real person a platform admin (after they have signed up): `pnpm platform:admin
+their@email` (runs as the database owner, never from the app).
+8. **Online payment (Razorpay)** is ready but off. When you have keys, add on Vercel:
+   `BILLING_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
+   `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_ID` (a ₹499 monthly plan), and in Razorpay point the
+   webhook at `https://<your-domain>/api/billing/razorpay`. Also set Homediza's own
+   `PLATFORM_LEGAL_NAME`, `PLATFORM_GSTIN`, `PLATFORM_STATE_CODE` and `PLATFORM_ADDRESS` so invoices
+   carry them. See [ADR 0017](./docs/decisions/0017-billing.md).
+
 ## Deploy a demo (Vercel + Supabase)
 
 Step by step: [docs/deploy-vercel.md](./docs/deploy-vercel.md). In short: create a Supabase project
@@ -270,12 +301,13 @@ paste the listed environment variables. No terminal is needed. A demo holds fict
 | Command                                  | Does                                                                             |
 | ---------------------------------------- | -------------------------------------------------------------------------------- |
 | `pnpm dev` / `pnpm build` / `pnpm start` | Next.js app                                                                      |
-| `pnpm worker`                            | pg-boss worker (lead imports, retention sweep, audit chain check)                |
+| `pnpm worker`                            | pg-boss worker (lead imports, retention sweep, audit chain check, billing)       |
 | `pnpm db:up`                             | Postgres 16, MinIO and Mailpit in Docker                                         |
 | `pnpm db:roles`                          | Create or update the roles `homediza_owner`, `homediza_app` and `homediza_auth`  |
 | `pnpm db:generate`                       | drizzle-kit generate (then add FORCE RLS and grants by hand)                     |
 | `pnpm db:migrate`                        | Apply migrations as the owner, set up the job schema                             |
 | `pnpm db:seed` / `pnpm db:reset`         | Seed the sample firm / drop, recreate, migrate and seed                          |
+| `pnpm platform:admin <email>`            | Make a signed-up user a platform admin (`--remove` to undo); owner role          |
 | `pnpm typecheck` / `pnpm lint`           | TypeScript strict, ESLint (including project security rules)                     |
 | `pnpm test`                              | Unit tests and database tests (uses `homediza_test`)                             |
 | `pnpm test:isolation`                    | Tenant isolation suite: every action, query and route, plus RLS catalogue checks |
@@ -292,6 +324,8 @@ paste the listed environment variables. No terminal is needed. A demo holds fict
 - **Encryption:** AES-256-GCM per-tenant data keys wrapped by KMS (local key in development). Login
   emails and phones are encrypted too, with HMAC blind indexes for lookup.
 - **Audit:** append-only, hash-chained `audit_events`, verified nightly.
+- **Billing:** plans and invoices are ordinary firm tables under RLS; the platform view reads each
+  firm through the same locked path with server-signed firm codes (ADR 0017).
 - **Web:** nonce-based strict CSP, HSTS and security headers, HttpOnly SameSite cookies, Origin checks,
   rate limits, idle timeout, device list with remote sign-out.
 - **DPDP:** [docs/dpdp.md](./docs/dpdp.md) and the

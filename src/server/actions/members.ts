@@ -135,6 +135,8 @@ export const changeMemberRole = defineAction({
 
 export const setMemberStatus = defineAction({
   name: "members.setStatus",
+  // Lets an owner switch staff off (fewer seats) before paying.
+  allowWhenReadOnly: true,
   auth: "tenant",
   permission: "user.manage",
   input: z.object({ membershipId: z.uuid(), status: z.enum(["active", "disabled"]) }),

@@ -59,6 +59,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "app.access",
     "settings.read",
     "export.run",
+    "billing.manage",
     "inventory.read",
     "booking.read",
     "booking.manage",
@@ -69,6 +70,12 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   // External partner: registers buyers, sees only what they registered, reads inventory.
   channel_partner: ["app.access", "channel.lead.register", "lead.read", "inventory.read"],
 };
+
+/** Who hears about the firm's HomedizaCRM plan (trial ending, payment due). */
+export const BILLING_CONTACT_ROLES: readonly Role[] = ["owner", "accounts"];
+
+/** Roles that do not count as paid seats: channel partners use the CRM for free. */
+export const FREE_SEAT_ROLES: readonly Role[] = ["channel_partner"];
 
 /** Roles that must use TOTP 2FA before they can reach the app. */
 export const MFA_REQUIRED_ROLES: readonly Role[] = ["owner", "admin"];

@@ -1,5 +1,6 @@
 import "server-only";
-import { createTranslator } from "next-intl";
+// The core build has no React: safe in the worker and scripts (react-server condition) too.
+import { createTranslator } from "use-intl/core";
 import messages from "../../messages/en.json";
 
 /**

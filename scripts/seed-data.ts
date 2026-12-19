@@ -69,6 +69,9 @@ export const SEED_USERS = [
 
 export type SeedUserKey = (typeof SEED_USERS)[number]["key"];
 
+/** A fictional Homediza staff login for the platform view (/platform). Not a member of any firm. */
+export const SEED_PLATFORM_USER = { name: "Homediza Ops", email: "ops@homediza.example.com" };
+
 const cr = (n: number) => BigInt(Math.round(n * 1e9));
 const lakh = (n: number) => BigInt(Math.round(n * 1e7));
 

@@ -7,6 +7,7 @@ import { withTenant, type Tx } from "@/server/db/client";
 import { memberships, privacyNotices, tenantSettings, tenants } from "@/server/db/schema";
 import { listMyTenants } from "@/server/context";
 import { scheduleTenantJobs } from "@/server/jobs/boss";
+import { ensureSubscription } from "@/server/billing/store";
 import { slugify } from "@/lib/slug";
 import { uuidv7 } from "@/lib/uuid";
 
@@ -38,6 +39,8 @@ export async function createTenantWithOwner(input: {
     await tx.insert(tenants).values({ id: tenantId, slug, name: input.name, kind: "broker" });
     await tx.insert(tenantSettings).values({ tenantId, legalName: input.name, city: input.city });
     await createTenantKey(tx, tenantId);
+    // Every new firm starts on a 14-day free trial.
+    await ensureSubscription(tx, tenantId);
     const membershipId = uuidv7();
     await tx.insert(memberships).values({
       id: membershipId,

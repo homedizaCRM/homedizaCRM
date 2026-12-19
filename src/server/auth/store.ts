@@ -1,7 +1,7 @@
 import "server-only";
 import { and, eq, lt, ne } from "drizzle-orm";
 import { authDb } from "@/server/db/client";
-import { authSessions, userMfa, users } from "@/server/db/schema";
+import { authSessions, platformAdmins, userMfa, users } from "@/server/db/schema";
 
 /** Narrow helpers over the identity tables (auth role). No business data lives here. */
 
@@ -82,4 +82,14 @@ export async function getUserName(userId: string) {
 
 export async function setUserName(userId: string, name: string) {
   await authDb().update(users).set({ name }).where(eq(users.id, userId));
+}
+
+/** True for people who run HomedizaCRM itself (`pnpm platform:admin`). Identity role only. */
+export async function isPlatformAdmin(userId: string): Promise<boolean> {
+  const [row] = await authDb()
+    .select({ userId: platformAdmins.userId })
+    .from(platformAdmins)
+    .where(eq(platformAdmins.userId, userId))
+    .limit(1);
+  return Boolean(row);
 }

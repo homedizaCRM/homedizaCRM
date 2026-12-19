@@ -50,6 +50,8 @@ export type IsolationFixture = {
   bookingPaymentId: string;
   commissionRuleId: string;
   invoiceId: string;
+  /** M10: a Homediza invoice issued to tenant B. */
+  billingInvoiceId: string;
   /** A draft invoice of tenant B (issue/delete probes). */
   draftInvoiceId: string;
   invoiceLineId: string;

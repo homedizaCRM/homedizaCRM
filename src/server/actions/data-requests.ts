@@ -13,6 +13,8 @@ import { freeText } from "@/lib/validation";
 
 export const createDataRequestAction = defineAction({
   name: "dataRequests.create",
+  // DPDP duties continue whatever the plan.
+  allowWhenReadOnly: true,
   auth: "tenant",
   permission: "privacy.manage",
   input: dataRequestInput,
@@ -22,6 +24,8 @@ export const createDataRequestAction = defineAction({
 
 export const resolveDataRequestAction = defineAction({
   name: "dataRequests.resolve",
+  // DPDP duties continue whatever the plan.
+  allowWhenReadOnly: true,
   auth: "tenant",
   permission: "privacy.manage",
   input: resolveInput,
@@ -31,6 +35,8 @@ export const resolveDataRequestAction = defineAction({
 
 export const eraseDataRequestAction = defineAction({
   name: "dataRequests.erase",
+  // DPDP duties continue whatever the plan.
+  allowWhenReadOnly: true,
   auth: "tenant",
   permission: "privacy.manage",
   input: z.object({

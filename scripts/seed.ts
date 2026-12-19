@@ -95,8 +95,13 @@ import {
   SEED_DEV_PASSWORD,
   SEED_TOTP_SECRET,
   SEED_USERS,
+  SEED_PLATFORM_USER,
   type SeedUserKey,
 } from "./seed-data";
+import { setPlatformAdmin } from "./platform-admin";
+import { firmSnapshot, issuePaidInvoice } from "@/server/billing";
+import { ensureSubscription, listInvoices, updateSubscription } from "@/server/billing/store";
+import { addMonth } from "@/lib/billing";
 
 if (!["development", "test", "demo"].includes(process.env.APP_ENV ?? "")) {
   console.error("Refusing to seed sample data outside APP_ENV=development, test or demo.");
@@ -1005,6 +1010,60 @@ async function seedDataRequests() {
   if (made) console.log("Added a sample data request (Sneha Kapadia asked to see her data).");
 }
 
+/** Sabarmati is a paying customer: one paid month on the stand-in (stub) provider, with its invoice. */
+async function seedBilling() {
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId }, async (tx) => {
+    const sub = await ensureSubscription(tx, tenantId);
+    if ((await listInvoices(tx)).length) return false;
+    const now = new Date();
+    const start = new Date(now.getTime() - 10 * 86_400_000);
+    const end = addMonth(start);
+    const snap = await firmSnapshot(tx, tenantId);
+    const inv = await issuePaidInvoice(tx, {
+      tenantId,
+      sub,
+      snap,
+      periodStart: start,
+      periodEnd: end,
+      provider: "stub",
+      paymentId: `seed_${tenantId}`,
+      now: start,
+    });
+    await updateSubscription(tx, tenantId, {
+      status: "active",
+      currentPeriodEnd: end,
+      seats: snap.seats,
+      trialEndsAt: start,
+    });
+    const actor: AuditActor = { tenantId, userId: null, kind: "system", requestId: "seed" };
+    await record(tx, actor, {
+      action: "billing.pay",
+      entityType: "subscription",
+      entityId: tenantId,
+      after: { invoice: inv.number, seats: snap.seats, paidThrough: istDateKey(end) },
+    });
+    return true;
+  });
+  if (made)
+    console.log("Added a paid plan for Sabarmati Realty with one GST invoice from Homediza.");
+}
+
+/**
+ * A fictional platform admin. platform_admins is written only by the owner role, so this step needs
+ * MIGRATION_DATABASE_URL (set locally and by `pnpm deploy:db --seed`); without it, it is skipped.
+ */
+async function seedPlatformAdmin() {
+  const id = await ensureUser(SEED_PLATFORM_USER.email, SEED_PLATFORM_USER.name);
+  await maybeSetPassword(id);
+  if (!process.env.MIGRATION_DATABASE_URL) {
+    console.warn("MIGRATION_DATABASE_URL is not set: skipped the sample platform admin.");
+    return;
+  }
+  await setPlatformAdmin(SEED_PLATFORM_USER.email);
+  console.log(`${SEED_PLATFORM_USER.email} can open /platform (all firms and their plans).`);
+}
+
 async function seedInventory() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -1239,6 +1298,8 @@ async function main() {
     await seedBookings();
     await seedReports();
     await seedDataRequests();
+    await seedBilling();
+    await seedPlatformAdmin();
     return;
   }
 
@@ -1405,6 +1466,8 @@ async function main() {
   await seedBookings();
   await seedReports();
   await seedDataRequests();
+  await seedBilling();
+  await seedPlatformAdmin();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

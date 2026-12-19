@@ -1,4 +1,5 @@
 import { getTranslations } from "next-intl/server";
+import { BillingBanner } from "@/components/shell/billing-banner";
 import { MobileNav, Sidebar } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/topbar";
 import type { NavKey } from "@/components/shell/nav-config";
@@ -15,7 +16,13 @@ function allowedNav(s: PolicySubject): NavKey[] {
   if (can(s, "visit.read")) out.push("visits");
   if (can(s, "booking.read")) out.push("bookings");
   if (can(s, "report.read")) out.push("reports");
-  if (can(s, "settings.read") || can(s, "user.read") || can(s, "audit.read")) out.push("settings");
+  if (
+    can(s, "settings.read") ||
+    can(s, "user.read") ||
+    can(s, "audit.read") ||
+    can(s, "billing.manage")
+  )
+    out.push("settings");
   return out;
 }
 
@@ -44,6 +51,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           userName={ctx.userName || ctx.email}
           roleLabel={t(`roles.${ctx.role}`)}
         />
+        <BillingBanner state={ctx.billing} canManage={can(ctx, "billing.manage")} />
         <main
           id="main"
           className="mx-auto w-full max-w-7xl flex-1 px-4 pt-6 pb-28 sm:px-6 lg:px-8 lg:pb-12"

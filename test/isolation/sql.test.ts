@@ -78,14 +78,28 @@ describe("raw SQL as homediza_app", () => {
         expect(sel.rows[0].n, `${t.name} select`).toBe(0);
         const own = await c.query(`SELECT count(*)::int AS n FROM "${t.name}"`);
         expect(own.rows[0].n, `${t.name} sees own rows`).toBeGreaterThan(0);
-        if (t.name !== "audit_events" && t.name !== "tenant_keys") {
+        if (t.name === "billing_invoices") {
+          // Issued GST invoices: the app role can neither edit nor delete them, for any firm.
+          for (const sql of [
+            `UPDATE "${t.name}" SET "${t.col}" = "${t.col}" WHERE "${t.col}" = $1`,
+            `DELETE FROM "${t.name}" WHERE "${t.col}" = $1`,
+          ]) {
+            await c.query("SAVEPOINT w");
+            const denied = await c.query(sql, [b.tenantId]).then(
+              () => null,
+              (e: { code?: string }) => e.code,
+            );
+            await c.query("ROLLBACK TO SAVEPOINT w");
+            expect(denied, `${t.name} write`).toBe("42501");
+          }
+        } else if (t.name !== "audit_events" && t.name !== "tenant_keys") {
           const upd = await c.query(
             `UPDATE "${t.name}" SET "${t.col}" = "${t.col}" WHERE "${t.col}" = $1`,
             [b.tenantId],
           );
           expect(upd.rowCount, `${t.name} update`).toBe(0);
-          if (t.name === "invoice_counters") {
-            // The app role has no DELETE on the invoice number series at all.
+          if (t.name === "invoice_counters" || t.name === "subscriptions") {
+            // The app role has no DELETE on the invoice number series or a firm's plan at all.
             await c.query("SAVEPOINT d");
             const denied = await c
               .query(`DELETE FROM "${t.name}" WHERE "${t.col}" = $1`, [b.tenantId])

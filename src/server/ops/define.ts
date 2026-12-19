@@ -18,6 +18,7 @@ import {
   isKnownError,
   toActionError,
   UnauthorizedError,
+  ReadOnlyError,
   ValidationError,
   type ActionResult,
 } from "./errors";
@@ -40,6 +41,11 @@ type Common<S extends z.ZodType> = {
   rateLimit?: Limit & { by?: "user" | "ip" };
   /** Actions only: set for reads (search) so a successful call doesn't refresh the screen. */
   readOnly?: boolean;
+  /**
+   * Actions only: still allowed when the firm's plan is read-only (paying, data-protection
+   * requests, marking notifications read). Everything else that changes data is refused.
+   */
+  allowWhenReadOnly?: boolean;
 } & ({ probe: Probe<z.input<S>> } | { probe: null; probeExemptReason: string });
 
 export type TenantOpDef<S extends z.ZodType, O> = Common<S> & {
@@ -101,11 +107,15 @@ async function execute<S extends z.ZodType, O>(
   ctx: TenantContext | UserContext | null,
   raw: unknown,
   meta?: RequestMeta,
+  kind: RegisteredOp["kind"] = "query",
 ): Promise<O> {
   switch (def.auth) {
     case "tenant": {
       if (!ctx || ctx.kind !== "tenant") throw new UnauthorizedError();
       assert(ctx, def.permission);
+      // Plan ended (after grace): reads and exports still work; changes wait until it is paid.
+      if (kind === "action" && ctx.billing.readOnly && !def.readOnly && !def.allowWhenReadOnly)
+        throw new ReadOnlyError();
       if (def.rateLimit)
         await consume(
           `op:${def.name}:${def.rateLimit.by === "ip" ? ctx.ip : ctx.userId}`,
@@ -152,6 +162,7 @@ function registerDef(kind: RegisteredOp["kind"], def: OpDef<z.ZodType, unknown>)
         ctx
           ? { ip: ctx.ip, userAgent: ctx.userAgent, requestId: ctx.requestId }
           : { ip: "127.0.0.1", userAgent: "test", requestId: "test" },
+        kind,
       ),
   });
 }
@@ -162,7 +173,7 @@ export function defineAction<S extends z.ZodType, O>(def: OpDef<S, O>) {
   return async (raw: z.input<S>): Promise<ActionResult<O>> => {
     try {
       const ctx = await resolveCtx(def as OpDef<z.ZodType, unknown>);
-      const data = await execute(def, ctx, raw);
+      const data = await execute(def, ctx, raw, undefined, "action");
       // A change was saved: drop every screen the browser remembers (see staleTimes in
       // next.config.ts) and send the refreshed current screen back with this response.
       if (!def.readOnly) revalidatePath("/", "layout");

@@ -641,6 +641,8 @@ export const updateRoutingSettings = defineAction({
 
 export const markNotificationsRead = defineAction({
   name: "notifications.markRead",
+  // Reading notifications changes no firm data.
+  allowWhenReadOnly: true,
   auth: "tenant",
   permission: "app.access",
   input: z.object({ ids: z.array(z.uuid()).max(200).optional() }),

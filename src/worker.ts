@@ -2,6 +2,7 @@
  * Background worker: `pnpm worker`. Connects as homediza_app, so RLS applies to every job.
  * Each job carries a server-written tenantId and runs inside withTenant().
  */
+import { billingSweep } from "@/server/billing";
 import { closePools } from "@/server/db/client";
 import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
 import { processInbound, sweepSla } from "@/server/domain/inbound";
@@ -26,6 +27,9 @@ await boss.work(QUEUES.retentionSweep, async (batch) => {
     const { tenantId } = tenantJobPayload.parse(job.data);
     const res = await runRetentionSweep(tenantId);
     console.log(`[worker] retention.sweep job=${job.id}`, res);
+    // Daily billing pass rides on the same nightly schedule: trial start, renewals, reminders.
+    const bill = await billingSweep(tenantId);
+    console.log(`[worker] billing job=${job.id}`, bill);
   }
 });
 
