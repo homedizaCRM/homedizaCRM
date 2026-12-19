@@ -52,6 +52,7 @@ import { stopJobs } from "@/server/jobs/boss";
 import { uuidv7 } from "@/lib/uuid";
 import { parseIstLocal, toIstLocal } from "@/lib/ist";
 import { resolvePermissions } from "@/server/policy";
+import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import {
   createTask,
   logCallOutcome,
@@ -425,6 +426,16 @@ async function seedFollowups() {
       permissions: owner.permissions,
     });
     const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    // A live demo firm may have changed members or leads since the first seed. Rules are checked
+    // before anything is written, so a refused sample is skipped instead of failing the run.
+    const sample = async (label: string, fn: () => Promise<unknown>) => {
+      try {
+        await fn();
+      } catch (e) {
+        if (!(e instanceof ValidationError || e instanceof NotFoundError)) throw e;
+        console.warn(`Skipped sample ${label}: ${e.message}`);
+      }
+    };
     const leadOf = async (name: string) =>
       (
         await tx
@@ -512,13 +523,15 @@ async function seedFollowups() {
     for (const [name, title, inMin, kind, who] of tasksToAdd) {
       const l = await leadOf(name);
       if (!l) continue;
-      await createTask(tx, owner, actor, l.id, {
-        title,
-        kind,
-        priority: inMin < 0 ? "high" : "normal",
-        dueAt: parseIstLocal(local(inMin))!,
-        assigneeId: ids[who],
-      });
+      await sample(`task "${title}"`, () =>
+        createTask(tx, owner, actor, l.id, {
+          title,
+          kind,
+          priority: inMin < 0 ? "high" : "normal",
+          dueAt: parseIstLocal(local(inMin))!,
+          assigneeId: ids[who],
+        }),
+      );
     }
 
     const rohan = await leadOf("Rohan Bhatt");
@@ -527,71 +540,77 @@ async function seedFollowups() {
     const skyline = await project("Sabarmati Skyline");
     const greens = await project("Koteshwar Greens");
     if (rohan)
-      await scheduleVisit(tx, owner, actor, rohan.id, {
-        scheduledAt: parseIstLocal(local(180))!,
-        durationMinutes: 60,
-        projectId: skyline,
-        agentId: ids.agent,
-        pickup: true,
-        pickupAddress: "C-12 Sample Society, Sabarmati, Ahmedabad",
-        pickupAt: parseIstLocal(local(140))!,
-        pickupNote: "Sedan from the office",
+      await sample("visit for Rohan", () =>
+        scheduleVisit(tx, owner, actor, rohan.id, {
+          scheduledAt: parseIstLocal(local(180))!,
+          durationMinutes: 60,
+          projectId: skyline,
+          agentId: ids.agent,
+          pickup: true,
+          pickupAddress: "C-12 Sample Society, Sabarmati, Ahmedabad",
+          pickupAt: parseIstLocal(local(140))!,
+          pickupNote: "Sedan from the office",
+        }),
+      );
+    if (priya)
+      await sample("visit for Priya", async () => {
+        const { id } = await scheduleVisit(tx, owner, actor, priya.id, {
+          scheduledAt: parseIstLocal(local(26 * 60))!,
+          durationMinutes: 45,
+          projectId: skyline,
+          agentId: ids.agent,
+          pickup: false,
+          pickupAddress: null,
+          pickupAt: null,
+          pickupNote: null,
+        });
+        const m = await queueMessage(tx, owner, actor, {
+          leadId: priya.id,
+          templateId: visitTpl,
+          visitId: id,
+          custom: [],
+        });
+        await tx
+          .update(messages)
+          .set({
+            status: "read",
+            providerMessageId: `wamid.SEED${m.id.slice(-12)}`,
+            sentAt: new Date(now - 50 * 60_000),
+            deliveredAt: new Date(now - 49 * 60_000),
+            readAt: new Date(now - 30 * 60_000),
+          })
+          .where(eq(messages.id, m.id));
       });
-    if (priya) {
-      const { id } = await scheduleVisit(tx, owner, actor, priya.id, {
-        scheduledAt: parseIstLocal(local(26 * 60))!,
-        durationMinutes: 45,
-        projectId: skyline,
-        agentId: ids.agent,
-        pickup: false,
-        pickupAddress: null,
-        pickupAt: null,
-        pickupNote: null,
+    if (neel)
+      await sample("visit for Neel", async () => {
+        const { id } = await scheduleVisit(tx, owner, actor, neel.id, {
+          scheduledAt: parseIstLocal(local(-2 * 24 * 60))!,
+          durationMinutes: 60,
+          projectId: greens,
+          agentId: ids.agent2,
+          pickup: false,
+          pickupAddress: null,
+          pickupAt: null,
+          pickupNote: null,
+        });
+        await setVisitStatus(tx, as(ids.agent2), actor, id, {
+          status: "done",
+          interest: "warm",
+          rating: 4,
+          feedback: "Liked the garden-facing units; wants to compare with Chandkheda.",
+        });
       });
-      const m = await queueMessage(tx, owner, actor, {
-        leadId: priya.id,
-        templateId: visitTpl,
-        visitId: id,
-        custom: [],
-      });
-      await tx
-        .update(messages)
-        .set({
-          status: "read",
-          providerMessageId: `wamid.SEED${m.id.slice(-12)}`,
-          sentAt: new Date(now - 50 * 60_000),
-          deliveredAt: new Date(now - 49 * 60_000),
-          readAt: new Date(now - 30 * 60_000),
-        })
-        .where(eq(messages.id, m.id));
-    }
-    if (neel) {
-      const { id } = await scheduleVisit(tx, owner, actor, neel.id, {
-        scheduledAt: parseIstLocal(local(-2 * 24 * 60))!,
-        durationMinutes: 60,
-        projectId: greens,
-        agentId: ids.agent2,
-        pickup: false,
-        pickupAddress: null,
-        pickupAt: null,
-        pickupNote: null,
-      });
-      await setVisitStatus(tx, as(ids.agent2), actor, id, {
-        status: "done",
-        interest: "warm",
-        rating: 4,
-        feedback: "Liked the garden-facing units; wants to compare with Chandkheda.",
-      });
-    }
     if (rohan)
-      await logCallOutcome(tx, as(ids.agent), actor, {
-        callId: null,
-        leadId: rohan.id,
-        outcome: "visit_planned",
-        note: "Wants to see Skyline today with family.",
-        durationMinutes: 6,
-        followUp: null,
-      });
+      await sample("call for Rohan", () =>
+        logCallOutcome(tx, as(ids.agent), actor, {
+          callId: null,
+          leadId: rohan.id,
+          outcome: "visit_planned",
+          note: "Wants to see Skyline today with family.",
+          durationMinutes: 6,
+          followUp: null,
+        }),
+      );
     await tx.insert(smartLists).values({
       id: uuidv7(),
       tenantId,
