@@ -720,8 +720,7 @@ export async function createLead(
     closedAt: stage.category === "open" ? null : new Date(),
     // Added by the person who will work it: they have already spoken to the buyer.
     firstRespondedAt: ownerId && ownerId === ctx.userId ? new Date() : null,
-    firstResponseDueAt:
-      ownerId && ownerId === ctx.userId ? null : await firstResponseDue(tx),
+    firstResponseDueAt: ownerId && ownerId === ctx.userId ? null : await firstResponseDue(tx),
   };
   await tx.insert(leads).values(values);
   if (projectIds.length)

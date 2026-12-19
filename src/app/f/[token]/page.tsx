@@ -20,7 +20,7 @@ export default async function EnquiryPage({
   const data = r ?? null;
   return (
     <div className="app-backdrop min-h-dvh">
-      <header className="glass-dark relative overflow-hidden px-4 pt-10 pb-24 text-white sm:px-8">
+      <header className="glass-dark relative overflow-hidden px-4 pt-10 pb-28 text-white sm:px-8">
         <div
           aria-hidden
           className="bg-mint/15 pointer-events-none absolute -right-24 -bottom-24 size-96 rounded-full blur-3xl"
@@ -29,7 +29,7 @@ export default async function EnquiryPage({
           <p className="text-mint flex items-center gap-2 text-[13px] font-medium tracking-widest uppercase">
             <Building2 className="size-4" aria-hidden /> {data?.firmName}
           </p>
-          <h1 className="mt-3 text-[30px] leading-tight font-semibold tracking-tight">
+          <h1 className="mt-3 text-[30px] leading-tight font-semibold tracking-tight text-white">
             {data?.form.title ?? t("notFound")}
           </h1>
           {data?.projectName ? (

@@ -75,11 +75,7 @@ type RouteDef<S extends z.ZodType> =
       handler: (a: { input: z.output<S>; meta: RequestMeta; req: Request }) => Promise<Response>;
     });
 
-async function readInput(
-  req: Request,
-  params: Record<string, string | string[]>,
-  rawBody = false,
-) {
+async function readInput(req: Request, params: Record<string, string | string[]>, rawBody = false) {
   const url = new URL(req.url);
   const query = Object.fromEntries(url.searchParams.entries());
   let body: unknown = {};

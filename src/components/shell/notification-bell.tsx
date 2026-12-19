@@ -1,7 +1,7 @@
 "use client";
 import { Bell } from "lucide-react";
 import Link from "next/link";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useCallback, useEffect, useState } from "react";
 import { Popover } from "radix-ui";
 import { markNotificationsRead } from "@/server/actions/inbound";
@@ -27,6 +27,7 @@ const DOT: Record<NotificationKind, string> = {
 export function NotificationBell() {
   const t = useTranslations("notifications");
   const f = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const [data, setData] = useState<{ unread: number; items: Item[] }>({ unread: 0, items: [] });
   const [open, setOpen] = useState(false);
 
@@ -122,7 +123,7 @@ export function NotificationBell() {
                         </span>
                       ) : null}
                       <span className="text-ink-muted block text-[11px]">
-                        {f.relativeTime(new Date(n.createdAt))}
+                        {f.relativeTime(new Date(n.createdAt), now)}
                       </span>
                     </span>
                   </Link>

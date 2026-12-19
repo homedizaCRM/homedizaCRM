@@ -7,7 +7,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { inputClass } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
-import { formatBhk, formatDate, formatPriceRange } from "@/lib/format";
+import { formatBhk, formatDate, formatPriceRange, formatTime } from "@/lib/format";
 import { minutesUntil } from "@/lib/sla";
 
 /** A pipeline stage, in the stage's own tone. */
@@ -165,7 +165,10 @@ export function LeadCard({
             </Link>
             <StageChip name={lead.stageName} tone={lead.stageTone} />
           </div>
-          <SlaChip dueAt={lead.firstResponseDueAt ?? null} respondedAt={lead.firstRespondedAt ?? null} />
+          <SlaChip
+            dueAt={lead.firstResponseDueAt ?? null}
+            respondedAt={lead.firstRespondedAt ?? null}
+          />
           {lead.phone ? (
             <p className="text-ink-soft mt-0.5 text-[13px] tabular-nums">{lead.phone.display}</p>
           ) : null}
@@ -201,10 +204,15 @@ export function SlaChip({
   const min = minutesUntil(new Date(dueAt), new Date());
   if (min >= 0 && min > 24 * 60) return null;
   return (
-    <span suppressHydrationWarning>
-      <StatusChip tone={min < 0 ? "rose" : "amber"}>
-        {min < 0 ? t("overdue", { min: -min }) : t("dueIn", { min })}
-      </StatusChip>
-    </span>
+    <StatusChip tone={min < 0 ? "rose" : "amber"}>
+      {/* The minute count can tick between server render and hydration. */}
+      <span suppressHydrationWarning>
+        {min < 0
+          ? t("overdue", { min: -min })
+          : min > 60
+            ? t("dueAt", { time: formatTime(dueAt) })
+            : t("dueIn", { min })}
+      </span>
+    </StatusChip>
   );
 }

@@ -148,8 +148,5 @@ export const notifications = pgTable(
     readAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
   },
-  (t) => [
-    index("notifications_user_idx").on(t.tenantId, t.userId, t.createdAt),
-    tenantIsolation(),
-  ],
+  (t) => [index("notifications_user_idx").on(t.tenantId, t.userId, t.createdAt), tenantIsolation()],
 );

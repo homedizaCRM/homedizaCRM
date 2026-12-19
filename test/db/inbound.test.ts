@@ -309,7 +309,10 @@ describe("processing and routing", () => {
     // With a fake page token in tests, the lead fields come from the stub.
     const r = await receiveInbound(src, { body: { leadgenId: "77001" } }, "77001");
     const pr = await processInbound(t.tenantId, r.id);
-    const why = await asAdmin(async (c) => (await c.query("SELECT error FROM inbound_leads WHERE id = $1", [r.id])).rows[0]?.error);
+    const why = await asAdmin(
+      async (c) =>
+        (await c.query("SELECT error FROM inbound_leads WHERE id = $1", [r.id])).rows[0]?.error,
+    );
     expect({ status: pr.status, why }).toEqual({ status: "created", why: null });
   });
 

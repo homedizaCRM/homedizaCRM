@@ -10,6 +10,8 @@ import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
+  inboundSources,
+  routingRules,
   activities,
   developers,
   invites,
@@ -31,6 +33,15 @@ import {
   recordConsents,
 } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
+import {
+  newSourceToken,
+  processInbound,
+  receiveInbound,
+  SOURCE_TOKEN,
+  tokenHash,
+  type ResolvedSource,
+} from "@/server/domain/inbound";
+import type { InboundChannel, LeadSource } from "@/lib/lead-options";
 import { normalizePhone, maskPhone } from "@/lib/phone";
 import type { Role } from "@/server/policy/permissions";
 import { stopJobs } from "@/server/jobs/boss";
@@ -224,6 +235,159 @@ async function seedLeads() {
     console.log(`Seeded ${created} sample leads (two share a phone number, to show merge).`);
 }
 
+/** Sample lead sources, routing rules and a few inbound leads (M3). Idempotent. */
+async function seedInbound() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [{ n }] = (await tx.select({ n: sql<number>`count(*)::int` }).from(inboundSources)) as [
+      { n: number },
+    ];
+    if (n > 0) return null;
+    const skyline = (
+      await tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.name, "Sabarmati Skyline"))
+    )[0]?.id;
+    const add = async (
+      channel: InboundChannel,
+      name: string,
+      leadSource: LeadSource,
+      extra: Partial<typeof inboundSources.$inferInsert> = {},
+    ) => {
+      const token = newSourceToken(tenantId);
+      const id = uuidv7();
+      await tx.insert(inboundSources).values({
+        id,
+        tenantId,
+        channel,
+        name,
+        tokenEnc: await encryptField(tx, tenantId, SOURCE_TOKEN, token),
+        tokenHash: tokenHash(tenantId, token),
+        leadSource,
+        createdBy: ids.owner,
+        ...extra,
+      });
+      return id;
+    };
+    const website = await add("web_form", "Website enquiry", "website", {
+      form: {
+        title: "Find your home in Ahmedabad",
+        intro: "Tell us what you need and we'll call you within the hour.",
+        askEmail: true,
+        askBudget: true,
+        askMessage: true,
+        thanks: null,
+      },
+    });
+    const skylineForm = await add("web_form", "Skyline landing page", "campaign", {
+      projectId: skyline ?? null,
+      form: {
+        title: "Sabarmati Skyline: 3 & 4 BHK in Motera",
+        intro: "Get the price sheet and book a site visit.",
+        askEmail: false,
+        askBudget: false,
+        askMessage: true,
+        thanks: "Thank you! Our Motera team will call you shortly.",
+      },
+    });
+    const portal = await add("portal_email", "99acres and MagicBricks emails", "portal");
+    await add("google_ads", "Google Ads lead form", "campaign");
+    const missed = await add("missed_call", "Missed-call number", "missed_call");
+    await tx.insert(routingRules).values([
+      {
+        id: uuidv7(),
+        tenantId,
+        name: "Portal leads to the call team",
+        position: 0,
+        match: { channels: ["portal_email", "missed_call"] },
+        strategy: "round_robin",
+        assigneeIds: [ids.telecaller, ids.agent2],
+        createdBy: ids.owner,
+      },
+      {
+        id: uuidv7(),
+        tenantId,
+        name: "Skyline enquiries to Arjun",
+        position: 1,
+        match: { projectIds: skyline ? [skyline] : [] },
+        strategy: "single",
+        assigneeIds: [ids.agent],
+        createdBy: ids.owner,
+      },
+      {
+        id: uuidv7(),
+        tenantId,
+        name: "Website and ads",
+        position: 2,
+        match: { channels: ["web_form", "google_ads", "meta"] },
+        strategy: "round_robin",
+        assigneeIds: [ids.agent, ids.agent2],
+        createdBy: ids.owner,
+      },
+    ]);
+    await tx
+      .update(tenantSettings)
+      .set({ routingFallbackOwnerId: ids.manager })
+      .where(eq(tenantSettings.tenantId, tenantId));
+    const rows = await tx.select().from(inboundSources);
+    const byId = new Map(rows.map((r) => [r.id, r]));
+    return {
+      website: byId.get(website)!,
+      skyline: byId.get(skylineForm)!,
+      portal: byId.get(portal)!,
+      missed: byId.get(missed)!,
+    };
+  });
+  if (!made) return;
+  // Fictional enquiries, run through the real pipeline (parse, dedupe, route, SLA, notify).
+  const samples: [ResolvedSource, Record<string, unknown>, string | null][] = [
+    [
+      made.portal,
+      {
+        from: "responses@99acres.example",
+        subject: "New response on Sabarmati Skyline",
+        text: "Name : Neha Trivedi\nMobile : 7000000201\nProject : Sabarmati Skyline\nLocality : Motera\nBudget : 1.5 - 2 Cr\nMessage : Looking for a 3 BHK, east facing.",
+      },
+      "seed-99acres-1",
+    ],
+    [
+      made.website,
+      {
+        name: "Harsh Vyas",
+        phone: "7000000202",
+        budget: "75 L",
+        message: "2 BHK near Chandkheda metro",
+      },
+      null,
+    ],
+    [
+      made.skyline,
+      { name: "Pooja Iyer", phone: "7000000203", message: "Please send the price sheet." },
+      null,
+    ],
+    [
+      made.missed,
+      { CallFrom: "07000000204", CallSid: "seed-call-1", CallTo: "07940001234" },
+      "seed-call-1",
+    ],
+    [
+      made.website,
+      { name: "Rohan B", phone: "7000000101", message: "Still interested, call me." },
+      null,
+    ],
+  ];
+  for (const [src, body, ext] of samples) {
+    const r = await receiveInbound(src, { body }, ext);
+    await processInbound(tenantId, r.id);
+  }
+  console.log(
+    "Seeded 5 lead sources, 3 routing rules and 5 inbound enquiries (one is a repeat buyer).",
+  );
+}
+
 async function main() {
   const exists = await withTenant({ tenantId: SEED_TENANT_ID }, (tx) =>
     tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, SEED_TENANT_ID)).limit(1),
@@ -234,6 +398,7 @@ async function main() {
       `Sabarmati Realty is already seeded${seedPassword ? "; sample user passwords are set" : ""}.`,
     );
     await seedLeads();
+    await seedInbound();
     return;
   }
 
@@ -393,6 +558,7 @@ async function main() {
     "Seeded Sabarmati Realty (Ahmedabad): 8 users, 2 teams, 3 developers, 6 projects in Motera, Koteshwar and Chandkheda.",
   );
   await seedLeads();
+  await seedInbound();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

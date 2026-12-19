@@ -8,11 +8,12 @@ changing anything.
 
 ## Status
 
-| Milestone         | Scope                                                                                                                                         | State    |
-| ----------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **M1 Foundation** | Auth (email/phone OTP, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
-| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones      | **Done** |
-| M3 to M8          | Inbound, follow-ups and visits, inventory, matching, bookings and GST, reports                                                                | Next     |
+| Milestone         | Scope                                                                                                                                          | State    |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **M1 Foundation** | Auth (email + password, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
+| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones       | **Done** |
+| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA  | **Done** |
+| M4 to M8          | Follow-ups and visits, inventory, matching, bookings and GST, reports                                                                          | Next     |
 
 ## Run it locally
 
@@ -96,6 +97,24 @@ The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chand
 Files are stored on disk locally (`STORAGE_PROVIDER=disk`, `.data/files`). Use `s3` with MinIO
 (`pnpm db:up`) or AWS; see ADR 0008. The live demo has no file storage yet, so Documents shows a
 notice there.
+
+## What to click (M3)
+
+1. **Settings → Lead sources** as the owner: five sample sources. Each card shows its private web
+   address, a 30-day count and a **Send test lead** button. Open the **Website enquiry form** card and
+   open its **Enquiry page** in a new tab: fill it in as a buyer would. The lead appears within seconds.
+2. **Leads → Waiting**: new leads that nobody has called yet, with an amber "Respond in 12 min" chip
+   that turns rose when the first-response time passes. Calling, WhatsApp or a note by the owner stops
+   the clock.
+3. Open a lead that came in: **Activity** shows where it came from and which rule assigned it.
+4. The bell in the top bar lists new assignments, missed response times and repeat enquiries.
+5. **Settings → Routing**: working hours, first-response minutes, sticky owner, fallback owner, and
+   rules (match by channel, source, project or locality; round robin or one person). Order
+   matters: the first matching rule wins (move rules up or down).
+6. **Add source → Portal email** gives a web address for an email-forwarding service (99acres,
+   MagicBricks and Housing.com lead emails are read by our parsers). **Add source → Meta** needs the
+   app secret and page token from Meta; see ADR 0009.
+7. The inbound log at the bottom of Lead sources shows every raw arrival and lets you retry a failed one.
 
 ## Deploy a demo (Vercel + Supabase)
 

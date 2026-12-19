@@ -13,6 +13,7 @@ import { EmptyState, KpiCard, PageHeader, SectionTitle } from "@/components/crm/
 import { PerSqftText, PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
+import { InboundSamples } from "@/components/design/inbound-samples";
 import { InteractiveSamples } from "@/components/design/interactive";
 import { LeadSamples } from "@/components/design/lead-samples";
 import { Button } from "@/components/ui/button";
@@ -425,6 +426,14 @@ export default async function DesignPage() {
           <Card>
             <CardBody>
               <LeadSamples />
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section title="Capture and routing" id="inbound">
+          <Card>
+            <CardBody>
+              <InboundSamples />
             </CardBody>
           </Card>
         </Section>

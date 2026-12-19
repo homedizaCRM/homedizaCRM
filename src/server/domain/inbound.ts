@@ -364,15 +364,13 @@ export async function processInbound(tenantId: string, inboundId: string): Promi
         if (open) {
           await addActivity(tx, tenantId, open.id, null, "re_enquiry", channelData);
           if (parsed.message)
-            await tx
-              .insert(notes)
-              .values({
-                id: uuidv7(),
-                tenantId,
-                leadId: open.id,
-                authorId: null,
-                body: parsed.message,
-              });
+            await tx.insert(notes).values({
+              id: uuidv7(),
+              tenantId,
+              leadId: open.id,
+              authorId: null,
+              body: parsed.message,
+            });
           await notify(tx, tenantId, [open.ownerId], "re_enquiry", open.id, {
             channel: source.channel,
           });

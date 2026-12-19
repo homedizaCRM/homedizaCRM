@@ -23,7 +23,7 @@ describe("background jobs", () => {
           )
         ).rows,
     );
-    expect(rows.map((r) => r.name)).toEqual(["audit.chain-verify", "retention.sweep"]);
+    expect(rows.map((r) => r.name)).toEqual(["audit.chain-verify", "retention.sweep", "sla.sweep"]);
     for (const r of rows) {
       expect(r.data).toEqual({ tenantId: t.tenantId });
       expect(r.timezone).toBe("Asia/Kolkata");
@@ -97,6 +97,7 @@ describe("nightly cron runner", () => {
           ])
         ).rows[0].n,
     );
-    expect(verified).toBe(2);
+    // retention, audit chain and the SLA sweep
+    expect(verified).toBe(3);
   });
 });

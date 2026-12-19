@@ -206,7 +206,7 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 - `leads`: an enquiry (contact_id, owner_id, stage_id, source, sub_source, budget_min/max, bhk[], property_types[], purpose `buy|rent|invest`, localities[], possession_timeline, tags[], first_response_due_at / first_responded_at, `pipeline_id`).
 - `pipelines (kind: new_sale | resale | rental)` + `pipeline_stages`: custom stages per tenant. Phase 2's separate rental and resale pipelines are more rows, not a new table.
 - `lead_projects` (interested projects), `notes`, `attachments` (documents and voice notes, polymorphic `entity_type/entity_id`), `activities` (timeline), `lead_merges` (merge history).
-- `inbound_leads`: raw payload, channel, received_at, dedupe result, resulting lead_id (M3). `routing_rules`, `routing_state` (round-robin cursor).
+- `inbound_sources` (one per channel endpoint, token encrypted + blind-indexed), `inbound_leads` (encrypted raw payload, channel, status, resulting lead_id), `routing_rules` (match JSON, strategy, assignees, round-robin `cursor` column), `notifications` (in-app, no PII) (M3).
 - `tasks`, `site_visits`, `calls`, `whatsapp_templates`, `messages` (channel, provider id, delivery status history) (M4).
 
 **Lead import (M2):** upload (CSV or XLSX, 2 MB, 5,000 rows) → rows stored encrypted in `lead_import_rows` → column mapping (guessed from headers) → preview validates every row, dedupes against the firm and within the file, and shows counts (new, duplicate, invalid) → commit queues the `lead.import` pg-boss job with a server-written `tenantId`. The job claims the import, creates leads in chunks of 100 inside `withTenant`, records consent for every new contact, audits each lead and the summary, and is safe to run twice. Import rows are deleted after 30 days.
@@ -235,6 +235,19 @@ Each integration sits behind an interface in `src/server/integrations/*` with a 
 - **Telephony click-to-call:** provider bridge API (Exotel assumed); a `tel:` link is used only for roles allowed to see the number.
 
 ---
+
+### 10.1 Inbound flow (M3)
+
+`POST /api/in/<token>` (`defineRoute`, public, rate-limited per IP and per source). The token is
+`<tenantId>.<secret>`: the prefix picks the tenant, then the secret's blind index is looked up inside
+`withTenant`, so tenant_id never comes from the payload. Channel checks: Meta `X-Hub-Signature-256`
+with the app secret, Google `google_key`, a honeypot on web forms. The raw body is stored encrypted in
+`inbound_leads` and processed inline after the response (`after()`) and by the `inbound.process` job.
+Processing: parse → validate → dedupe by phone/email hash (an open lead gets a `re_enquiry` activity)
+→ create the contact with consent → route (sticky owner → first matching rule → fallback owner) →
+set `first_response_due_at` in working minutes (IST workday from tenant settings) → audit, notify.
+`sla.sweep` (every 5 min in the worker, nightly via Vercel Cron, and lazily on notification polls)
+marks breaches and notifies the owner and managers. See ADR 0009.
 
 ## 11. UI system
 

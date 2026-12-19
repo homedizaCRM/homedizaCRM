@@ -113,6 +113,6 @@ export function watchConsole(page: Page) {
     if (m.type() === "error" && /Content Security Policy|Refused to/i.test(m.text()))
       problems.push(m.text());
   });
-  page.on("pageerror", (e) => problems.push(e.message));
+  page.on("pageerror", (e) => problems.push(`${e.message} @ ${page.url()}`));
   return problems;
 }

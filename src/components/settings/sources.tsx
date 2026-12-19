@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useFormatter, useTranslations } from "next-intl";
+import { useFormatter, useNow, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { Button } from "@/components/ui/button";
@@ -218,7 +218,7 @@ export function SourcesPanel({
   );
 }
 
-function SourceCard({
+export function SourceCard({
   s,
   projects,
   canManage,
@@ -239,6 +239,7 @@ function SourceCard({
   const tl = useTranslations("leads.sources");
   const tc = useTranslations("common");
   const f = useFormatter();
+  const now = useNow({ updateInterval: 60_000 });
   const Icon = CHANNEL_ICON[s.channel];
   return (
     <Card className="space-y-4 p-5" data-testid={`source-${s.channel}`}>
@@ -263,9 +264,9 @@ function SourceCard({
           <span className="ml-2 text-rose-700">{t("problems", { n: s.last30.problems })}</span>
         ) : null}
         <br />
-        <span className="text-ink-muted text-[12px]">
+        <span className="text-ink-muted text-[12px]" suppressHydrationWarning>
           {s.lastReceivedAt
-            ? t("lastReceived", { when: f.relativeTime(s.lastReceivedAt) })
+            ? t("lastReceived", { when: f.relativeTime(s.lastReceivedAt, now) })
             : t("never")}
         </span>
       </p>
