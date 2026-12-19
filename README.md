@@ -15,7 +15,8 @@ changing anything.
 | **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA           | **Done** |
 | **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                    | **Done** |
 | **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload | **Done** |
-| M6 to M8          | Matching, bookings and GST, reports                                                                                                                     | Next     |
+| **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                  | **Done** |
+| M7 to M8          | Bookings and GST, reports                                                                                                                               | Next     |
 
 ## Run it locally
 
@@ -169,6 +170,25 @@ notice there.
 8. **Inventory → Developers**: the developers you work with and their GSTIN.
 9. Sign in as **agent@sabarmati.example.com**: agents can hold and release units but cannot edit
    projects, towers or prices.
+
+## What to click (M6)
+
+1. Sign in as **agent@sabarmati.example.com** and open **Manish Agarwal** → **Matches**. Each home has
+   a fit score (0–100) and plain reasons: green for what fits (in budget, 3 BHK as asked), amber for
+   near (a little over budget), rose for what doesn't (outside their localities). Only available homes
+   show; held, booked and sold ones are left out. A lead with no budget, BHK or locality asks you to
+   add them first.
+2. Tick two or three homes and press **Share**. Pick how long the link works (1 to 30 days), add a
+   short note, then **Create link**. Copy it or press **Open WhatsApp** to pick the chat yourself.
+   If the buyer agreed to WhatsApp messages, you can instead send it straight from the firm's number
+   with the **Homes picked for you** template.
+3. Open the link in a private window: a Homediza-style page with photos, price, all-in cost,
+   possession, amenities, RERA number and a map link. It never shows the buyer's name or number.
+4. Back on the lead, **Shared links** shows how many times the buyer opened it. **Stop link** takes the
+   page down at once; links also stop on their own when they expire.
+5. **Inventory** → a project → click a green flat → **Matching buyers**: the open leads you can see
+   that fit this home, best first.
+6. **Rohan Bhatt** already has a sample shared link.
 
 ## Deploy a demo (Vercel + Supabase)
 

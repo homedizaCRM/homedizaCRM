@@ -16,6 +16,7 @@ import {
   leadImportRows,
   leadImports,
   leads,
+  shareLinks,
   tenantSettings,
 } from "@/server/db/schema";
 import { deleteObject } from "@/server/storage";
@@ -30,6 +31,7 @@ export const IMPORT_ROWS_DAYS = 30;
 
 /** Days in-app notifications are kept. */
 export const NOTIFICATION_DAYS = 90;
+export const SHARE_LINK_DAYS = 90;
 
 export type SweepResult = {
   invitesDeleted: number;
@@ -42,6 +44,7 @@ export type SweepResult = {
   messageTextCleared: number;
   callNotesCleared: number;
   pickupAddressesCleared: number;
+  shareLinksDeleted: number;
 };
 
 /**
@@ -178,6 +181,16 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       .delete(notifications)
       .where(lt(notifications.createdAt, days(NOTIFICATION_DAYS)))
       .returning({ id: notifications.id });
+    // Share links: 90 days after they stop working (they name a lead and carry the agent's note).
+    const shares = await tx
+      .delete(shareLinks)
+      .where(
+        or(
+          lt(shareLinks.expiresAt, days(SHARE_LINK_DAYS)),
+          lt(shareLinks.revokedAt, days(SHARE_LINK_DAYS)),
+        ),
+      )
+      .returning({ id: shareLinks.id });
 
     const r: SweepResult = {
       invitesDeleted: removed.length,
@@ -190,6 +203,7 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       messageTextCleared: msgText.length,
       callNotesCleared: callNotes.length,
       pickupAddressesCleared: pickups.length,
+      shareLinksDeleted: shares.length,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(

@@ -1,10 +1,9 @@
 "use client";
-import { ArrowLeft, Sparkles } from "lucide-react";
+import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { EmptyState } from "@/components/crm/blocks";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Select } from "@/components/ui/input";
@@ -12,6 +11,8 @@ import { Alert, Avatar } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/server/actions/leads";
 import type { LeadFollowups } from "@/server/queries/followups";
+import type { LeadMatchData } from "@/server/queries/matching";
+import { LeadMatches } from "@/components/matching/lead-matches";
 import type { LeadDetail } from "@/server/queries/leads";
 import { LeadContactActions, LeadFollowupRail } from "@/components/followups/lead-followups";
 import { formatDate } from "@/lib/format";
@@ -32,9 +33,11 @@ export function LeadDetailView({
   projectOptions,
   storage,
   f,
+  m,
 }: {
   d: LeadDetail;
   f: LeadFollowups;
+  m: LeadMatchData;
   members: { userId: string; name: string }[];
   projectOptions: { id: string; name: string }[];
   storage: boolean;
@@ -114,7 +117,7 @@ export function LeadDetailView({
             <Timeline d={d} />
           </TabsContent>
           <TabsContent value="matches">
-            <EmptyState icon={Sparkles} title={td("matchesTitle")} body={td("matchesBody")} />
+            <LeadMatches leadId={d.lead.id} m={m} f={f} />
           </TabsContent>
           <TabsContent value="documents">
             <DocumentsPanel d={d} storage={storage} />

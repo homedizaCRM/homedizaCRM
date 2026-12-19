@@ -1,5 +1,6 @@
 "use client";
-import { Clock, Pencil, Plus, Trash2, Upload } from "lucide-react";
+import { Clock, Pencil, Plus, Trash2, Upload, Users } from "lucide-react";
+import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { StatusChip, STATUS_TONE } from "@/components/crm/status-chip";
@@ -306,6 +307,7 @@ export function UnitSheet({
 }) {
   const t = useTranslations("inventory");
   const tu = useTranslations("inventory.unit");
+  const tm = useTranslations("matching.buyers");
   const tp = useTranslations("inventory.plan");
   const { run, pending, error } = useRun();
   const [sub, setSub] = useState<"hold" | "edit" | null>(null);
@@ -431,6 +433,14 @@ export function UnitSheet({
                   </Button>
                 ) : null}
               </>
+            ) : null}
+            {u.status === "available" || u.status === "hold" ? (
+              <Link
+                href={`/inventory/units/${u.id}`}
+                className="text-brand-700 hover:bg-brand-50 focus-visible:ring-brand-600 inline-flex h-10 items-center gap-2 rounded-xl px-3 text-[14px] font-medium focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Users className="size-4" aria-hidden /> {tm("action")}
+              </Link>
             ) : null}
           </div>
         </div>

@@ -39,6 +39,7 @@ import {
   recordConsents,
 } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
+import { createShare, matchesForLead } from "@/server/domain/matching";
 import { applyPriceSheet, refreshProjectSummary, savePriceSheet } from "@/server/domain/inventory";
 import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
@@ -631,6 +632,80 @@ async function seedFollowups() {
 }
 
 /** M5 sample inventory: towers, units, price sheets and one resale flat. Fictional; idempotent. */
+/** M6: a WhatsApp template with a share link field and one shared link for Rohan. Idempotent. */
+async function seedMatching() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  await withTenant({ tenantId, userId: ids.agent }, async (tx) => {
+    const [has] = await tx
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .where(eq(messageTemplates.name, "homes_for_you"))
+      .limit(1);
+    if (has) return;
+    const actor: AuditActor = { tenantId, userId: ids.agent, kind: "system", requestId: "seed" };
+    const tplId = uuidv7();
+    await tx.insert(messageTemplates).values({
+      id: tplId,
+      tenantId,
+      createdBy: ids.owner,
+      name: "homes_for_you",
+      label: "Homes picked for you",
+      category: "marketing",
+      body: "Hi {{1}}, {{2}} here. I picked a few homes that fit what you're looking for: {{3}}",
+      variables: [
+        { field: "lead.first_name", fallback: "there" },
+        { field: "agent.name", fallback: "Your agent" },
+        { field: "share.link", fallback: null },
+      ],
+    });
+    await record(tx, actor, {
+      action: "template.create",
+      entityType: "message_template",
+      entityId: tplId,
+      after: { name: "homes_for_you", label: "Homes picked for you" },
+    });
+    const owner = resolvePermissions("owner", [], []);
+    const agent = {
+      userId: ids.agent,
+      role: "sales_agent" as Role,
+      teamIds: [],
+      permissions: owner,
+      tenantId,
+    };
+    const [rohan] = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(eq(contacts.name, "Rohan Bhatt"))
+      .limit(1);
+    if (!rohan) return;
+    try {
+      const m = await matchesForLead(tx, agent, rohan.id);
+      const pick = m.units.slice(0, 3).map((u) => u.id);
+      if (pick.length)
+        await createShare(
+          tx,
+          agent,
+          actor,
+          {
+            leadId: rohan.id,
+            unitIds: pick,
+            days: 14,
+            note: "Three options near the stadium. Free for a visit on Sunday?",
+            templateId: null,
+          },
+          process.env.APP_URL ?? "http://localhost:3000",
+        );
+    } catch (e) {
+      if (!(e instanceof ValidationError || e instanceof NotFoundError)) throw e;
+      console.warn(`Skipped sample share link: ${e.message}`);
+    }
+  });
+  console.log("Added matching: a share-link WhatsApp template and a shared link for Rohan Bhatt.");
+}
+
 async function seedInventory() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -861,6 +936,7 @@ async function main() {
     await seedInbound();
     await seedFollowups();
     await seedInventory();
+    await seedMatching();
     return;
   }
 
@@ -1023,6 +1099,7 @@ async function main() {
   await seedInbound();
   await seedFollowups();
   await seedInventory();
+  await seedMatching();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

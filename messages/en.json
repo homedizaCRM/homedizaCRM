@@ -371,8 +371,6 @@
       "actions": "Actions",
       "delete": "Delete lead",
       "deleteConfirm": "Delete this lead? It is kept for 30 days, then removed for good.",
-      "matchesTitle": "Matching units arrive soon",
-      "matchesBody": "Once inventory is in, we'll suggest units that fit this budget and requirement.",
       "notePlaceholder": "Add a note about the call, visit or requirement",
       "addNote": "Add note",
       "deleteNote": "Delete note",
@@ -412,7 +410,8 @@
       "visit_scheduled": "Site visit booked for {when}",
       "visit_updated": "Site visit {status}",
       "call": "Call · {outcome}",
-      "whatsapp": "WhatsApp · {template}"
+      "whatsapp": "WhatsApp · {template}",
+      "shared": "Shared {count, plural, one {# home} other {# homes}}"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -1471,7 +1470,10 @@
           "date": "Visit date",
           "time": "Visit time"
         },
-        "custom": "Typed by the agent"
+        "custom": "Typed by the agent",
+        "share": {
+          "link": "Share link (picked homes)"
+        }
       },
       "noTemplates": "No templates yet.",
       "myPhone": "My mobile for calls",
@@ -1483,5 +1485,120 @@
         "mumbai": "Mumbai (api.in.exotel.com)"
       }
     }
+  },
+  "matching": {
+    "title": "Homes that fit",
+    "subtitle": "Ranked by budget, BHK, locality, type and possession. Pick a few to share.",
+    "score": "{score}% fit",
+    "needsCriteria": "Add a budget, BHK or locality in Details to see homes that fit.",
+    "needsCriteriaTitle": "Tell us what they want",
+    "rental": "Rentals come later. For now matching covers homes to buy.",
+    "empty": "No available home fits yet. Try widening the budget or localities.",
+    "emptyTitle": "Nothing fits right now",
+    "noInventory": "You don't have access to inventory.",
+    "select": "Pick {unit}",
+    "shared": "Shared {date}",
+    "selected": "{count, plural, one {# home} other {# homes}} picked",
+    "share": "Share",
+    "clear": "Clear",
+    "openProject": "Open project",
+    "resale": "Resale",
+    "readyToMove": "Ready to move",
+    "possession": "Possession {date}",
+    "reason": {
+      "budget": {
+        "good": "In budget",
+        "near_over": "A little over budget",
+        "near_under": "Below their budget",
+        "off_over": "Over budget"
+      },
+      "bhk": {
+        "good": "{bhk} BHK as asked",
+        "near": "{bhk} BHK, one off",
+        "off": "{bhk} BHK"
+      },
+      "locality": {
+        "good": "In {locality}",
+        "off": "Outside their localities"
+      },
+      "type": {
+        "good": "Right property type",
+        "off": "Different property type"
+      },
+      "possession": {
+        "good": "Possession on time",
+        "near": "Possession a little later",
+        "off": "Possession too late"
+      },
+      "project": {
+        "good": "Project they asked about"
+      }
+    },
+    "links": {
+      "title": "Shared links",
+      "empty": "No links shared yet.",
+      "homes": "{count, plural, one {# home} other {# homes}}",
+      "views": "{count, plural, =0 {Not opened yet} one {Opened once} other {Opened # times}}",
+      "expires": "Works until {date}",
+      "expired": "Expired",
+      "revoked": "Stopped",
+      "active": "Active",
+      "revoke": "Stop link",
+      "by": "by {name}"
+    },
+    "dialog": {
+      "title": "Share {count, plural, one {# home} other {# homes}}",
+      "description": "The buyer gets a page with photos, prices and possession. It shows no buyer details.",
+      "days": "Link works for",
+      "day": "{count, plural, one {# day} other {# days}}",
+      "note": "Note for the buyer (optional)",
+      "notePlaceholder": "e.g. Both are near the metro. Free to visit on Sunday?",
+      "send": "How to send",
+      "self": "I'll send it myself",
+      "template": "Send now on WhatsApp: {label}",
+      "noTemplate": "To send from your firm's WhatsApp, add a template with a share link field in Settings → WhatsApp and calls.",
+      "noConsent": "This buyer hasn't agreed to WhatsApp messages yet.",
+      "create": "Create link",
+      "createAndSend": "Create and send",
+      "ready": "Link ready",
+      "sentNote": "Sent on WhatsApp. You'll see delivery in Messages.",
+      "copy": "Copy link",
+      "copied": "Copied",
+      "openWhatsApp": "Open WhatsApp",
+      "message": "Hi! Here are some homes picked for you: {url}",
+      "done": "Done"
+    },
+    "buyers": {
+      "title": "Buyers who fit",
+      "subtitle": "Open leads you can see, ranked by how well this home fits.",
+      "empty": "No open lead fits this home yet.",
+      "noLeads": "You don't have access to leads.",
+      "action": "Matching buyers",
+      "budget": "Budget {range}",
+      "owner": "Owner {name}",
+      "back": "Back to project"
+    }
+  },
+  "sharePage": {
+    "title": "Homes picked for you",
+    "from": "From {agent} at {firm}",
+    "firm": "From {firm}",
+    "validUntil": "This page works until {date}",
+    "notFound": "This link has expired or was stopped. Ask your agent for a new one.",
+    "notFoundTitle": "Link not available",
+    "price": "Price",
+    "allIn": "All-in about {price}",
+    "allInNote": "All-in includes charges, GST and stamp duty from the current price sheet. Final cost is confirmed at booking.",
+    "carpet": "{area} carpet",
+    "floor": "Floor {n}",
+    "tower": "Tower {name}",
+    "facing": "{facing} facing",
+    "rera": "RERA {number}",
+    "map": "View on map",
+    "unavailable": "No longer available",
+    "readyToMove": "Ready to move",
+    "possession": "Possession {date}",
+    "amenities": "Amenities",
+    "poweredBy": "Shared with HomedizaCRM · Find It, Make It Yours"
   }
 }

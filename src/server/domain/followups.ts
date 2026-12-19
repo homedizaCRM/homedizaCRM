@@ -506,6 +506,8 @@ type FillContext = {
   firmName: string;
   projectName: string | null;
   visitAt: Date | null;
+  /** Set only when the server sends a share link it has just created. */
+  shareUrl?: string | null;
 };
 
 /** Resolve template variables on the server; the browser only sends a template id and custom text. */
@@ -531,7 +533,9 @@ export function fillVariables(
                   ? f.visitAt && formatDate(f.visitAt)
                   : v.field === "visit.time"
                     ? f.visitAt && formatTime(f.visitAt)
-                    : (custom[k++] ?? null);
+                    : v.field === "share.link"
+                      ? (f.shareUrl ?? null)
+                      : (custom[k++] ?? null);
     return (value || v.fallback || "").slice(0, 200);
   });
 }
@@ -552,6 +556,7 @@ export async function queueMessage(
   ctx: PolicySubject & { tenantId: string },
   actor: AuditActor,
   input: z.output<typeof sendMessageInput>,
+  extra: { shareUrl?: string } = {},
 ) {
   const lead = await getVisibleLead(tx, ctx, input.leadId);
   const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
@@ -588,6 +593,7 @@ export async function queueMessage(
       firmName: firm?.name ?? "",
       projectName: project?.name ?? null,
       visitAt: visit?.scheduledAt ?? null,
+      shareUrl: extra.shareUrl ?? null,
     },
     input.custom,
   );

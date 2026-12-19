@@ -105,6 +105,8 @@ function bSecrets(): string[] {
     b.unitId,
     b.priceSheetId,
     b.mediaId,
+    b.shareId,
+    b.shareToken,
     b.sourceToken,
     b.marker,
     b.ownerEmail,

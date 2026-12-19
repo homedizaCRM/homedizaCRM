@@ -43,6 +43,9 @@ export type IsolationFixture = {
   unitId: string;
   priceSheetId: string;
   mediaId: string;
+  shareId: string;
+  /** The secret share URL token of tenant B. */
+  shareToken: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

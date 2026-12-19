@@ -6,3 +6,4 @@ export * from "./inventory";
 export * from "./crm";
 export * from "./inbound";
 export * from "./followups";
+export * from "./matching";

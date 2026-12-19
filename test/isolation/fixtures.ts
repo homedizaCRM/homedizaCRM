@@ -38,10 +38,12 @@ import {
   teamMembers,
   teams,
   userGrants,
+  shareLinks,
 } from "@/server/db/schema";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
 import { MESSAGE_BODY, PICKUP_ADDRESS } from "@/server/domain/followups";
+import { newShareToken } from "@/server/domain/matching";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
 import { uuidv7 } from "@/lib/uuid";
@@ -397,6 +399,18 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       sizeBytes: 10,
       storageKey: `tenant/${tenantId}/projects/${mediaId}`,
     });
+    const shareId = uuidv7();
+    const shareToken = newShareToken(tenantId);
+    await tx.insert(shareLinks).values({
+      id: shareId,
+      tenantId,
+      leadId,
+      unitIds: [unitId],
+      note: `${marker} share note`,
+      tokenHash: blindIndex(tenantId, "identifier", `share:${shareToken}`),
+      expiresAt: new Date(Date.now() + 7 * 86_400_000),
+      createdBy: owner.userId,
+    });
     return {
       membershipId,
       teamId,
@@ -427,6 +441,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       unitId,
       priceSheetId,
       mediaId,
+      shareId,
+      shareToken,
     };
   });
 

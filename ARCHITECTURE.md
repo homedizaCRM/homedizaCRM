@@ -178,7 +178,7 @@ One module: `src/server/policy/`. Nothing else decides access.
 - `consents`: contact_id, purpose (marketing, servicing, whatsapp), source (portal, form, walk-in, import), granted_at, withdrawn_at, notice_version, evidence (raw payload ref).
 - `privacy_notices`: versioned notice text per tenant.
 - `data_requests`: type (access, correction, erasure, grievance), status, due date, handled_by, outcome; erasure anonymises PII fields and keeps non-personal records, and is audited.
-- `tenant_settings.retention`: per-tenant retention periods (closed leads, raw inbound payloads, call recordings, audit log); a nightly pg-boss job enforces them. M4 adds: WhatsApp message text and values are cleared after the raw-payload period, call notes and recording keys after the call-recordings period, and visit pickup addresses 30 days after the visit.
+- `tenant_settings.retention`: per-tenant retention periods (closed leads, raw inbound payloads, call recordings, audit log); a nightly pg-boss job enforces them. M4 adds: WhatsApp message text and values are cleared after the raw-payload period, call notes and recording keys after the call-recordings period, and visit pickup addresses 30 days after the visit. M6 adds: share links are deleted 90 days after they expire or are stopped, and go with their lead when it is purged.
 - `docs/breach-response-runbook.md`: detection, triage, 72-hour notification to the Data Protection Board and affected principals, evidence preservation, post-mortem.
 
 ---
@@ -222,7 +222,10 @@ All IDs are UUIDv7. Money is stored as `bigint` paise. Areas are `numeric(10,2)`
 
 - **Phase 2 hooks (tables created empty, no screens):** `project_shares (project_id, from_tenant_id, to_tenant_id, revoked_at)` with RLS that allows the shared broker to read; `mandates (developer, project, start/end, target units/value, unit block, commission_slabs jsonb)`; `owners` and rental columns on `units` (rent, deposit, maintenance, furnishing, available_from) stay nullable.
 
-**Matching (M6):** computed on demand by SQL plus a TypeScript scorer, which returns a score and reasons. `share_links` (token hash, unit ids, expires_at, view count).
+**Matching (M6):** computed on demand, no table. `src/lib/matching.ts` scores a lead against a unit on the criteria the buyer gave (budget 35, BHK 25, locality 20, possession 10, property type 10, normalised to 100; +15 for a project they asked about) and returns reasons with a fit of good, near or off. SQL prefilters candidates (sellable units, budget up to 10 % over, BHK ± 1, at most 600), TypeScript scores them, and results at 50 or more are shown (at most 6 per project, 24 in all). Unit → leads uses the same scorer over open leads inside `leadScope`.
+
+- `share_links` (lead, unit ids 1–12, note, `token_hash`, `expires_at`, `view_count`, `revoked_at`). The URL is `/s/<tenantId>.<secret>`; only a blind index of the token is stored. The public page resolves the tenant from the token, checks the hash under RLS, counts the view and audits it (`share.view`). It shows no buyer details. Photos go through `/api/share/<token>/photo/<id>`, only for projects on that live link, audited, with a 60-second grant.
+- WhatsApp share: either `wa.me/?text=` with the link and no phone number (the agent picks the chat), or a firm template with the `share.link` field, sent by the server through the M4 message queue with consent checks.
 
 **Bookings and brokerage (M7):** `bookings`, `booking_payments`, `commission_rules (developer_id | project_id, percent, effective_from)`, `invoices` (FY-scoped number `HDZ/2026-27/0001` via a per-tenant per-FY counter row with `SELECT ... FOR UPDATE`), `invoice_lines`, `invoice_payments`. GST: CGST+SGST if supplier state = place of supply, else IGST.
 

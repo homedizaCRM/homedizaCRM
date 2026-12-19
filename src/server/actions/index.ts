@@ -14,3 +14,4 @@ import "./roles";
 import "./search";
 import "./settings";
 import "./teams";
+import "./matching";

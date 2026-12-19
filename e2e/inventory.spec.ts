@@ -21,7 +21,7 @@ test("owner browses a project, uploads units and finds a resale flat", async ({ 
     name: "units.csv",
     mimeType: "text/csv",
     buffer: Buffer.from(
-      `Tower,Unit,Floor,BHK,Carpet sq ft,Price\nE2E,E-${suffix}1,1,3,1500,1.7 Cr\nE2E,E-${suffix}2,1,3,1500,1.72 Cr\n`,
+      `Tower,Unit,Floor,BHK,Carpet sq ft,Price\nE2E,E-${suffix}1,1,3,1500,1.9 Cr\nE2E,E-${suffix}2,1,3,1500,1.95 Cr\n`,
     ),
   });
   await page.getByRole("button", { name: "Check file" }).click();

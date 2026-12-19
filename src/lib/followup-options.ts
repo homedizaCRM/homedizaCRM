@@ -83,6 +83,7 @@ export const TEMPLATE_FIELDS = [
   "project.name",
   "visit.date",
   "visit.time",
+  "share.link",
   "custom",
 ] as const;
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];

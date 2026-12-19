@@ -15,6 +15,7 @@ import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples } from "@/components/design/followup-samples";
 import { InventorySamples } from "@/components/design/inventory-samples";
+import { MatchingSamples } from "@/components/design/matching-samples";
 import { InboundSamples } from "@/components/design/inbound-samples";
 import { InteractiveSamples } from "@/components/design/interactive";
 import { LeadSamples } from "@/components/design/lead-samples";
@@ -452,6 +453,14 @@ export default async function DesignPage() {
           <Card>
             <CardBody>
               <InventorySamples />
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section title="Matching" id="matching">
+          <Card>
+            <CardBody>
+              <MatchingSamples />
             </CardBody>
           </Card>
         </Section>
