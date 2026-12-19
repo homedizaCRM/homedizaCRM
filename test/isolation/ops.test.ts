@@ -91,6 +91,11 @@ function bSecrets(): string[] {
     b.attachmentId,
     b.consentId,
     b.importId,
+    b.sourceId,
+    b.inboundId,
+    b.ruleId,
+    b.notificationId,
+    b.sourceToken,
     b.marker,
     b.ownerEmail,
   ];

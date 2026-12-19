@@ -29,6 +29,10 @@ export type IsolationFixture = {
   attachmentId: string;
   consentId: string;
   importId: string;
+  sourceId: string;
+  inboundId: string;
+  ruleId: string;
+  notificationId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

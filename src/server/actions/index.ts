@@ -4,6 +4,7 @@
  */
 import "./account";
 import "./imports";
+import "./inbound";
 import "./leads";
 import "./members";
 import "./pipelines";

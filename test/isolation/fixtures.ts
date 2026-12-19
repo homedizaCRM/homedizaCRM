@@ -5,6 +5,10 @@ import { loadTenantContext, type TenantContext, type UserContext } from "@/serve
 import { blindIndex, emailHash, encryptField } from "@/server/crypto";
 import { authDb, withTenant } from "@/server/db/client";
 import {
+  inboundLeads,
+  inboundSources,
+  notifications,
+  routingRules,
   activities,
   attachments,
   authSessions,
@@ -26,6 +30,7 @@ import {
   userGrants,
 } from "@/server/db/schema";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
+import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
 import { uuidv7 } from "@/lib/uuid";
@@ -47,6 +52,7 @@ export async function signUp(email: string, name: string) {
 }
 
 export type TenantWorld = IsolationFixture & {
+  sourceToken: string;
   marker: string;
   ownerEmail: string;
   ownerCtx: TenantContext;
@@ -232,6 +238,60 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
         JSON.stringify([`${marker} Imported`, "9000000003"]),
       ),
     });
+    const sourceToken = newSourceToken(tenantId);
+    const sourceId = uuidv7();
+    await tx.insert(inboundSources).values({
+      id: sourceId,
+      tenantId,
+      channel: "web_form",
+      name: `${marker} Website`,
+      tokenEnc: await encryptField(tx, tenantId, SOURCE_TOKEN, sourceToken),
+      tokenHash: tokenHash(tenantId, sourceToken),
+      projectId,
+      form: {
+        title: `${marker} form`,
+        intro: null,
+        askEmail: true,
+        askBudget: false,
+        askMessage: true,
+        thanks: null,
+      },
+      createdBy: owner.userId,
+    });
+    const inboundId = uuidv7();
+    await tx.insert(inboundLeads).values({
+      id: inboundId,
+      tenantId,
+      sourceId,
+      channel: "web_form",
+      status: "failed",
+      error: "internal",
+      leadId,
+      payloadEnc: await encryptField(
+        tx,
+        tenantId,
+        INBOUND_PAYLOAD,
+        JSON.stringify({ body: { name: `${marker} Inbound`, phone: "9000000004" } }),
+      ),
+    });
+    const ruleId = uuidv7();
+    await tx.insert(routingRules).values({
+      id: ruleId,
+      tenantId,
+      name: `${marker} rule`,
+      position: 0,
+      match: { sourceIds: [sourceId] },
+      assigneeIds: [agent.userId],
+      teamId,
+    });
+    const notificationId = uuidv7();
+    await tx.insert(notifications).values({
+      id: notificationId,
+      tenantId,
+      userId: owner.userId,
+      kind: "lead_assigned",
+      leadId,
+    });
     return {
       membershipId,
       teamId,
@@ -247,6 +307,11 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       attachmentId,
       consentId,
       importId,
+      sourceId,
+      inboundId,
+      ruleId,
+      notificationId,
+      sourceToken,
     };
   });
 
