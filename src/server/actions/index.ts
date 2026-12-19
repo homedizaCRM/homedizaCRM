@@ -16,3 +16,5 @@ import "./settings";
 import "./teams";
 import "./matching";
 import "./bookings";
+import "./custom-fields";
+import "./reports";

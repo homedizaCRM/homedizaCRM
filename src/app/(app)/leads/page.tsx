@@ -1,4 +1,4 @@
-import { Plus, Upload } from "lucide-react";
+import { Download, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
@@ -6,6 +6,7 @@ import { LeadList } from "@/components/leads/lead-list";
 import { Button } from "@/components/ui/button";
 import { load } from "@/server/ops/page";
 import { listLeads } from "@/server/queries/leads";
+import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Leads" };
 
@@ -37,6 +38,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       ),
   );
   const t = await getTranslations("leads");
+  const exportQuery = new URLSearchParams();
+  const view = filters.view === "waiting" ? "open" : filters.view;
+  if (view && ["open", "won", "lost", "all"].includes(view)) exportQuery.set("view", view);
+  for (const k of ["stageId", "ownerId", "source"] as const) {
+    const v = filters[k];
+    if (v && (k === "source" || isUuid(v))) exportQuery.set(k, v);
+  }
   return (
     <>
       <PageHeader
@@ -44,6 +52,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         description={t("description")}
         actions={
           <>
+            {data.can.export ? (
+              <Button asChild variant="secondary" title={t("export.hint")}>
+                <a href={`/api/leads/export?${exportQuery.toString()}`} download>
+                  <Download aria-hidden /> {t("export.button")}
+                </a>
+              </Button>
+            ) : null}
             {data.can.import ? (
               <Button asChild variant="secondary">
                 <Link href="/leads/import">

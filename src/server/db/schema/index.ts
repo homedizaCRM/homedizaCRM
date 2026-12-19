@@ -8,3 +8,4 @@ export * from "./inbound";
 export * from "./followups";
 export * from "./matching";
 export * from "./bookings";
+export * from "./reports";

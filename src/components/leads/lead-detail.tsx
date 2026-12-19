@@ -13,6 +13,10 @@ import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/serv
 import type { LeadFollowups } from "@/server/queries/followups";
 import type { LeadMatchData } from "@/server/queries/matching";
 import { LeadBookingsCard } from "@/components/bookings/lead-bookings";
+import {
+  CustomFieldsPanel,
+  type CustomPanelData,
+} from "@/components/custom-fields/custom-fields-panel";
 import { LeadMatches } from "@/components/matching/lead-matches";
 import type { LeadDetail } from "@/server/queries/leads";
 import { LeadContactActions, LeadFollowupRail } from "@/components/followups/lead-followups";
@@ -35,7 +39,9 @@ export function LeadDetailView({
   storage,
   f,
   m,
+  custom,
 }: {
+  custom?: { lead: CustomPanelData | null; contact: CustomPanelData | null };
   d: LeadDetail;
   f: LeadFollowups;
   m: LeadMatchData;
@@ -45,6 +51,7 @@ export function LeadDetailView({
 }) {
   const t = useTranslations("leads");
   const td = useTranslations("leads.detail");
+  const tcf = useTranslations("customFields");
   const router = useRouter();
   const phone = d.contact.phone;
   const { run, pending, error } = useRun();
@@ -110,7 +117,18 @@ export function LeadDetailView({
           </TabsList>
           <TabsContent value="details" className="space-y-5">
             <RequirementPanel d={d} projectOptions={projectOptions} />
+            {custom?.lead ? (
+              <CustomFieldsPanel entity="lead" id={d.lead.id} data={custom.lead} />
+            ) : null}
             <ContactPanel d={d} />
+            {custom?.contact ? (
+              <CustomFieldsPanel
+                entity="contact"
+                id={d.contact.id}
+                data={custom.contact}
+                title={tcf("contactTitle")}
+              />
+            ) : null}
             <ConsentPanel d={d} />
             <DuplicatesPanel d={d} />
           </TabsContent>

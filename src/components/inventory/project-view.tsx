@@ -26,6 +26,10 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  CustomFieldsPanel,
+  type CustomPanelData,
+} from "@/components/custom-fields/custom-fields-panel";
+import {
   activatePriceSheetAction,
   applyPriceSheetAction,
   archiveProjectAction,
@@ -68,7 +72,15 @@ const toSheet = (s: Sheet): SheetInput => ({
   stampDutyBps: s.stampDutyBps,
 });
 
-export function ProjectView({ d, today }: { d: ProjectDetail; today: string }) {
+export function ProjectView({
+  d,
+  today,
+  custom,
+}: {
+  d: ProjectDetail;
+  today: string;
+  custom?: CustomPanelData | null;
+}) {
   const t = useTranslations("inventory");
   const tk = useTranslations("inventory.kpi");
   const tt = useTranslations("inventory.projectTabs");
@@ -187,6 +199,9 @@ export function ProjectView({ d, today }: { d: ProjectDetail; today: string }) {
         </TabsContent>
         <TabsContent value="details" className="mt-4">
           <DetailsPanel d={d} isAmenity={isAmenity} />
+          {custom ? (
+            <CustomFieldsPanel entity="project" id={p.id} data={custom} className="mt-4" />
+          ) : null}
         </TabsContent>
         <TabsContent value="pricing" className="mt-4">
           <PricingPanel d={d} today={today} />

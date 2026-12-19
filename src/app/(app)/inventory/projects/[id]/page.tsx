@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { ProjectView } from "@/components/inventory/project-view";
 import { load } from "@/server/ops/page";
+import { customPanel } from "@/server/queries/custom-fields";
 import { projectDetail } from "@/server/queries/inventory";
 import { istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
@@ -9,5 +10,6 @@ export default async function ProjectPage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const d = await load(() => projectDetail.run({ id }));
-  return <ProjectView d={d} today={istDateKey(new Date())} />;
+  const custom = await customPanel("project", d.project.id);
+  return <ProjectView d={d} today={istDateKey(new Date())} custom={custom} />;
 }

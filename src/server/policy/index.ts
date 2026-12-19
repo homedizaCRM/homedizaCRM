@@ -169,3 +169,32 @@ export const isPartnerOnly = (s: PolicySubject) =>
 
 /** Whether phone numbers are shown in full to this subject. */
 export const canRevealPhone = (s: PolicySubject) => can(s, "contact.phone.reveal");
+
+/**
+ * Custom field values (M8) follow the permission of the record they sit on. Record scope (lead
+ * scope, booking scope) is applied by the caller when it loads the record.
+ */
+const CUSTOM_PERMS = {
+  lead: { read: "lead.read", edit: "lead.update" },
+  contact: { read: "lead.read", edit: "lead.update" },
+  project: { read: "inventory.read", edit: "inventory.manage" },
+  unit: { read: "inventory.read", edit: "inventory.manage" },
+  booking: { read: "booking.read", edit: "booking.manage" },
+} as const satisfies Record<string, { read: Permission; edit: Permission }>;
+
+export function canCustom(
+  s: PolicySubject,
+  entity: keyof typeof CUSTOM_PERMS,
+  mode: "read" | "edit",
+): boolean {
+  return can(s, CUSTOM_PERMS[entity][mode]);
+}
+
+/** Reports saved for the whole firm (not just yourself) are managed by firm admins. */
+export const canShareReports = (s: PolicySubject) => can(s, "settings.manage");
+
+/** Exports need export.run plus the permission for what is exported. */
+export function canExport(s: PolicySubject, entity: "leads" | "report"): boolean {
+  if (!can(s, "export.run")) return false;
+  return entity === "leads" ? can(s, "lead.export") : can(s, "report.read");
+}

@@ -54,6 +54,8 @@ export type IsolationFixture = {
   draftInvoiceId: string;
   invoiceLineId: string;
   invoicePaymentId: string;
+  customFieldId: string;
+  savedReportId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

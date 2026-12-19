@@ -34,6 +34,8 @@ import {
   bookings,
   commissionRules,
   invoices,
+  customFieldDefs,
+  savedReports,
 } from "@/server/db/schema";
 import {
   addActivity,
@@ -42,6 +44,7 @@ import {
   recordConsents,
 } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
+import { saveFieldDef } from "@/server/domain/custom-fields";
 import { createShare, matchesForLead } from "@/server/domain/matching";
 import {
   addDays,
@@ -852,6 +855,120 @@ async function seedBookings() {
     );
 }
 
+async function seedReports() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [has] = await tx.select({ id: customFieldDefs.id }).from(customFieldDefs).limit(1);
+    if (has) return false;
+    const owner = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const fields = [
+      { entity: "lead", label: "Home loan needed", type: "boolean" },
+      {
+        entity: "lead",
+        label: "Preferred floor",
+        type: "select",
+        options: ["Low (1–4)", "Middle (5–10)", "High (11+)"],
+      },
+      {
+        entity: "lead",
+        label: "Purpose",
+        type: "select",
+        options: ["Self use", "Investment", "Rental income"],
+      },
+      { entity: "lead", label: "Move-in by", type: "date" },
+      {
+        entity: "project",
+        label: "Parking",
+        type: "multiselect",
+        options: ["Covered", "Open", "EV charging"],
+      },
+      {
+        entity: "booking",
+        label: "Loan bank",
+        type: "select",
+        options: ["SBI", "HDFC", "ICICI", "Bank of Baroda", "Self funded"],
+      },
+    ] as const;
+    for (const f of fields)
+      await saveFieldDef(tx, owner, actor, {
+        entity: f.entity,
+        label: f.label,
+        type: f.type,
+        options: "options" in f ? [...f.options] : [],
+        required: false,
+      });
+    // Fill a few leads so the custom-field report has something to show.
+    const some = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .where(sql`${leads.deletedAt} is null`)
+      .orderBy(leads.createdAt)
+      .limit(12);
+    const floors = ["Low (1–4)", "Middle (5–10)", "High (11+)"];
+    const purposes = ["Self use", "Investment", "Self use", "Rental income"];
+    for (const [i, l] of some.entries())
+      await tx
+        .update(leads)
+        .set({
+          custom: {
+            home_loan_needed: i % 3 !== 0,
+            preferred_floor: floors[i % 3]!,
+            purpose: purposes[i % 4]!,
+          },
+        })
+        .where(eq(leads.id, l.id));
+    const [b] = await tx.select({ id: bookings.id }).from(bookings).limit(1);
+    if (b)
+      await tx
+        .update(bookings)
+        .set({ custom: { loan_bank: "HDFC" } })
+        .where(eq(bookings.id, b.id));
+    const [p] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.name, "Sabarmati Skyline"));
+    if (p)
+      await tx
+        .update(projects)
+        .set({ custom: { parking: ["Covered", "EV charging"] } })
+        .where(eq(projects.id, p.id));
+    const reportId = uuidv7();
+    await tx.insert(savedReports).values({
+      id: reportId,
+      tenantId,
+      name: "Leads by source this year",
+      entity: "leads",
+      spec: {
+        groupBy: "source",
+        measure: "count",
+        from: `${financialYear(new Date()).slice(0, 4)}-04-01`,
+      },
+      userId: null,
+      createdBy: ids.owner,
+    });
+    await record(tx, actor, {
+      action: "report.create",
+      entityType: "saved_report",
+      entityId: reportId,
+      after: { name: "Leads by source this year", entity: "leads", shared: true },
+    });
+    return true;
+  });
+  if (made)
+    console.log(
+      "Added custom fields (home loan, preferred floor, purpose, loan bank) and a shared report.",
+    );
+}
+
 async function seedInventory() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -1084,6 +1201,7 @@ async function main() {
     await seedInventory();
     await seedMatching();
     await seedBookings();
+    await seedReports();
     return;
   }
 
@@ -1248,6 +1366,7 @@ async function main() {
   await seedInventory();
   await seedMatching();
   await seedBookings();
+  await seedReports();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

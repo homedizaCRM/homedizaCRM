@@ -84,6 +84,8 @@ export const projects = pgTable(
     archivedAt: timestamp({ withTimezone: true }),
     /** Phase 2: set when a developer tenant owns this project and shares it. */
     ownerTenantId: uuid(),
+    /** M8: custom field values keyed by custom_field_defs.key. */
+    custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -177,6 +179,8 @@ export const units = pgTable(
     availableFrom: date(),
     ownerId: uuid(),
     createdBy: uuid(),
+    /** M8: custom field values keyed by custom_field_defs.key. */
+    custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

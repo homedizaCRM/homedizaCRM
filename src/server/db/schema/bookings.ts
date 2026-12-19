@@ -10,6 +10,7 @@ import {
   date,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   primaryKey,
@@ -57,6 +58,8 @@ export const bookings = pgTable(
     cancelledAt: timestamp({ withTimezone: true }),
     cancelReason: text(),
     createdBy: uuid().notNull(),
+    /** M8: custom field values keyed by custom_field_defs.key. */
+    custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

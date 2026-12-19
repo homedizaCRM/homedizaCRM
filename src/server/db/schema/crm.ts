@@ -137,6 +137,8 @@ export const contacts = pgTable(
     createdBy: uuid(),
     /** Set when the contact was erased (DPDP) or swept by retention: PII columns are then null. */
     anonymizedAt: timestamp({ withTimezone: true }),
+    /** M8: custom field values keyed by custom_field_defs.key. */
+    custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -202,6 +204,8 @@ export const leads = pgTable(
     mergedIntoId: uuid(),
     /** Soft delete. Retention purges deleted and long-closed leads. */
     deletedAt: timestamp({ withTimezone: true }),
+    /** M8: custom field values keyed by custom_field_defs.key. */
+    custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

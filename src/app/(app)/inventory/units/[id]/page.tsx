@@ -4,8 +4,10 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { EmptyState, PageHeader } from "@/components/crm/blocks";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
+import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-panel";
 import { ReasonChips, ScoreRing } from "@/components/matching/lead-matches";
 import { load } from "@/server/ops/page";
+import { customPanel } from "@/server/queries/custom-fields";
 import { unitMatches } from "@/server/queries/matching";
 import { formatArea, formatBhk, formatINR, formatPriceRange } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
@@ -19,6 +21,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
   const t = await getTranslations("matching");
   const ti = await getTranslations("inventory");
   const u = d.unit;
+  const custom = await customPanel("unit", id);
   const title = [
     u.projectName ?? u.society,
     u.towerName ? `${u.towerName} · ${u.unitNumber}` : u.unitNumber,
@@ -53,6 +56,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
             .join(" · ")}
         </span>
       </div>
+      {custom ? <CustomFieldsPanel entity="unit" id={id} data={custom} className="mb-6" /> : null}
       {!d.can.leads ? (
         <EmptyState icon={Users} title={t("buyers.title")} body={t("buyers.noLeads")} />
       ) : d.leads.length === 0 ? (

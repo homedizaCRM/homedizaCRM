@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { LeadDetailView } from "@/components/leads/lead-detail";
 import { load } from "@/server/ops/page";
 import { leadFollowups } from "@/server/queries/followups";
+import { customPanel } from "@/server/queries/custom-fields";
 import { getLead, leadFormOptions } from "@/server/queries/leads";
 import { leadMatches } from "@/server/queries/matching";
 import { storageEnabled } from "@/server/storage";
@@ -17,6 +18,10 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const opts = await load(() => leadFormOptions.run({}));
   const f = await load(() => leadFollowups.run({ leadId: id }));
   const m = await load(() => leadMatches.run({ leadId: id }));
+  const custom = {
+    lead: await customPanel("lead", d.lead.id),
+    contact: await customPanel("contact", d.contact.id),
+  };
   return (
     <LeadDetailView
       d={d}
@@ -25,6 +30,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       storage={storageEnabled()}
       f={f}
       m={m}
+      custom={custom}
     />
   );
 }

@@ -45,6 +45,8 @@ import {
   invoices,
   invoiceLines,
   invoiceCounters,
+  customFieldDefs,
+  savedReports,
   invoicePayments,
 } from "@/server/db/schema";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
@@ -498,7 +500,33 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       amountPaise: 1_000_000n,
       createdBy: owner.userId,
     });
+    const customFieldId = uuidv7();
+    await tx.insert(customFieldDefs).values({
+      id: customFieldId,
+      tenantId,
+      entity: "lead",
+      key: "probe",
+      label: `${marker} field`,
+      type: "text",
+      createdBy: owner.userId,
+    });
+    await tx
+      .update(leads)
+      .set({ custom: { probe: `${marker} value` } })
+      .where(eq(leads.id, leadId));
+    const savedReportId = uuidv7();
+    await tx.insert(savedReports).values({
+      id: savedReportId,
+      tenantId,
+      name: `${marker} report`,
+      entity: "leads",
+      spec: { groupBy: "stage", measure: "count" },
+      userId: null,
+      createdBy: owner.userId,
+    });
     return {
+      customFieldId,
+      savedReportId,
       bookingId,
       bookingPaymentId,
       commissionRuleId,

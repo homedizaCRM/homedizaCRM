@@ -10,10 +10,12 @@ import {
 import { CancelBookingButton, EditBookingButton } from "@/components/bookings/booking-forms";
 import { BookingStageChip } from "@/components/bookings/chips";
 import { PageHeader } from "@/components/crm/blocks";
+import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-panel";
 import { buttonVariants } from "@/components/ui/button";
 import { Alert } from "@/components/ui/misc";
 import { load } from "@/server/ops/page";
 import { bookingDetail, bookingOptions } from "@/server/queries/bookings";
+import { customPanel } from "@/server/queries/custom-fields";
 import { formatDate, formatINR, istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
 
@@ -30,6 +32,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       ? (await load(() => bookingOptions.run({}))).members
       : [];
   const today = istDateKey(new Date());
+  const custom = await customPanel("booking", b.id);
   const unit = [b.towerName, b.unitNumber].filter(Boolean).join(" · ");
   const rows: [string, React.ReactNode][] = [
     [t("detail.project"), b.projectName ?? "—"],
@@ -126,6 +129,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         </div>
         <aside className="order-first lg:sticky lg:top-20 lg:order-none lg:self-start">
           <CommissionPanel d={d} />
+          {custom ? (
+            <CustomFieldsPanel entity="booking" id={b.id} data={custom} className="mt-4" />
+          ) : null}
         </aside>
       </div>
     </>

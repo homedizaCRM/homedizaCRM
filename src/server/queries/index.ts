@@ -7,3 +7,5 @@ import "./inventory";
 import "./leads";
 import "./matching";
 import "./bookings";
+import "./custom-fields";
+import "./reports";

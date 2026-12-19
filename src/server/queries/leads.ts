@@ -51,7 +51,7 @@ import { NotFoundError } from "@/server/ops/errors";
 import { overdueByLead, smartListsFor } from "./followups";
 import type { TenantContext } from "@/server/context";
 import type { Tx } from "@/server/db/client";
-import { can, canCreateLead, canRevealPhone, isPartnerOnly } from "@/server/policy";
+import { can, canCreateLead, canRevealPhone, isPartnerOnly, canExport } from "@/server/policy";
 import { mapSeq } from "@/lib/async";
 import { FOLLOWUP_FILTERS, type FollowupFilter } from "@/lib/followup-options";
 import { istDayStart } from "@/lib/ist";
@@ -94,6 +94,7 @@ function capabilities(ctx: TenantContext) {
     reveal: canRevealPhone(ctx),
     book: can(ctx, "booking.manage"),
     bookings: can(ctx, "booking.read"),
+    export: canExport(ctx, "leads"),
   };
 }
 export type LeadCapabilities = ReturnType<typeof capabilities>;

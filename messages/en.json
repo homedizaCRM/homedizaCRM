@@ -442,6 +442,24 @@
       "deleteConfirm": "Delete this list? Leads are not affected.",
       "empty": "Filter the list, then save it here for one-click access.",
       "overdueBadge": "{n, plural, one {# overdue} other {# overdue}}"
+    },
+    "export": {
+      "button": "Export",
+      "title": "Leads export",
+      "hint": "Exports the leads in this view (up to 5,000). Phones stay masked unless you may see them.",
+      "truncated": "Only the first 5,000 leads are included. Filter the list to export the rest.",
+      "cols": {
+        "name": "Name",
+        "phone": "Phone",
+        "stage": "Stage",
+        "source": "Source",
+        "owner": "Owner",
+        "budgetMin": "Budget from",
+        "budgetMax": "Budget to",
+        "bhk": "BHK",
+        "localities": "Localities",
+        "created": "Created"
+      }
     }
   },
   "visits": {
@@ -767,8 +785,137 @@
   },
   "reports": {
     "title": "Reports",
-    "emptyTitle": "Reports are on the way",
-    "emptyBody": "Dashboards and the report builder arrive in M8."
+    "subtitle": "How your pipeline, visits and brokerage are doing.",
+    "tabs": {
+      "dashboard": "Dashboard",
+      "builder": "Report builder",
+      "saved": "Saved reports"
+    },
+    "period": {
+      "label": "Period",
+      "month": "This month",
+      "quarter": "This quarter",
+      "fy": "This financial year",
+      "last30": "Last 30 days"
+    },
+    "range": "{from} – {to}",
+    "kpi": {
+      "leads": "New leads",
+      "sla": "First reply on time",
+      "slaHint": "Within the response SLA",
+      "slaNone": "No SLA leads yet",
+      "visits": "Site visits done",
+      "visitsHint": "{planned} planned",
+      "bookings": "Bookings",
+      "bookingsHint": "{value} agreement value",
+      "commission": "Brokerage earned"
+    },
+    "funnel": {
+      "title": "Open pipeline",
+      "body": "Leads in each open stage right now.",
+      "empty": "No open leads."
+    },
+    "sources": {
+      "title": "Where leads come from",
+      "body": "Leads created in this period, and how many are won so far.",
+      "source": "Source",
+      "leads": "Leads",
+      "won": "Won",
+      "rate": "Win rate",
+      "empty": "No leads in this period."
+    },
+    "team": {
+      "title": "Team",
+      "body": "Per person, in this period.",
+      "name": "Name",
+      "leads": "Leads",
+      "visits": "Visits done",
+      "bookings": "Bookings",
+      "commission": "Brokerage",
+      "empty": "No team activity in this period."
+    },
+    "trend": {
+      "title": "Brokerage by month",
+      "body": "Last 12 months, from bookings (cancelled ones left out).",
+      "bar": "{month}: {amount} from {n} bookings",
+      "empty": "No bookings in the last 12 months."
+    },
+    "builder": {
+      "title": "Build a report",
+      "body": "Pick what to count and how to group it.",
+      "entity": "Report on",
+      "groupBy": "Group by",
+      "measure": "Show",
+      "from": "From",
+      "to": "To",
+      "source": "Lead source",
+      "owner": "Person",
+      "anySource": "Any source",
+      "anyone": "Anyone",
+      "run": "Run report",
+      "results": "Results",
+      "empty": "Nothing matches. Try a wider date range.",
+      "save": "Save report",
+      "saveTitle": "Save this report",
+      "name": "Report name",
+      "share": "Share with the whole firm",
+      "shareHint": "Everyone who can see reports will find it under Saved reports.",
+      "savedOk": "Report saved.",
+      "export": "Export CSV",
+      "exportHint": "Downloads carry your name and the time. Every export is recorded in the audit log.",
+      "capped": "Showing the top 100 groups.",
+      "customGroup": "Custom: {label}"
+    },
+    "saved": {
+      "title": "Saved reports",
+      "empty": "No saved reports yet. Build one and press Save.",
+      "open": "Open",
+      "shared": "Firm",
+      "mine": "Only me",
+      "delete": "Delete {name}",
+      "confirmDelete": "Delete this saved report?"
+    },
+    "entities": {
+      "leads": "Leads",
+      "bookings": "Bookings",
+      "visits": "Site visits",
+      "tasks": "Tasks"
+    },
+    "groupBy": {
+      "stage": "Stage",
+      "source": "Source",
+      "owner": "Owner",
+      "month": "Month",
+      "project": "Project",
+      "developer": "Developer",
+      "status": "Status",
+      "agent": "Agent",
+      "assignee": "Assigned to",
+      "kind": "Task type",
+      "custom": "Custom field"
+    },
+    "measures": {
+      "count": "Count",
+      "value": "Agreement value",
+      "commission": "Brokerage"
+    },
+    "taskStatus": {
+      "open": "Open",
+      "overdue": "Overdue",
+      "done": "Done"
+    },
+    "total": "Total",
+    "blank": "Not filled",
+    "unassigned": "Unassigned",
+    "yes": "Yes",
+    "no": "No",
+    "share": "Share",
+    "export": {
+      "title": "{name} report",
+      "by": "Exported by {name} ({email}) on {at}",
+      "confidential": "Confidential. For use inside the firm only. Do not forward."
+    },
+    "barLabel": "{label}: {value}"
   },
   "inventory": {
     "title": "Inventory",
@@ -1143,7 +1290,8 @@
       "pipeline": "Pipeline",
       "sources": "Lead sources",
       "routing": "Routing",
-      "whatsapp": "WhatsApp and calls"
+      "whatsapp": "WhatsApp and calls",
+      "customFields": "Custom fields"
     },
     "firm": {
       "title": "Firm profile",
@@ -1874,5 +2022,49 @@
     "possession": "Possession {date}",
     "amenities": "Amenities",
     "poweredBy": "Shared with HomedizaCRM · Find It, Make It Yours"
+  },
+  "customFields": {
+    "title": "Custom fields",
+    "body": "Add your own fields to leads, contacts, projects, units and bookings. Up to 30 for each.",
+    "tabsLabel": "Record type",
+    "entities": {
+      "lead": "Leads",
+      "contact": "Contacts",
+      "project": "Projects",
+      "unit": "Units",
+      "booking": "Bookings"
+    },
+    "types": {
+      "text": "Text",
+      "number": "Number",
+      "date": "Date",
+      "select": "Pick one",
+      "multiselect": "Pick many",
+      "boolean": "Yes / No"
+    },
+    "add": "Add field",
+    "addTitle": "New custom field",
+    "editTitle": "Edit field",
+    "label": "Field name",
+    "type": "Type",
+    "typeLocked": "The type can't change after the field is created.",
+    "options": "Options",
+    "optionsHint": "One per line. At least two.",
+    "required": "Required",
+    "key": "Key",
+    "archived": "Archived",
+    "archive": "Archive {label}",
+    "restore": "Restore {label}",
+    "moveUp": "Move {label} up",
+    "moveDown": "Move {label} down",
+    "empty": "No custom fields for {entity} yet.",
+    "noPii": "Don't use custom fields for phone numbers, emails, PAN or Aadhaar. Those have their own protected fields.",
+    "panelTitle": "More details",
+    "panelEmpty": "Nothing filled yet.",
+    "panelNone": "Your firm hasn't added custom fields here yet.",
+    "notSet": "—",
+    "pickOne": "Choose…",
+    "saved": "Saved",
+    "contactTitle": "More about the contact"
   }
 }

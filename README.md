@@ -17,7 +17,7 @@ changing anything.
 | **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload | **Done** |
 | **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                  | **Done** |
 | **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                              | **Done** |
-| M8                | Custom fields, dashboards, reports and exports                                                                                                          | Next     |
+| **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                       | **Done** |
 
 ## Run it locally
 
@@ -214,6 +214,28 @@ notice there.
 8. **Settings → Firm**: set your GSTIN and invoice prefix (1 to 3 letters).
 9. Sign in as **agent@sabarmati.example.com**: agents see only bookings they own and can't change
    them. **accounts@** can raise and issue invoices.
+
+## What to click (M8)
+
+1. Sign in as **manager@sabarmati.example.com** and open **Reports**. The **Dashboard** shows new
+   leads, first replies on time, site visits, bookings and brokerage for the period you pick (this
+   month, this quarter, this financial year or the last 30 days). Below: brokerage by month, the open
+   pipeline, where leads come from, and the team table.
+2. **Report builder**: choose what to report on (leads, bookings, site visits, tasks), how to group it
+   (stage, source, owner, month, project, or one of your own pick-list fields such as **Preferred
+   floor**) and what to show (count, agreement value or brokerage). Press **Run report**.
+3. **Save report** keeps it for you; owners and admins can share it with the whole firm. Find it
+   under **Saved reports** (the sample **Leads by source this year** is shared).
+4. **Export CSV** downloads the report. The file says who exported it and when (IST), and every
+   export is written to the audit log. Exports are limited per hour.
+5. **Leads → Export** downloads the leads in the current view (up to 5,000). Phones stay masked for
+   people who may not see full numbers; emails, PAN and Aadhaar are never exported.
+6. Sign in as the owner and open **Settings → Custom fields**. Add fields to leads, contacts,
+   projects, units or bookings: text, number, date, pick one, pick many, or yes/no. Reorder, rename
+   or archive them. Text fields refuse phone numbers, emails, PAN and Aadhaar.
+7. Open any lead: **More details** shows your fields (try **Edit**). Projects show them under
+   **Details**, units on the **Matching buyers** page, and bookings in the right column.
+8. Reports are scoped like everything else: an agent with report access sees only their own leads.
 
 ## Deploy a demo (Vercel + Supabase)
 

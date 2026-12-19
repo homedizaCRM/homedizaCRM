@@ -16,6 +16,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples } from "@/components/design/followup-samples";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
+import { ReportSamples } from "@/components/design/report-samples";
 import { MatchingSamples } from "@/components/design/matching-samples";
 import { InboundSamples } from "@/components/design/inbound-samples";
 import { InteractiveSamples } from "@/components/design/interactive";
@@ -472,6 +473,10 @@ export default async function DesignPage() {
               <BookingSamples />
             </CardBody>
           </Card>
+        </Section>
+
+        <Section title="Reports and custom fields" id="reports">
+          <ReportSamples />
         </Section>
 
         <Section title="Empty state and page header" id="empty">
