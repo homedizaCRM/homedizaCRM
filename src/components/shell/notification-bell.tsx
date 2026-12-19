@@ -21,6 +21,8 @@ const DOT: Record<NotificationKind, string> = {
   lead_assigned: "bg-sky-500",
   sla_breach: "bg-rose-500",
   re_enquiry: "bg-violet-500",
+  task_assigned: "bg-amber-500",
+  visit_assigned: "bg-violet-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

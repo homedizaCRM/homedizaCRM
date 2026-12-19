@@ -50,6 +50,20 @@
       "when": 1797638239245,
       "tag": "0006_m3_security",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797640600824,
+      "tag": "0007_m4_followups",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797640606337,
+      "tag": "0008_m4_security",
+      "breakpoints": true
     }
   ]
 }

@@ -93,6 +93,22 @@ export const tenantSettings = pgTable(
     firstResponseMinutes: integer().notNull().default(15),
     workdayStartMinute: integer().notNull().default(540),
     workdayEndMinute: integer().notNull().default(1260),
+    /** M4 WhatsApp Business Cloud API. Secrets encrypted; the status webhook URL token like M3 sources. */
+    waPhoneNumberId: text(),
+    waTokenEnc: text(),
+    waAppSecretEnc: text(),
+    waHookTokenHash: text(),
+    waHookTokenEnc: text(),
+    /** M4 click-to-call bridge ("none" = dial from the phone where allowed). */
+    telProvider: text().notNull().default("none"),
+    telAccountSid: text(),
+    telSubdomain: text(),
+    telApiKeyEnc: text(),
+    telApiTokenEnc: text(),
+    /** The firm's virtual number shown to buyers (a business number, not personal data). */
+    telCallerId: text(),
+    telHookTokenHash: text(),
+    telHookTokenEnc: text(),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],
@@ -120,6 +136,8 @@ export const memberships = pgTable(
     status: memberStatus().notNull().default("active"),
     /** Member's email, encrypted with this tenant's key, for member lists without touching identity tables. */
     emailEnc: text(),
+    /** M4: the member's own mobile for click-to-call bridging, encrypted. */
+    phoneEnc: text(),
     invitedBy: uuid(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

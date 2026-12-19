@@ -119,7 +119,13 @@ export type Portal = (typeof PORTALS)[number];
 export const ROUTING_STRATEGIES = ["round_robin", "single"] as const;
 export type RoutingStrategy = (typeof ROUTING_STRATEGIES)[number];
 
-export const NOTIFICATION_KINDS = ["lead_assigned", "sla_breach", "re_enquiry"] as const;
+export const NOTIFICATION_KINDS = [
+  "lead_assigned",
+  "sla_breach",
+  "re_enquiry",
+  "task_assigned",
+  "visit_assigned",
+] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
 export const MAX_INBOUND_BYTES = 256 * 1024;

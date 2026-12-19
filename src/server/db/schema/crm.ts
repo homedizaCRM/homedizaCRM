@@ -56,6 +56,12 @@ export const activityKind = pgEnum("activity_kind", [
   "contact_updated",
   "inbound",
   "re_enquiry",
+  "task_added",
+  "task_done",
+  "visit_scheduled",
+  "visit_updated",
+  "call",
+  "whatsapp",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

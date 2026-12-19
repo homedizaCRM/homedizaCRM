@@ -503,11 +503,13 @@ export async function addActivity(
   actorUserId: string | null,
   kind: (typeof activities.$inferInsert)["kind"],
   data: Record<string, unknown> = {},
+  /** false for touches that reached nobody (an unanswered call). */
+  countsAsResponse = true,
 ) {
   await tx.insert(activities).values({ id: uuidv7(), tenantId, leadId, actorUserId, kind, data });
   await tx.update(leads).set({ lastActivityAt: new Date() }).where(eq(leads.id, leadId));
   // The owner's first touch stops the first-response clock.
-  if (actorUserId && RESPONSE_KINDS.has(kind))
+  if (actorUserId && countsAsResponse && RESPONSE_KINDS.has(kind))
     await tx
       .update(leads)
       .set({ firstRespondedAt: new Date() })
@@ -522,6 +524,10 @@ const RESPONSE_KINDS = new Set<string>([
   "contact_updated",
   "attachment_added",
   "updated",
+  "call",
+  "whatsapp",
+  "visit_scheduled",
+  "task_done",
 ]);
 
 /** When a first response is due for a lead that gets an owner now (firm SLA, IST workday). */

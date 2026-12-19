@@ -5,3 +5,4 @@ export * from "./privacy";
 export * from "./inventory";
 export * from "./crm";
 export * from "./inbound";
+export * from "./followups";
