@@ -787,12 +787,18 @@ async function seedBookings() {
     if (!kiran || !unit) return true;
     const today = istDateKey(new Date());
     const value = unit.pricePaise ?? 1_92_00_000_00n;
+    // A demo firm may have changed its members since it was seeded: only name active ones.
+    const [managerActive] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(and(eq(memberships.userId, ids.manager), eq(memberships.status, "active")))
+      .limit(1);
     const { id: bookingId } = await createBooking(tx, owner, actor, {
       leadId: kiran.id,
       unitId: unit.id,
       bookedOn: addDays(today, -18),
       agreementValue: value,
-      ownerId: ids.manager,
+      ownerId: managerActive ? ids.manager : ids.owner,
       notes: "Home loan from a nationalised bank, sanction expected this month.",
       tokenAmount: 2_00_000_00n,
       tokenMode: "neft",
@@ -834,7 +840,9 @@ async function seedBookings() {
           },
         ],
       });
-      await issueInvoice(tx, owner, actor, { invoiceId, invoiceDate: addDays(today, -10) });
+      const [firm] = await tx.select({ gstin: tenantSettings.gstin }).from(tenantSettings).limit(1);
+      if (firm?.gstin)
+        await issueInvoice(tx, owner, actor, { invoiceId, invoiceDate: addDays(today, -10) });
     }
     return true;
   });
