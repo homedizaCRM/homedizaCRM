@@ -64,6 +64,20 @@
       "when": 1797640606337,
       "tag": "0008_m4_security",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797643285102,
+      "tag": "0009_m5_inventory",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797643305191,
+      "tag": "0010_m5_security",
+      "breakpoints": true
     }
   ]
 }

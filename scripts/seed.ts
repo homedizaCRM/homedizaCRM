@@ -622,9 +622,7 @@ async function seedFollowups() {
     return true;
   });
   if (done)
-    console.log(
-      "Added follow-ups: 3 WhatsApp templates, 6 tasks, 3 site visits, a call and a message.",
-    );
+    console.log("Added follow-ups: WhatsApp templates, tasks, site visits, a call and a message.");
 }
 
 async function main() {

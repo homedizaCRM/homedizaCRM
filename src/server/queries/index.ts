@@ -3,4 +3,5 @@ import "./account";
 import "./firm";
 import "./followups";
 import "./inbound";
+import "./inventory";
 import "./leads";

@@ -6,6 +6,7 @@ import "./account";
 import "./followups";
 import "./imports";
 import "./inbound";
+import "./inventory";
 import "./leads";
 import "./members";
 import "./pipelines";

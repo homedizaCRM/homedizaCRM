@@ -14,6 +14,10 @@ import {
   messageTemplates,
   messages,
   calls,
+  towers,
+  units,
+  priceSheets,
+  projectMedia,
   smartLists,
   activities,
   attachments,
@@ -356,6 +360,43 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       name: `${marker} hot`,
       filters: { tag: "hot" },
     });
+    const towerId = uuidv7();
+    await tx
+      .insert(towers)
+      .values({ id: towerId, tenantId, projectId, name: `${marker} T`, totalFloors: 10 });
+    const unitId = uuidv7();
+    await tx.insert(units).values({
+      id: unitId,
+      tenantId,
+      projectId,
+      towerId,
+      unitNumber: `${marker}-101`,
+      floor: 1,
+      bhk: 2,
+      carpetSqft: 800,
+      pricePaise: 5_000_000_00n,
+    });
+    const priceSheetId = uuidv7();
+    await tx.insert(priceSheets).values({
+      id: priceSheetId,
+      tenantId,
+      projectId,
+      name: `${marker} sheet`,
+      effectiveFrom: "2026-04-01",
+      baseRatePaise: 6_000_00n,
+      activatedAt: new Date(),
+    });
+    const mediaId = uuidv7();
+    await tx.insert(projectMedia).values({
+      id: mediaId,
+      tenantId,
+      projectId,
+      kind: "brochure",
+      title: `${marker} brochure`,
+      contentType: "application/pdf",
+      sizeBytes: 10,
+      storageKey: `tenant/${tenantId}/projects/${mediaId}`,
+    });
     return {
       membershipId,
       teamId,
@@ -382,6 +423,10 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       messageId,
       callId,
       smartListId,
+      towerId,
+      unitId,
+      priceSheetId,
+      mediaId,
     };
   });
 

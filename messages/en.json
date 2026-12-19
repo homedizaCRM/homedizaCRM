@@ -575,6 +575,7 @@
     "visit_read": "See site visits",
     "visit_manage": "Schedule site visits",
     "inventory_read": "See inventory",
+    "inventory_hold": "Hold and release units",
     "inventory_manage": "Edit inventory",
     "booking_read": "See bookings",
     "booking_manage": "Manage bookings",

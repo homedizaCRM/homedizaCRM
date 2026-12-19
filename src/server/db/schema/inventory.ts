@@ -1,6 +1,7 @@
 /**
- * Inventory core needed by M1 seed data. M5 extends this with towers, floors, units, media and
- * price sheets.
+ * Inventory: developers, projects, towers, units, price sheets and project media (M5).
+ * Floors are not a table: a tower has `total_floors` and each unit its `floor`, which is all the
+ * stacking plan needs. Rental columns and `owner_id` on units are Phase 2 (nullable, unused).
  */
 import { sql } from "drizzle-orm";
 import {
@@ -9,9 +10,13 @@ import {
   doublePrecision,
   index,
   integer,
+  jsonb,
+  numeric,
   pgEnum,
   pgTable,
   text,
+  timestamp,
+  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
@@ -69,6 +74,14 @@ export const projects = pgTable(
     possessionDate: date(),
     lat: doublePrecision(),
     lng: doublePrecision(),
+    /** M5: marketing copy, street address, amenities (keys from AMENITIES or custom text). */
+    description: text(),
+    address: text(),
+    amenities: text()
+      .array()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    archivedAt: timestamp({ withTimezone: true }),
     /** Phase 2: set when a developer tenant owns this project and shares it. */
     ownerTenantId: uuid(),
     createdAt: createdAt(),
@@ -79,4 +92,144 @@ export const projects = pgTable(
     index("projects_tenant_name_idx").on(t.tenantId, t.name),
     tenantIsolation(),
   ],
+);
+
+// ---- M5 ------------------------------------------------------------------------------------------
+
+export const listingKind = pgEnum("listing_kind", ["primary", "resale", "rental"]);
+export const unitStatus = pgEnum("unit_status", ["available", "hold", "blocked", "booked", "sold"]);
+export const facing = pgEnum("facing", [
+  "east",
+  "west",
+  "north",
+  "south",
+  "north_east",
+  "north_west",
+  "south_east",
+  "south_west",
+]);
+export const furnishing = pgEnum("furnishing", ["unfurnished", "semi_furnished", "furnished"]);
+export const priceBasis = pgEnum("price_basis", ["carpet", "super"]);
+export const mediaKind = pgEnum("media_kind", [
+  "photo",
+  "brochure",
+  "floor_plan",
+  "price_list",
+  "other",
+]);
+
+export const towers = pgTable(
+  "towers",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    projectId: uuid().notNull(),
+    name: text().notNull(),
+    totalFloors: integer().notNull(),
+    possessionDate: date(),
+    position: integer().notNull().default(0),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex("towers_project_name_uq").on(t.tenantId, t.projectId, t.name),
+    tenantIsolation(),
+  ],
+);
+
+/**
+ * A sellable unit. Primary units belong to a project (and usually a tower); resale units may have
+ * no project and carry their own society and locality. Price is the agreement value in paise
+ * before GST and stamp duty.
+ */
+export const units = pgTable(
+  "units",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    listingKind: listingKind().notNull().default("primary"),
+    projectId: uuid(),
+    towerId: uuid(),
+    unitNumber: text().notNull(),
+    floor: integer(),
+    bhk: integer(),
+    propertyType: propertyType().notNull().default("apartment"),
+    carpetSqft: numeric({ precision: 10, scale: 2, mode: "number" }),
+    superSqft: numeric({ precision: 10, scale: 2, mode: "number" }),
+    facing: facing(),
+    pricePaise: bigint({ mode: "bigint" }),
+    status: unitStatus().notNull().default("available"),
+    holdUntil: timestamp({ withTimezone: true }),
+    holdBy: uuid(),
+    holdNote: text(),
+    /** Resale: where it is, since there may be no project row. */
+    society: text(),
+    locality: text(),
+    city: text(),
+    ageYears: integer(),
+    parkings: integer(),
+    notes: text(),
+    /** Phase 2 (rentals and owner listings): nullable, no screens. */
+    rentPaise: bigint({ mode: "bigint" }),
+    depositPaise: bigint({ mode: "bigint" }),
+    maintenancePaise: bigint({ mode: "bigint" }),
+    furnishing: furnishing(),
+    availableFrom: date(),
+    ownerId: uuid(),
+    createdBy: uuid(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index("units_project_idx").on(t.tenantId, t.projectId, t.status),
+    index("units_tower_idx").on(t.tenantId, t.towerId),
+    index("units_kind_status_idx").on(t.tenantId, t.listingKind, t.status),
+    tenantIsolation(),
+  ],
+);
+
+export type PriceCharge = { label: string; kind: "per_sqft" | "fixed"; amountPaise: string };
+
+/** A project's price list. One is active; units are priced from it with `applyPriceSheet`. */
+export const priceSheets = pgTable(
+  "price_sheets",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    projectId: uuid().notNull(),
+    name: text().notNull(),
+    effectiveFrom: date().notNull(),
+    basis: priceBasis().notNull().default("carpet"),
+    baseRatePaise: bigint({ mode: "bigint" }).notNull(),
+    floorRisePaise: bigint({ mode: "bigint" }).notNull().default(sql`0`),
+    floorRiseFrom: integer().notNull().default(1),
+    /** Extra charges: per sq ft (PLC, development) or fixed (parking, club). Amounts as strings of paise. */
+    charges: jsonb().$type<PriceCharge[]>().notNull().default([]),
+    gstBps: integer().notNull().default(500),
+    stampDutyBps: integer().notNull().default(490),
+    activatedAt: timestamp({ withTimezone: true }),
+    createdBy: uuid(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("price_sheets_project_idx").on(t.tenantId, t.projectId), tenantIsolation()],
+);
+
+/** Photos, brochures and floor plans for a project, in the private bucket. Not personal data. */
+export const projectMedia = pgTable(
+  "project_media",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    projectId: uuid().notNull(),
+    kind: mediaKind().notNull(),
+    title: text().notNull(),
+    contentType: text().notNull(),
+    sizeBytes: integer().notNull(),
+    storageKey: text().notNull(),
+    position: integer().notNull().default(0),
+    uploadedBy: uuid(),
+    createdAt: createdAt(),
+  },
+  (t) => [index("project_media_project_idx").on(t.tenantId, t.projectId), tenantIsolation()],
 );

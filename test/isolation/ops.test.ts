@@ -101,6 +101,10 @@ function bSecrets(): string[] {
     b.messageId,
     b.callId,
     b.smartListId,
+    b.towerId,
+    b.unitId,
+    b.priceSheetId,
+    b.mediaId,
     b.sourceToken,
     b.marker,
     b.ownerEmail,
@@ -212,11 +216,12 @@ describe("tenant A cannot reach tenant B through any operation", () => {
     const members = registry.get("members.list")!;
     const out = JSON.stringify(await members.invoke(a.ownerCtx, {}));
     expect(out).toContain(a.ownerUserId);
-    const project = registry.get("inventory.getProject")!;
+    const project = registry.get("inventory.project")!;
     const p = JSON.stringify(
       await project.invoke(a.ownerCtx, { id: a.projectId }),
       (_k, v: unknown) => (typeof v === "bigint" ? v.toString() : v),
     );
     expect(p).toContain("Alpha Heights");
+    expect(p).toContain(a.unitId);
   });
 });

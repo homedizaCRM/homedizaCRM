@@ -39,6 +39,10 @@ export type IsolationFixture = {
   messageId: string;
   callId: string;
   smartListId: string;
+  towerId: string;
+  unitId: string;
+  priceSheetId: string;
+  mediaId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */

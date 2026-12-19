@@ -5,6 +5,7 @@
 import { closePools } from "@/server/db/client";
 import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
 import { processInbound, sweepSla } from "@/server/domain/inbound";
+import { expireHolds } from "@/server/domain/inventory";
 import { inboundPayload } from "@/server/jobs/inbound";
 import { messagePayload, runMessage } from "@/server/jobs/messages";
 import { runAuditChainVerify, runRetentionSweep } from "@/server/jobs/handlers";
@@ -70,6 +71,8 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     const { tenantId } = tenantJobPayload.parse(job.data);
     const res = await sweepSla(tenantId);
     if (res.breached) console.log(`[worker] sla.sweep job=${job.id}`, res);
+    const holds = await expireHolds(tenantId);
+    if (holds.expired) console.log(`[worker] holds expired job=${job.id}`, holds);
   }
 });
 

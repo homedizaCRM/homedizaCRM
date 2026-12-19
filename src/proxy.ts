@@ -9,14 +9,14 @@ import { storageOrigin } from "@/lib/storage-origin";
 export function proxy(request: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
-  // Voice notes play from 60-second presigned URLs on the storage host.
+  // Voice notes and project photos load from 60-second presigned URLs on the storage host.
   const files = storageOrigin(process.env);
   const csp = [
     "default-src 'self'",
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     `style-src 'self' 'nonce-${nonce}'${isDev ? " 'unsafe-inline'" : ""}`,
     "style-src-attr 'unsafe-inline'",
-    "img-src 'self' blob: data:",
+    `img-src 'self' blob: data:${files ? ` ${files}` : ""}`,
     "font-src 'self'",
     `media-src 'self' blob:${files ? ` ${files}` : ""}`,
     `connect-src 'self'${isDev ? " ws:" : ""}`,

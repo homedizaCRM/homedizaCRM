@@ -284,23 +284,3 @@ export const listProjects = defineQuery({
       .leftJoin(developers, eq(developers.id, projects.developerId))
       .orderBy(projects.locality, projects.name),
 });
-
-export const getProject = defineQuery({
-  name: "inventory.getProject",
-  auth: "tenant",
-  permission: "inventory.read",
-  input: z.object({ id: z.uuid() }),
-  probe: (b) => ({ id: b.projectId }),
-  handler: async ({ tx, input }) => {
-    const r = (
-      await tx
-        .select({ project: projects, developerName: developers.name })
-        .from(projects)
-        .leftJoin(developers, eq(developers.id, projects.developerId))
-        .where(eq(projects.id, input.id))
-        .limit(1)
-    )[0];
-    if (!r) throw new NotFoundError();
-    return { ...r.project, developerName: r.developerName };
-  },
-});
