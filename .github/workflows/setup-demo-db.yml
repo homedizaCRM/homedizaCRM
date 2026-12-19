@@ -48,6 +48,20 @@ jobs:
           DEMO_SETUP_ENV: ${{ secrets.DEMO_SETUP_ENV }}
         run: printf '%s\n' "$DEMO_SETUP_ENV" > .env.deploy
 
+      # Optional repository secret SEED_PASSWORD: the sample users' password, so it can be set or
+      # changed without re-pasting DEMO_SETUP_ENV. It replaces any SEED_PASSWORD line there.
+      - name: Use the SEED_PASSWORD secret, if set
+        env:
+          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+        run: |
+          if [ -n "$SEED_PASSWORD" ]; then
+            case "$SEED_PASSWORD" in *"'"*|*$'\n'*) echo "::error::SEED_PASSWORD may not contain quotes or line breaks"; exit 1;; esac
+            grep -v '^SEED_PASSWORD=' .env.deploy > .env.deploy.tmp || true
+            printf "SEED_PASSWORD='%s'\n" "$SEED_PASSWORD" >> .env.deploy.tmp
+            mv .env.deploy.tmp .env.deploy
+            echo "Sample users get the password from the SEED_PASSWORD secret."
+          fi
+
       - name: Create roles, tables and (optionally) the sample firm
         env:
           DATABASE_CA_CERT: supabase
@@ -58,4 +72,4 @@ jobs:
 
       - name: Remove settings file
         if: always()
-        run: rm -f .env.deploy
+        run: rm -f .env.deploy .env.deploy.tmp

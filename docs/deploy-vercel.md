@@ -104,8 +104,9 @@ Do **not** add the Supabase password, `DATABASE_ADMIN_URL`, `MIGRATION_DATABASE_
   **Settings → Cron Jobs**.
 - **Emails in logs** (password-reset links, invites) include the address. That is acceptable for
   fictional demo users only, which is one reason `APP_ENV=demo` must never hold real data.
-- **Sample user passwords** come from `SEED_PASSWORD` in block A. Re-running the button sets them
-  again on an already seeded demo.
+- **Sample user passwords** come from `SEED_PASSWORD` in block A, or from a separate repository
+  secret `SEED_PASSWORD` (it wins when both are set). Re-running the button sets them again on an
+  already seeded demo. At least 10 characters, no quotes.
 - Tested against a local Postgres 16 set up like Supabase (TLS with a private CA, non-superuser admin,
   `anon` default privileges). Not yet tested against a real Supabase project or its pooler.
 
