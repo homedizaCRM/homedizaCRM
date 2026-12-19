@@ -2,7 +2,7 @@ import { getTranslations } from "next-intl/server";
 import { MobileNav, Sidebar } from "@/components/shell/sidebar";
 import { TopBar } from "@/components/shell/topbar";
 import type { NavKey } from "@/components/shell/nav-config";
-import { getTenantContext, listMyTenants } from "@/server/context";
+import { getTenantContext, getUserContext, listMyTenants } from "@/server/context";
 import { load } from "@/server/ops/page";
 import { can, type PolicySubject } from "@/server/policy";
 
@@ -20,9 +20,13 @@ function allowedNav(s: PolicySubject): NavKey[] {
 }
 
 export default async function AppLayout({ children }: { children: React.ReactNode }) {
-  const ctx = await load(() => getTenantContext());
-  const firms = await listMyTenants(ctx.userId);
-  const t = await getTranslations();
+  const user = await load(() => getUserContext({ allowPendingMfa: true }));
+  // The firm switcher list doesn't depend on the firm, so fetch it alongside the context.
+  const [ctx, firms, t] = await Promise.all([
+    load(() => getTenantContext()),
+    listMyTenants(user.userId),
+    getTranslations(),
+  ]);
   const allowed = allowedNav(ctx);
   return (
     <div className="app-backdrop flex min-h-dvh">

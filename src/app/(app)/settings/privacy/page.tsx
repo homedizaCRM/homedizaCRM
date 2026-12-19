@@ -17,10 +17,12 @@ export default async function PrivacyPage({
 }) {
   const sp = await searchParams;
   const ctx = await load(() => getTenantContext());
-  const settings = await load(() => getFirmSettings.run({}));
-  const notices = await load(() => listPrivacyNotices.run({}));
   const canManage = can(ctx, "privacy.manage");
-  const requests = canManage ? await load(() => dataRequestList.run({})) : null;
+  const [settings, notices, requests] = await Promise.all([
+    load(() => getFirmSettings.run({})),
+    load(() => listPrivacyNotices.run({})),
+    canManage ? load(() => dataRequestList.run({})) : Promise.resolve(null),
+  ]);
   const lead = typeof sp.lead === "string" && isUuid(sp.lead) ? sp.lead : undefined;
   return (
     <div className="space-y-10">

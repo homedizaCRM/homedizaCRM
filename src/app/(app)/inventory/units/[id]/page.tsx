@@ -17,11 +17,13 @@ export const metadata = { title: "Matching buyers" };
 export default async function UnitBuyersPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const d = await load(() => unitMatches.run({ unitId: id }));
+  const [d, custom] = await Promise.all([
+    load(() => unitMatches.run({ unitId: id })),
+    customPanel("unit", id),
+  ]);
   const t = await getTranslations("matching");
   const ti = await getTranslations("inventory");
   const u = d.unit;
-  const custom = await customPanel("unit", id);
   const title = [
     u.projectName ?? u.society,
     u.towerName ? `${u.towerName} · ${u.unitNumber}` : u.unitNumber,

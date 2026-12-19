@@ -154,6 +154,39 @@
   }
 }
 
+/* Loading placeholders. The pulse stops for people who prefer less motion (rule below). */
+@utility skeleton {
+  background: linear-gradient(90deg, var(--color-brand-50), var(--color-brand-100));
+  animation: skeleton-pulse 1.4s ease-in-out infinite;
+}
+
+@keyframes skeleton-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.55;
+  }
+}
+
+/*
+ * Phones and tablets: a live backdrop blur on every card makes scrolling stutter on mid-range
+ * Android phones. The page backdrop behind the cards is a soft, almost flat glow, so a slightly
+ * more opaque card looks the same without the blur. Desktops keep the full frosted glass.
+ */
+@media (hover: none) and (pointer: coarse) {
+  .glass-shine {
+    background: linear-gradient(
+      155deg,
+      rgba(255, 255, 255, 0.86) 0%,
+      rgba(255, 255, 255, 0.74) 100%
+    );
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 /* Status chips: small soft gradients. */
 @utility chip {
   display: inline-flex;

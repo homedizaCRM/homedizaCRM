@@ -83,3 +83,14 @@ export async function closePools() {
   delete pools.app;
   delete pools.auth;
 }
+
+/** Time five `select 1` round trips on the app pool (reads no table). For /api/health/db only. */
+export async function measureRoundTrips(): Promise<number[]> {
+  const times: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    const t = performance.now();
+    await appDb().execute(sql`select 1`);
+    times.push(Math.round((performance.now() - t) * 10) / 10);
+  }
+  return times;
+}

@@ -24,7 +24,10 @@ export const metadata = { title: "Booking" };
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const d = await load(() => bookingDetail.run({ id }));
+  const [d, custom] = await Promise.all([
+    load(() => bookingDetail.run({ id })),
+    customPanel("booking", id),
+  ]);
   const t = await getTranslations("bookings");
   const b = d.booking;
   const members =
@@ -32,7 +35,6 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
       ? (await load(() => bookingOptions.run({}))).members
       : [];
   const today = istDateKey(new Date());
-  const custom = await customPanel("booking", b.id);
   const unit = [b.towerName, b.unitNumber].filter(Boolean).join(" · ");
   const rows: [string, React.ReactNode][] = [
     [t("detail.project"), b.projectName ?? "—"],

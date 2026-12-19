@@ -14,14 +14,15 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  const d = await load(() => getLead.run({ leadId: id }));
-  const opts = await load(() => leadFormOptions.run({}));
-  const f = await load(() => leadFollowups.run({ leadId: id }));
-  const m = await load(() => leadMatches.run({ leadId: id }));
-  const custom = {
-    lead: await customPanel("lead", d.lead.id),
-    contact: await customPanel("contact", d.contact.id),
-  };
+  // Everything the screen needs, fetched at once rather than one after another.
+  const [d, opts, f, m, leadCustom] = await Promise.all([
+    load(() => getLead.run({ leadId: id })),
+    load(() => leadFormOptions.run({})),
+    load(() => leadFollowups.run({ leadId: id })),
+    load(() => leadMatches.run({ leadId: id })),
+    customPanel("lead", id),
+  ]);
+  const custom = { lead: leadCustom, contact: await customPanel("contact", d.contact.id) };
   return (
     <LeadDetailView
       d={d}

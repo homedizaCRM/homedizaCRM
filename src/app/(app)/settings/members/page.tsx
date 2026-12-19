@@ -8,9 +8,11 @@ export const metadata = { title: "Members" };
 
 export default async function MembersPage() {
   const ctx = await load(() => getTenantContext());
-  const members = await load(() => listMembers.run({}));
-  const invites = can(ctx, "user.invite") ? await load(() => listInvites.run({})) : [];
-  const teams = await load(() => listTeams.run({}));
+  const [members, invites, teams] = await Promise.all([
+    load(() => listMembers.run({})),
+    can(ctx, "user.invite") ? load(() => listInvites.run({})) : Promise.resolve([]),
+    load(() => listTeams.run({})),
+  ]);
   return (
     <MembersPanel
       members={members}

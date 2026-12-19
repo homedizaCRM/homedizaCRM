@@ -8,7 +8,9 @@ test("agent on a phone gets the bottom nav and project cards", async ({ page }) 
   for (const label of ["Today", "Leads", "Inventory", "Visits", "More"])
     await expect(bottom.getByRole("link", { name: label })).toBeVisible();
   await bottom.getByRole("link", { name: "Inventory" }).click();
-  await expect(page.getByText("Visat Heights").first()).toBeVisible();
+  await page.waitForURL((u) => u.pathname === "/inventory");
+  // On a phone, projects show as cards (the desktop table is hidden).
+  await expect(page.getByRole("heading", { name: "Visat Heights" })).toBeVisible();
 });
 
 test("agent on a phone quick-adds a lead, sees the next step first and opens filters", async ({

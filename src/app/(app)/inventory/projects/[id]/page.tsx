@@ -9,7 +9,9 @@ import { isUuid } from "@/lib/uuid";
 export default async function ProjectPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const d = await load(() => projectDetail.run({ id }));
-  const custom = await customPanel("project", d.project.id);
+  const [d, custom] = await Promise.all([
+    load(() => projectDetail.run({ id })),
+    customPanel("project", id),
+  ]);
   return <ProjectView d={d} today={istDateKey(new Date())} custom={custom} />;
 }

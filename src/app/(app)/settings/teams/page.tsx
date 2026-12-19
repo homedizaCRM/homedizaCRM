@@ -8,8 +8,10 @@ export const metadata = { title: "Teams" };
 
 export default async function TeamsPage() {
   const ctx = await load(() => getTenantContext());
-  const teams = await load(() => listTeams.run({}));
-  const members = await load(() => listMembers.run({}));
+  const [teams, members] = await Promise.all([
+    load(() => listTeams.run({})),
+    load(() => listMembers.run({})),
+  ]);
   const people = members
     .filter((m) => m.status === "active")
     .map((m) => ({ userId: m.userId, name: m.name || m.email }));

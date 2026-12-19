@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { and, eq, or } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { headers } from "next/headers";
 import { cache } from "react";
 import { auth } from "@/server/auth";
@@ -75,7 +75,8 @@ export const getUserContext = cache(
       await store.deleteSession(sess.id);
       throw new UnauthorizedError("idle");
     }
-    const mfa = await store.getMfa(s.user.id);
+    // With 2FA parked there is nothing to look up, so skip the round trip.
+    const mfa = mfaEnabled() ? await store.getMfa(s.user.id) : null;
     const ctx: UserContext = {
       kind: "user",
       ...(await getRequestMeta()),
@@ -104,6 +105,8 @@ export async function loadTenantContext(
   meta: RequestMeta,
 ): Promise<TenantContext | null> {
   return withTenant({ tenantId, userId: user.userId }, async (tx) => {
+    // One round trip: membership, role grants, user grants, teams and idle timeout together.
+    // Every subquery still runs under this tenant's RLS.
     const m = (
       await tx
         .select({
@@ -112,6 +115,21 @@ export async function loadTenantContext(
           name: tenants.name,
           slug: tenants.slug,
           kind: tenants.kind,
+          roleGrants: sql<{ role: Role; permission: string; granted: boolean }[]>`(
+            select coalesce(json_agg(json_build_object(
+              'role', ${roleGrants.role}, 'permission', ${roleGrants.permission}, 'granted', ${roleGrants.granted}
+            )), '[]'::json)
+            from ${roleGrants} where ${roleGrants.role} = ${memberships.role})`,
+          userGrants: sql<string[]>`(
+            select coalesce(json_agg(${userGrants.permission}), '[]'::json)
+            from ${userGrants} where ${userGrants.userId} = ${user.userId})`,
+          teamIds: sql<string[]>`(
+            select coalesce(json_agg(distinct ${teams.id}), '[]'::json)
+            from ${teams} left join ${teamMembers} on ${teamMembers.teamId} = ${teams.id}
+            where ${teamMembers.userId} = ${user.userId} or ${teams.managerUserId} = ${user.userId})`,
+          idle: sql<
+            number | null
+          >`(select ${tenantSettings.idleTimeoutMinutes} from ${tenantSettings} limit 1)`,
         })
         .from(memberships)
         .innerJoin(tenants, eq(tenants.id, memberships.tenantId))
@@ -120,28 +138,6 @@ export async function loadTenantContext(
     )[0];
     if (!m || m.status !== "active") return null;
     const role = m.role as Role;
-    // Sequential: one transaction is one connection.
-    const rg = await tx
-      .select({
-        role: roleGrants.role,
-        permission: roleGrants.permission,
-        granted: roleGrants.granted,
-      })
-      .from(roleGrants)
-      .where(eq(roleGrants.role, role));
-    const ug = await tx
-      .select({ permission: userGrants.permission })
-      .from(userGrants)
-      .where(eq(userGrants.userId, user.userId));
-    const tm = await tx
-      .selectDistinct({ id: teams.id })
-      .from(teams)
-      .leftJoin(teamMembers, eq(teamMembers.teamId, teams.id))
-      .where(or(eq(teamMembers.userId, user.userId), eq(teams.managerUserId, user.userId)));
-    const settings = await tx
-      .select({ idle: tenantSettings.idleTimeoutMinutes })
-      .from(tenantSettings)
-      .limit(1);
     return {
       kind: "tenant",
       // Only the request fields: callers may pass a whole UserContext here.
@@ -155,13 +151,9 @@ export async function loadTenantContext(
       userName: user.userName,
       email: user.email,
       role,
-      permissions: resolvePermissions(
-        role,
-        rg as { role: Role; permission: string; granted: boolean }[],
-        ug.map((g) => g.permission),
-      ),
-      teamIds: tm.map((t) => t.id),
-      idleTimeoutMinutes: settings[0]?.idle ?? DEFAULT_IDLE_MINUTES,
+      permissions: resolvePermissions(role, m.roleGrants, m.userGrants),
+      teamIds: m.teamIds,
+      idleTimeoutMinutes: m.idle ?? DEFAULT_IDLE_MINUTES,
     } satisfies TenantContext;
   });
 }
@@ -204,6 +196,7 @@ export const getTenantContext = cache(async (): Promise<TenantContext> => {
   }
   if (user.mfaEnrolled && !user.mfaVerified) throw new MfaRequiredError(true);
   if (mfaEnabled() && requiresMfa(ctx.role) && !user.mfaEnrolled) throw new MfaRequiredError(false);
-  await store.touchSession(user.sessionId);
+  // The store only writes once a minute anyway; skip the round trip when we already know it's fresh.
+  if (Date.now() - last.getTime() > 60_000) await store.touchSession(user.sessionId);
   return ctx;
 });

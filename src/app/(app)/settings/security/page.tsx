@@ -11,9 +11,11 @@ export const metadata = { title: "Security" };
 
 export default async function SecurityPage() {
   const ctx = await load(() => getTenantContext());
-  const user = await load(() => getUserContext());
-  const devices = await load(() => getMySessions.run({}));
-  const phone = await load(() => myCallPhone.run({}));
+  const [user, devices, phone] = await Promise.all([
+    load(() => getUserContext()),
+    load(() => getMySessions.run({})),
+    load(() => myCallPhone.run({})),
+  ]);
   return (
     <div className="space-y-6">
       <SecurityPanel

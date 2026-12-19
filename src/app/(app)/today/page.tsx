@@ -25,9 +25,11 @@ function period(): "morning" | "afternoon" | "evening" {
 
 export default async function TodayPage() {
   const ctx = await load(() => getTenantContext());
-  const t = await getTranslations("today");
-  const projects = can(ctx, "inventory.read") ? await load(() => listProjects.run({})) : [];
-  const day = await load(() => myDay.run({}));
+  const [t, projects, day] = await Promise.all([
+    getTranslations("today"),
+    can(ctx, "inventory.read") ? load(() => listProjects.run({})) : Promise.resolve([]),
+    load(() => myDay.run({})),
+  ]);
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
   return (
     <div className="space-y-8">
