@@ -10,7 +10,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
-import { DATA_REQUEST_CHANNELS, DATA_REQUEST_KINDS, DATA_REQUEST_STATUSES } from "@/lib/data-requests";
+import {
+  DATA_REQUEST_CHANNELS,
+  DATA_REQUEST_KINDS,
+  DATA_REQUEST_STATUSES,
+} from "@/lib/data-requests";
 
 /** Versioned privacy notice per tenant (DPDP Act s.5). Consents reference the version shown. */
 export const privacyNotices = pgTable(

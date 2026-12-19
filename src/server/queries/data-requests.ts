@@ -26,7 +26,9 @@ export const dataRequestList = defineQuery({
         contactId: dataRequests.contactId,
         contactName: contacts.name,
         erased: sql<boolean>`${contacts.anonymizedAt} is not null`,
-        leadId: sql<string | null>`(select ${leads.id} from ${leads} where ${leads.contactId} = ${dataRequests.contactId} and ${leads.deletedAt} is null order by ${leads.createdAt} desc limit 1)`,
+        leadId: sql<
+          string | null
+        >`(select ${leads.id} from ${leads} where ${leads.contactId} = ${dataRequests.contactId} and ${leads.deletedAt} is null order by ${leads.createdAt} desc limit 1)`,
         createdByName: users.name,
       })
       .from(dataRequests)

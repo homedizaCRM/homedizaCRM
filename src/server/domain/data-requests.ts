@@ -86,8 +86,7 @@ async function findContact(
   }
   if (v.email) {
     const e = normalizeEmail(v.email);
-    if (!e)
-      throw new ValidationError("Enter a valid email.", { email: ["Enter a valid email."] });
+    if (!e) throw new ValidationError("Enter a valid email.", { email: ["Enter a valid email."] });
     conds.push(eq(contacts.emailHash, blindIndex(ctx.tenantId, "email", e)));
   }
   if (!conds.length)
@@ -194,10 +193,7 @@ export async function eraseForRequest(
   if (!r.contactId) throw new ConflictError("No contact matched this request.");
   const c = r.contactId;
   const now = new Date();
-  const leadRows = await tx
-    .select({ id: leads.id })
-    .from(leads)
-    .where(eq(leads.contactId, c));
+  const leadRows = await tx.select({ id: leads.id }).from(leads).where(eq(leads.contactId, c));
   const ids = leadRows.map((l) => l.id);
   const booked = ids.length
     ? (
