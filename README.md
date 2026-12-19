@@ -280,8 +280,10 @@ notice there.
 6. Sign in as **ops@homediza.example.com** and open **/platform**: every firm, its plan, users, key
    date and monthly value, with **Extend trial 7 days** and **Make free**. Each change is written
    to that firm's own audit log with your name. Anyone else gets "Page not found".
-7. Make a real person a platform admin (after they have signed up): `pnpm platform:admin
-their@email` (runs as the database owner, never from the app).
+7. Make a real person Homediza staff (after they have signed up on the site): on GitHub,
+   **Actions → Set up demo database → Run workflow**, type their email in **Optional: email of an
+   account already signed up…**, and run it. Locally: `pnpm platform:admin their@email`. Both run
+   as the database owner, never from the app.
 8. **Online payment (Razorpay)** is ready but off. When you have keys, add on Vercel:
    `BILLING_PROVIDER=razorpay`, `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`,
    `RAZORPAY_WEBHOOK_SECRET`, `RAZORPAY_PLAN_ID` (a ₹499 monthly plan), and in Razorpay point the

@@ -2,6 +2,7 @@
  * Prepare a remote database (Supabase, RDS) from your machine:
  *   pnpm deploy:db            roles + migrations
  *   pnpm deploy:db --seed     ...and the fictional sample firm (APP_ENV=demo only)
+ *   PLATFORM_ADMIN_EMAIL=you@example.com pnpm deploy:db   ...and make that signed-up user staff
  * Reads .env.deploy (never committed). Migrations run as homediza_owner, never from Vercel.
  */
 import { spawnSync } from "node:child_process";
@@ -13,6 +14,8 @@ import {
   withAdmin,
 } from "./lib/db-admin";
 import { runMigrations } from "./migrate";
+import { setPlatformAdmin } from "./platform-admin";
+import { maskEmail } from "../src/lib/phone";
 import { describeCertText, normalizePem } from "../src/lib/pg-connection";
 
 /**
@@ -95,6 +98,24 @@ console.log(`Roles ready in database "${dbName}".`);
 await waitForOwnerLogin();
 await runMigrations();
 console.log("Migrations applied.");
+
+// Optional: make one signed-up person Homediza staff (the /platform view). Owner role only.
+const staff = process.env.PLATFORM_ADMIN_EMAIL?.trim();
+if (staff) {
+  if (!/^[^\s@]{1,64}@[^\s@]{1,255}$/.test(staff)) {
+    console.error("::error::The staff email does not look like an email address.");
+    process.exit(1);
+  }
+  try {
+    await setPlatformAdmin(staff);
+    console.log(`${maskEmail(staff)} is now Homediza staff: sign in and open /platform.`);
+  } catch {
+    console.error(
+      `::error::No account for ${maskEmail(staff)} on this site yet. Sign up there with that email first, then run this again.`,
+    );
+    process.exit(1);
+  }
+}
 
 if (process.argv.includes("--seed")) {
   // The seed reads the same settings, including the URLs built above, from this process.

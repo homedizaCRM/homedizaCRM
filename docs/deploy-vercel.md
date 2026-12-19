@@ -52,6 +52,12 @@ Supabase password yourself.
 
 It is safe to press the button again; it skips what already exists.
 
+**Make yourself Homediza staff** (to open `/platform`, the list of all firms and their plans): first
+sign up on the website with your own email. Then run the same workflow again and type that email in
+**Optional: email of an account already signed up on the site**. When the run is green, sign in and
+open `/platform`. The email shows in the run's details, which only people with access to this
+repository can see.
+
 ## Step 3: Vercel (the website)
 
 1. Go to **vercel.com** → **Add New… → Project** → **Import** the `homedizaCRM` repository. Leave

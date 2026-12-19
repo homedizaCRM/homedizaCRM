@@ -11,6 +11,11 @@ on:
         description: "Add the fictional sample firm (Sabarmati Realty)"
         type: boolean
         default: true
+      staff_email:
+        description: "Optional: email of an account already signed up on the site, to make Homediza staff (opens /platform)"
+        type: string
+        required: false
+        default: ""
 
 permissions:
   contents: read
@@ -47,6 +52,8 @@ jobs:
         env:
           DATABASE_CA_CERT: supabase
           APP_URL: https://setup.invalid
+          # Passed as data, never pasted into the command line.
+          PLATFORM_ADMIN_EMAIL: ${{ inputs.staff_email }}
         run: pnpm deploy:db ${{ inputs.seed && '--seed' || '' }}
 
       - name: Remove settings file
