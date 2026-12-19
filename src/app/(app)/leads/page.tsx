@@ -21,6 +21,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     source: one(sp.source),
     tag: one(sp.tag),
     view: one(sp.view),
+    idle: one(sp.idle),
+    followup: one(sp.followup),
+    list: one(sp.list),
     page: one(sp.page),
   };
   // Bad filter values (hand-edited URLs) fall back to the default list instead of an error page.
@@ -28,7 +31,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     listLeads
       .run(filters as Parameters<typeof listLeads.run>[0])
       .catch((e: unknown) =>
-        (e as { code?: string }).code === "validation" ? listLeads.run({}) : Promise.reject(e),
+        ["validation", "not_found"].includes((e as { code?: string }).code ?? "")
+          ? listLeads.run({})
+          : Promise.reject(e),
       ),
   );
   const t = await getTranslations("leads");
@@ -65,6 +70,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         members={data.members}
         can={data.can}
         filters={filters}
+        lists={data.lists}
+        canShareLists={data.canShareLists}
       />
     </>
   );

@@ -1,11 +1,13 @@
-import { Building2, CalendarCheck2, MapPinned, UserPlus, UsersRound } from "lucide-react";
+import { AlarmClock, ListTodo, MapPinned, PhoneCall, UserPlus } from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { EmptyState, KpiCard, SectionTitle } from "@/components/crm/blocks";
+import { KpiCard, SectionTitle } from "@/components/crm/blocks";
+import { Agenda } from "@/components/today/agenda";
 import { ProjectCard } from "@/components/crm/project-card";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
 import { can } from "@/server/policy";
-import { listMembers, listProjects } from "@/server/queries/firm";
+import { listProjects } from "@/server/queries/firm";
+import { myDay } from "@/server/queries/followups";
 import { formatDate } from "@/lib/format";
 
 export const metadata = { title: "Today" };
@@ -25,7 +27,7 @@ export default async function TodayPage() {
   const ctx = await load(() => getTenantContext());
   const t = await getTranslations("today");
   const projects = can(ctx, "inventory.read") ? await load(() => listProjects.run({})) : [];
-  const members = can(ctx, "user.read") ? await load(() => listMembers.run({})) : [];
+  const day = await load(() => myDay.run({}));
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
   return (
     <div className="space-y-8">
@@ -42,26 +44,28 @@ export default async function TodayPage() {
       </section>
 
       <section className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label={t("kpiTitle")}>
-        <KpiCard label={t("kpi.newLeads")} value="0" icon={UserPlus} />
-        <KpiCard label={t("kpi.visits")} value="0" icon={MapPinned} />
-        <KpiCard label={t("kpi.projects")} value={projects.length} icon={Building2} />
-        <KpiCard label={t("kpi.members")} value={members.length || "—"} icon={UsersRound} />
+        <KpiCard label={t("kpi.tasks")} value={day.kpi.tasksDue} icon={ListTodo} />
+        <KpiCard label={t("kpi.overdue")} value={day.kpi.overdue} icon={AlarmClock} />
+        <KpiCard label={t("kpi.visits")} value={day.kpi.visitsToday} icon={MapPinned} />
+        <KpiCard
+          label={can(ctx, "lead.read") ? t("kpi.newLeads") : t("kpi.calls")}
+          value={can(ctx, "lead.read") ? day.kpi.newToday : day.kpi.callsToday}
+          icon={can(ctx, "lead.read") ? UserPlus : PhoneCall}
+        />
       </section>
 
-      <section className="grid gap-6 lg:grid-cols-3">
-        <div className="lg:col-span-1">
-          <SectionTitle className="mb-3">{t("agendaTitle")}</SectionTitle>
-          <EmptyState icon={CalendarCheck2} title={t("agendaEmptyTitle")} body={t("agendaEmpty")} />
-        </div>
-        <div className="lg:col-span-2">
+      <Agenda day={day} />
+
+      {projects.length ? (
+        <section>
           <SectionTitle className="mb-3">{t("projectsTitle")}</SectionTitle>
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
             {projects.slice(0, 4).map((p) => (
               <ProjectCard key={p.id} p={p} href={`/inventory/projects/${p.id}`} />
             ))}
           </div>
-        </div>
-      </section>
+        </section>
+      ) : null}
     </div>
   );
 }

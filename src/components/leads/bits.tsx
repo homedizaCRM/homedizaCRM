@@ -136,7 +136,15 @@ export type LeadCardData = {
   lastActivityAt: Date;
   firstResponseDueAt?: Date | null;
   firstRespondedAt?: Date | null;
+  overdueTasks?: number;
 };
+
+/** Rose "2 overdue" chip for leads with open tasks past due. */
+export function OverdueChip({ n }: { n: number | undefined }) {
+  const t = useTranslations("leads.lists");
+  if (!n) return null;
+  return <StatusChip tone="rose">{t("overdueBadge", { n })}</StatusChip>;
+}
 
 /** Mobile list card for a lead. */
 export function LeadCard({
@@ -165,6 +173,7 @@ export function LeadCard({
             </Link>
             <StageChip name={lead.stageName} tone={lead.stageTone} />
           </div>
+          <OverdueChip n={lead.overdueTasks} />
           <SlaChip
             dueAt={lead.firstResponseDueAt ?? null}
             respondedAt={lead.firstRespondedAt ?? null}

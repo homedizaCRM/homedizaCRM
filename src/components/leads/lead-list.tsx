@@ -14,7 +14,9 @@ import { reassignLeadsAction } from "@/server/actions/leads";
 import type { LeadCapabilities, LeadListItem } from "@/server/queries/leads";
 import { formatBhk, formatDate, formatPriceRange } from "@/lib/format";
 import { LEAD_SOURCES } from "@/lib/lead-options";
-import { LeadCard, SlaChip, StageChip } from "./bits";
+import { LeadCard, OverdueChip, SlaChip, StageChip } from "./bits";
+import { SmartLists, type SmartListItem } from "./smart-lists";
+import { FOLLOWUP_FILTERS } from "@/lib/followup-options";
 
 type Stage = { id: string; name: string; tone: ChipTone; category: string };
 type Member = { userId: string; name: string };
@@ -28,6 +30,8 @@ export function LeadList({
   members,
   can,
   filters,
+  lists,
+  canShareLists,
 }: {
   items: LeadListItem[];
   total: number;
@@ -37,6 +41,8 @@ export function LeadList({
   members: Member[];
   can: LeadCapabilities;
   filters: Record<string, string | undefined>;
+  lists: SmartListItem[];
+  canShareLists: boolean;
 }) {
   const t = useTranslations("leads");
   const tc = useTranslations("common");
@@ -89,11 +95,30 @@ export function LeadList({
     ) : null;
 
   const filtered = Boolean(
-    filters.q || filters.stageId || filters.ownerId || filters.source || filters.tag,
+    filters.q ||
+    filters.stageId ||
+    filters.ownerId ||
+    filters.source ||
+    filters.tag ||
+    filters.idle ||
+    filters.followup,
+  );
+  /** What "Save as list" stores: the current filters, minus search text and paging. */
+  const saveable = Object.fromEntries(
+    (["view", "stageId", "ownerId", "source", "tag", "idle", "followup"] as const)
+      .filter((k) => filters[k])
+      .map((k) => [k, filters[k]!]),
   );
 
   return (
     <div className="space-y-4">
+      <SmartLists
+        lists={lists}
+        active={filters.list}
+        canShare={canShareLists}
+        current={saveable}
+        onPick={(id) => router.push(id ? `${path}?list=${id}` : path)}
+      />
       {/* Filters */}
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
         <div
@@ -161,6 +186,7 @@ export function LeadList({
             onChange={(e) => go({ ownerId: e.target.value || undefined })}
           >
             <option value="">{t("filters.anyOwner")}</option>
+            <option value="me">{t("filters.me")}</option>
             <option value="none">{t("filters.unassigned")}</option>
             {members.map((m) => (
               <option key={m.userId} value={m.userId}>
@@ -182,6 +208,32 @@ export function LeadList({
             </option>
           ))}
         </Select>
+        <Select
+          aria-label={t("filters.followup")}
+          className="h-10 w-auto min-w-40"
+          value={filters.followup ?? ""}
+          onChange={(e) => go({ followup: e.target.value || undefined })}
+        >
+          <option value="">{t("filters.anyFollowup")}</option>
+          {FOLLOWUP_FILTERS.map((f) => (
+            <option key={f} value={f}>
+              {t(`followupFilter.${f}`)}
+            </option>
+          ))}
+        </Select>
+        <Select
+          aria-label={t("filters.idle")}
+          className="h-10 w-auto min-w-36"
+          value={filters.idle ?? ""}
+          onChange={(e) => go({ idle: e.target.value || undefined })}
+        >
+          <option value="">{t("filters.anyIdle")}</option>
+          {(["3", "7", "14", "30"] as const).map((d) => (
+            <option key={d} value={d}>
+              {t("filters.idleDays", { n: Number(d) })}
+            </option>
+          ))}
+        </Select>
         {filters.tag ? (
           <Button variant="secondary" size="sm" onClick={() => go({ tag: undefined })}>
             #{filters.tag} ×
@@ -199,6 +251,9 @@ export function LeadList({
                 ownerId: undefined,
                 source: undefined,
                 tag: undefined,
+                idle: undefined,
+                followup: undefined,
+                list: undefined,
               });
             }}
           >
@@ -300,6 +355,7 @@ export function LeadList({
                     <TD>
                       <span className="flex flex-col items-start gap-1">
                         <StageChip name={l.stageName} tone={l.stageTone} />
+                        <OverdueChip n={l.overdueTasks} />
                         <SlaChip
                           dueAt={l.firstResponseDueAt}
                           respondedAt={l.firstRespondedAt}

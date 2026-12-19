@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq, gte, inArray, isNotNull, isNull, lt, sql, type SQL } from "drizzle-orm";
+import { and, asc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { record, type AuditActor } from "@/server/audit";
 import {
@@ -1029,7 +1029,7 @@ export async function visitsBetween(
       durationMinutes: siteVisits.durationMinutes,
       status: siteVisits.status,
       pickup: siteVisits.pickup,
-      hasPickupAddress: isNotNull(siteVisits.pickupAddressEnc),
+      hasPickupAddress: sql<boolean>`${siteVisits.pickupAddressEnc} IS NOT NULL`,
       pickupAt: siteVisits.pickupAt,
       pickupNote: siteVisits.pickupNote,
       interest: siteVisits.interest,

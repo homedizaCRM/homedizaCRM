@@ -22,6 +22,12 @@ import {
 } from "@/server/actions/leads";
 import type { ActionResult } from "@/server/ops/errors";
 import type { LeadDetail } from "@/server/queries/leads";
+import {
+  CALL_OUTCOMES,
+  VISIT_STATUSES,
+  type CallOutcome,
+  type VisitStatus,
+} from "@/lib/followup-options";
 import { formatBhk, formatDate, formatDateTime, formatINR, formatPriceRange } from "@/lib/format";
 import {
   BHK_OPTIONS,
@@ -725,6 +731,8 @@ export function Timeline({ d }: { d: LeadDetail }) {
   const ta = useTranslations("leads.activity");
   const tr = useTranslations("leads.routedBy");
   const td = useTranslations("leads.detail");
+  const tv = useTranslations("visits");
+  const tc = useTranslations("followups.call");
   const { run, pending, error } = useRun();
   const [body, setBody] = useState("");
   const label = (kind: string, data: Record<string, unknown>) => {
@@ -744,6 +752,31 @@ export function Timeline({ d }: { d: LeadDetail }) {
           ? `${text} · ${tr(routed as "sticky")}`
           : text;
       }
+      case "task_added":
+      case "task_done":
+        return ta(kind, { title: str("title") });
+      case "visit_scheduled":
+        return ta("visit_scheduled", {
+          when: typeof data.at === "string" ? formatDateTime(data.at) : "—",
+        });
+      case "visit_updated": {
+        const status = str("status");
+        return ta("visit_updated", {
+          status: (VISIT_STATUSES as readonly string[]).includes(status)
+            ? tv(`status.${status as VisitStatus}`).toLowerCase()
+            : status,
+        });
+      }
+      case "call": {
+        const o = str("outcome");
+        return ta("call", {
+          outcome: (CALL_OUTCOMES as readonly string[]).includes(o)
+            ? tc(`outcomes.${o as CallOutcome}`)
+            : o,
+        });
+      }
+      case "whatsapp":
+        return ta("whatsapp", { template: str("template") });
       case "updated":
       case "reassigned":
       case "note_added":

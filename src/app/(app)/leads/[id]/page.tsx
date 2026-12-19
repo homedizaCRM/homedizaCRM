@@ -1,6 +1,7 @@
 import { notFound } from "next/navigation";
 import { LeadDetailView } from "@/components/leads/lead-detail";
 import { load } from "@/server/ops/page";
+import { leadFollowups } from "@/server/queries/followups";
 import { getLead, leadFormOptions } from "@/server/queries/leads";
 import { storageEnabled } from "@/server/storage";
 
@@ -13,12 +14,14 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   if (!UUID.test(id)) notFound();
   const d = await load(() => getLead.run({ leadId: id }));
   const opts = await load(() => leadFormOptions.run({}));
+  const f = await load(() => leadFollowups.run({ leadId: id }));
   return (
     <LeadDetailView
       d={d}
       members={opts.members}
       projectOptions={opts.projects}
       storage={storageEnabled()}
+      f={f}
     />
   );
 }

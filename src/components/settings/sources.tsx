@@ -106,7 +106,7 @@ function useRunner() {
   return { pending, error, run };
 }
 
-function CopyField({ id, label, value }: { id: string; label: string; value: string }) {
+export function CopyField({ id, label, value }: { id: string; label: string; value: string }) {
   const tc = useTranslations("common");
   const [done, setDone] = useState(false);
   return (

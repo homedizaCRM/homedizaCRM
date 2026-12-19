@@ -1,5 +1,5 @@
 "use client";
-import { ArrowLeft, CalendarClock, MessageCircle, Phone, Sparkles } from "lucide-react";
+import { ArrowLeft, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -11,7 +11,9 @@ import { Field, Select } from "@/components/ui/input";
 import { Alert, Avatar } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/server/actions/leads";
+import type { LeadFollowups } from "@/server/queries/followups";
 import type { LeadDetail } from "@/server/queries/leads";
+import { LeadContactActions, LeadFollowupRail } from "@/components/followups/lead-followups";
 import { formatDate } from "@/lib/format";
 import { SlaChip, StageChip } from "./bits";
 import {
@@ -29,8 +31,10 @@ export function LeadDetailView({
   members,
   projectOptions,
   storage,
+  f,
 }: {
   d: LeadDetail;
+  f: LeadFollowups;
   members: { userId: string; name: string }[];
   projectOptions: { id: string; name: string }[];
   storage: boolean;
@@ -80,24 +84,13 @@ export function LeadDetailView({
               <span>{td("createdOn", { date: formatDate(d.lead.createdAt) })}</span>
             </p>
           </div>
-          <div className="flex flex-wrap gap-2">
-            {phone?.tel ? (
-              <>
-                <Button asChild variant="secondary">
-                  <a href={`tel:${phone.tel}`}>
-                    <Phone aria-hidden /> {td("call")}
-                  </a>
-                </Button>
-                <Button asChild variant="whatsapp">
-                  <a href={`https://wa.me/${phone.wa}`} target="_blank" rel="noopener noreferrer">
-                    <MessageCircle aria-hidden /> {td("whatsapp")}
-                  </a>
-                </Button>
-              </>
-            ) : phone?.masked ? (
-              <p className="text-ink-muted max-w-xs text-[12px]">{td("maskedHint")}</p>
-            ) : null}
-          </div>
+          <LeadContactActions
+            leadId={d.lead.id}
+            leadName={d.contact.name}
+            ownerName={d.lead.ownerName}
+            phone={phone}
+            f={f}
+          />
         </div>
       </div>
 
@@ -130,12 +123,7 @@ export function LeadDetailView({
 
         {/* Right rail: next task, stage, owner */}
         <aside className="space-y-4" aria-label={td("actions")}>
-          <Card className="p-5">
-            <h2 className="text-brand-900 mb-2 flex items-center gap-2 text-[17px] font-semibold">
-              <CalendarClock className="text-brand-700 size-5" aria-hidden /> {td("nextTask")}
-            </h2>
-            <p className="text-ink-muted text-[13px]">{td("nextTaskEmpty")}</p>
-          </Card>
+          <LeadFollowupRail leadId={d.lead.id} f={f} />
           <Card className="space-y-4 p-5">
             <Field label={td("stage")} htmlFor="rail-stage">
               <Select

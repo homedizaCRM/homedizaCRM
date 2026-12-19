@@ -1,7 +1,7 @@
 import "server-only";
 import { and, asc, count, desc, eq, gte, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
-import { decryptField } from "@/server/crypto";
+import { decryptField, decryptOptional } from "@/server/crypto";
 import {
   calls,
   contacts,
@@ -19,6 +19,7 @@ import {
 import {
   callingMode,
   hasWhatsappConsent,
+  MEMBER_PHONE,
   openTasks,
   TEL_HOOK,
   visitsBetween,
@@ -32,6 +33,7 @@ import { defineQuery } from "@/server/ops/define";
 import type { Tx } from "@/server/db/client";
 import { can, type PolicySubject } from "@/server/policy";
 import { istDayStart } from "@/lib/ist";
+import { maskPhone } from "@/lib/phone";
 
 async function nameMap(tx: Tx, ids: string[]) {
   if (!ids.length) return new Map<string, string>();
@@ -131,7 +133,7 @@ export const leadFollowups = defineQuery({
     return {
       openTasks: open,
       doneTasks: done,
-      visits: visits.map((v) => ({ ...v, visitAt: v.scheduledAt })),
+      visits,
       messages: msgs,
       calls: callRows,
       /** Calls this user started that still need an outcome. */
@@ -397,3 +399,20 @@ export async function overdueByLead(tx: Tx, leadIds: string[]) {
     .groupBy(tasks.leadId);
   return new Map(rows.map((r) => [r.leadId, r.n]));
 }
+
+/** Your own calling number, masked, for Settings → Security. */
+export const myCallPhone = defineQuery({
+  name: "followups.myPhone",
+  auth: "tenant",
+  permission: "app.access",
+  input: z.object({}),
+  probe: () => ({}),
+  handler: async ({ tx, ctx }) => {
+    const r = await tx
+      .select({ phoneEnc: memberships.phoneEnc })
+      .from(memberships)
+      .where(eq(memberships.userId, ctx.userId));
+    const phone = await decryptOptional(tx, ctx.tenantId, MEMBER_PHONE, r[0]?.phoneEnc ?? null);
+    return { masked: phone ? maskPhone(phone) : null };
+  },
+});

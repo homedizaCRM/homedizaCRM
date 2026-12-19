@@ -152,18 +152,28 @@
       "afternoon": "afternoon",
       "evening": "evening"
     },
-    "subtitle": "Here's your firm at a glance.",
+    "subtitle": "Your calls, follow-ups and visits for today.",
     "kpi": {
-      "projects": "Projects listed",
-      "members": "Team members",
       "newLeads": "New leads today",
-      "visits": "Site visits today"
+      "visits": "Site visits today",
+      "tasks": "Due today",
+      "overdue": "Overdue",
+      "calls": "Calls today",
+      "projects": "Projects listed",
+      "members": "Team members"
     },
     "agendaTitle": "My day",
-    "agendaEmpty": "Your follow-ups and site visits will show up here once leads arrive.",
+    "agendaEmpty": "No follow-ups due. Add tasks from a lead to plan your day.",
     "projectsTitle": "Projects you sell",
-    "agendaEmptyTitle": "Nothing due yet",
-    "kpiTitle": "At a glance"
+    "agendaEmptyTitle": "You're all caught up",
+    "kpiTitle": "At a glance",
+    "overdueTitle": "Overdue",
+    "todayTitle": "Due today",
+    "visitsTitle": "Today's site visits",
+    "visitsEmpty": "No visits today.",
+    "upcomingTitle": "Coming up this week",
+    "waitingTitle": "Waiting for your first call",
+    "waitingEmpty": "Every new lead has heard from you."
   },
   "leads": {
     "title": "Leads",
@@ -190,7 +200,13 @@
       "anyOwner": "Anyone",
       "unassigned": "Unassigned",
       "anySource": "Any source",
-      "clear": "Clear filters"
+      "clear": "Clear filters",
+      "followup": "Follow-up",
+      "anyFollowup": "Any follow-up",
+      "idle": "No activity",
+      "anyIdle": "Any time",
+      "idleDays": "{n}+ days",
+      "me": "Me"
     },
     "cols": {
       "name": "Name",
@@ -315,7 +331,7 @@
       "back": "All leads",
       "call": "Call",
       "whatsapp": "WhatsApp",
-      "maskedHint": "Numbers are hidden for your role. Calling through the firm's line arrives with telephony.",
+      "maskedHint": "Numbers are hidden for your role. Use Call to ring through the firm's line.",
       "tabs": {
         "details": "Details",
         "activity": "Activity",
@@ -351,7 +367,7 @@
       "mergeConfirm": "Merge {name} into this lead? Notes, documents and history move here. This can't be undone.",
       "merged": "Leads merged",
       "nextTask": "Next task",
-      "nextTaskEmpty": "Tasks and reminders arrive with follow-ups.",
+      "nextTaskEmpty": "Nothing planned. Add the next step so this lead doesn't go cold.",
       "actions": "Actions",
       "delete": "Delete lead",
       "deleteConfirm": "Delete this lead? It is kept for 30 days, then removed for good.",
@@ -390,7 +406,13 @@
       "imported": "Imported from a spreadsheet (row {row})",
       "contact_updated": "Contact details updated",
       "inbound": "Came in from {source}",
-      "re_enquiry": "Enquired again via {source}"
+      "re_enquiry": "Enquired again via {source}",
+      "task_added": "Task: {title}",
+      "task_done": "Done: {title}",
+      "visit_scheduled": "Site visit booked for {when}",
+      "visit_updated": "Site visit {status}",
+      "call": "Call · {outcome}",
+      "whatsapp": "WhatsApp · {template}"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -404,12 +426,70 @@
       "rule": "Assigned by a routing rule",
       "fallback": "Given to the fallback owner",
       "none": "Left unassigned"
+    },
+    "followupFilter": {
+      "overdue": "Overdue task",
+      "today": "Due today",
+      "none": "No next step",
+      "visit": "Visit booked"
+    },
+    "lists": {
+      "title": "Smart lists",
+      "save": "Save as list",
+      "name": "List name",
+      "shared": "Share with the whole firm",
+      "saved": "List saved",
+      "delete": "Delete list {name}",
+      "deleteConfirm": "Delete this list? Leads are not affected.",
+      "empty": "Filter the list, then save it here for one-click access.",
+      "overdueBadge": "{n, plural, one {# overdue} other {# overdue}}"
     }
   },
   "visits": {
     "title": "Site visits",
-    "emptyTitle": "No visits yet",
-    "emptyBody": "Visit scheduling with pickup and WhatsApp reminders arrives in M4."
+    "description": "Every visit your team has booked, with pickups.",
+    "emptyTitle": "No visits here",
+    "emptyBody": "Book a site visit from a lead's page.",
+    "range": {
+      "today": "Today",
+      "week": "Next 7 days",
+      "past": "Last 30 days"
+    },
+    "agent": "Agent",
+    "anyAgent": "Everyone",
+    "me": "Me",
+    "counts": {
+      "open": "To do",
+      "pickups": "Pickups",
+      "done": "Done"
+    },
+    "status": {
+      "scheduled": "Scheduled",
+      "confirmed": "Confirmed",
+      "done": "Done",
+      "no_show": "No-show",
+      "cancelled": "Cancelled"
+    },
+    "interest": {
+      "hot": "Hot",
+      "warm": "Warm",
+      "cold": "Cold",
+      "not_interested": "Not interested"
+    },
+    "pickup": "Pickup",
+    "pickupAt": "Pickup {time}",
+    "showAddress": "Show pickup address",
+    "noAddress": "Address removed after the visit",
+    "confirm": "Confirm",
+    "complete": "Visit done",
+    "noShow": "No-show",
+    "cancel": "Cancel visit",
+    "reschedule": "Reschedule",
+    "cancelReason": "Reason (optional)",
+    "cancelConfirm": "Cancel this visit?",
+    "duration": "{min} min",
+    "lead": "Lead",
+    "rating": "Rating {n}/5"
   },
   "bookings": {
     "title": "Bookings",
@@ -514,7 +594,8 @@
       "audit": "Audit log",
       "pipeline": "Pipeline",
       "sources": "Lead sources",
-      "routing": "Routing"
+      "routing": "Routing",
+      "whatsapp": "WhatsApp and calls"
     },
     "firm": {
       "title": "Firm profile",
@@ -897,7 +978,9 @@
     "kinds": {
       "lead_assigned": "New lead for you",
       "sla_breach": "Waiting for a first response",
-      "re_enquiry": "Enquired again"
+      "re_enquiry": "Enquired again",
+      "task_assigned": "New task for you",
+      "visit_assigned": "Site visit for you"
     }
   },
   "publicForm": {
@@ -917,5 +1000,199 @@
     "another": "Send another enquiry",
     "notFound": "This enquiry form is no longer available.",
     "poweredBy": "Powered by Homediza"
+  },
+  "followups": {
+    "tasks": {
+      "add": "Add task",
+      "edit": "Edit task",
+      "title": "What needs doing?",
+      "titlePlaceholder": "e.g. Call back about 3 BHK options",
+      "kind": "Type",
+      "priority": "Priority",
+      "due": "Due",
+      "assignee": "For",
+      "save": "Save task",
+      "delete": "Delete task",
+      "deleteConfirm": "Delete this task?",
+      "markDone": "Mark {title} done",
+      "reopen": "Reopen {title}",
+      "overdue": "Overdue",
+      "dueAt": "Due {when}",
+      "high": "High priority",
+      "kinds": {
+        "call": "Call",
+        "follow_up": "Follow up",
+        "whatsapp": "WhatsApp",
+        "meeting": "Meeting",
+        "documents": "Documents",
+        "other": "Other"
+      },
+      "priorities": {
+        "normal": "Normal",
+        "high": "High"
+      },
+      "recentDone": "Recently done",
+      "quick": {
+        "in1h": "In 1 hour",
+        "tomorrow": "Tomorrow 10 am",
+        "in3d": "In 3 days"
+      }
+    },
+    "visits": {
+      "title": "Site visits",
+      "book": "Book visit",
+      "edit": "Reschedule visit",
+      "when": "Date and time",
+      "duration": "Length",
+      "project": "Project",
+      "noProject": "Not decided",
+      "agent": "Agent",
+      "pickup": "We'll pick the buyer up",
+      "pickupAddress": "Pickup address",
+      "pickupAddressKeep": "Leave blank to keep the saved address",
+      "pickupAt": "Pickup time",
+      "pickupNote": "Cab or meeting point (optional)",
+      "pickupNotePlaceholder": "e.g. Sedan, driver Ramesh",
+      "save": "Book visit",
+      "saveChanges": "Save changes",
+      "confirmOnWhatsapp": "Send a WhatsApp confirmation",
+      "confirmNeedsConsent": "No WhatsApp consent recorded, so no confirmation will be sent.",
+      "none": "No visits booked yet.",
+      "outcomeTitle": "How did the visit go?",
+      "interest": "Buyer's interest",
+      "rating": "Rating (1–5)",
+      "feedback": "Notes",
+      "save_outcome": "Save outcome",
+      "noShowNote": "What happened? (optional)"
+    },
+    "call": {
+      "call": "Call",
+      "calling": "Calling…",
+      "ringing": "We're ringing your phone first, then the buyer. Neither number is shown.",
+      "log": "Log call",
+      "logTitle": "How did the call go?",
+      "outcome": "Outcome",
+      "note": "Notes",
+      "notePlaceholder": "What did you talk about?",
+      "minutes": "Minutes (optional)",
+      "followUp": "Plan the next call",
+      "followUpTitle": "Next step",
+      "followUpTitleDefault": "Follow-up call",
+      "when": "When",
+      "save": "Save",
+      "needPhone": "Add your own mobile number to call through the firm's line.",
+      "setPhone": "Add my number",
+      "off": "Calling isn't set up for your firm yet.",
+      "pending": "You called this lead. Log how it went.",
+      "outcomes": {
+        "interested": "Interested",
+        "call_back": "Call back later",
+        "visit_planned": "Visit planned",
+        "not_interested": "Not interested",
+        "no_answer": "No answer",
+        "busy": "Busy",
+        "switched_off": "Switched off",
+        "wrong_number": "Wrong number"
+      }
+    },
+    "whatsapp": {
+      "send": "WhatsApp",
+      "title": "Send a WhatsApp message",
+      "template": "Template",
+      "preview": "Preview",
+      "custom": "Your text for value {n}",
+      "sendNow": "Send",
+      "noConsent": "This buyer hasn't agreed to WhatsApp messages. Record their consent on the Details tab first.",
+      "noTemplates": "No templates yet. An admin can add them in Settings → WhatsApp and calls.",
+      "off": "WhatsApp isn't connected for your firm yet.",
+      "testMode": "Test mode: messages are not really sent.",
+      "sent": "Message queued",
+      "status": {
+        "queued": "Queued",
+        "sending": "Sending",
+        "sent": "Sent",
+        "delivered": "Delivered",
+        "read": "Read",
+        "failed": "Failed"
+      },
+      "messages": "Messages"
+    },
+    "settings": {
+      "title": "WhatsApp and calls",
+      "description": "Connect your WhatsApp Business number and calling line, and manage message templates.",
+      "waTitle": "WhatsApp Business",
+      "waConnected": "Connected",
+      "waTest": "Test mode",
+      "waOff": "Not connected",
+      "waHelp": "Create a WhatsApp Business app in Meta for Developers, then paste the phone number ID, a permanent access token and the app secret.",
+      "phoneNumberId": "Phone number ID",
+      "token": "Access token",
+      "appSecret": "App secret",
+      "secretSet": "Saved. Leave blank to keep it.",
+      "hookUrl": "Webhook URL (for delivery receipts)",
+      "verifyToken": "Verify token",
+      "rotate": "New webhook address",
+      "rotateConfirm": "The old webhook address stops working. Continue?",
+      "disconnect": "Disconnect",
+      "save": "Save",
+      "sent30": "Last 30 days: {sent} sent, {failed} failed",
+      "telTitle": "Calling line",
+      "telHelp": "Calls ring the agent's own mobile first, then the buyer, showing your firm's number to both. Numbers never reach the browser.",
+      "provider": "Provider",
+      "providers": {
+        "none": "Not set up",
+        "exotel": "Exotel"
+      },
+      "accountSid": "Account SID",
+      "subdomain": "Region",
+      "callerId": "Exophone (your virtual number)",
+      "apiKey": "API key",
+      "apiToken": "API token",
+      "telHook": "Status callback URL",
+      "telTest": "Test calls are on in this environment.",
+      "templatesTitle": "Message templates",
+      "templatesHelp": "Add templates exactly as approved in WhatsApp Manager. Mark each value with a number in double curly brackets, like {example}.",
+      "addTemplate": "Add template",
+      "editTemplate": "Edit template",
+      "name": "Template name (as in WhatsApp Manager)",
+      "label": "Name agents see",
+      "language": "Language",
+      "category": "Category",
+      "body": "Message text",
+      "variables": "Values",
+      "variable": "Value {n} is",
+      "fallback": "If empty, use",
+      "active": "Active",
+      "deleteTemplate": "Delete template",
+      "deleteConfirm": "Delete this template?",
+      "languages": {
+        "en": "English",
+        "hi": "Hindi",
+        "gu": "Gujarati"
+      },
+      "categories": {
+        "utility": "Utility",
+        "marketing": "Marketing"
+      },
+      "fields": {
+        "lead.first_name": "Buyer's first name",
+        "lead.name": "Buyer's full name",
+        "agent.name": "Agent's name",
+        "firm.name": "Firm name",
+        "project.name": "Project",
+        "visit.date": "Visit date",
+        "visit.time": "Visit time",
+        "custom": "Typed by the agent"
+      },
+      "noTemplates": "No templates yet.",
+      "myPhone": "My mobile for calls",
+      "myPhoneHelp": "The firm's line rings this number first when you press Call. Only you and the calling provider see it.",
+      "myPhoneSet": "Saved",
+      "phone": "Mobile number",
+      "regions": {
+        "api.exotel.com": "Singapore (api.exotel.com)",
+        "api.in.exotel.com": "Mumbai (api.in.exotel.com)"
+      }
+    }
   }
 }
