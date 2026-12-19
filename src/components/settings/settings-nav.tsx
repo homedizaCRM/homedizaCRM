@@ -5,13 +5,24 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 
 export type SettingsKey =
-  "firm" | "members" | "teams" | "roles" | "pipeline" | "security" | "privacy" | "audit";
+  | "firm"
+  | "members"
+  | "teams"
+  | "roles"
+  | "pipeline"
+  | "sources"
+  | "routing"
+  | "security"
+  | "privacy"
+  | "audit";
 const HREF: Record<SettingsKey, string> = {
   firm: "/settings",
   members: "/settings/members",
   teams: "/settings/teams",
   roles: "/settings/roles",
   pipeline: "/settings/pipeline",
+  sources: "/settings/sources",
+  routing: "/settings/routing",
   security: "/settings/security",
   privacy: "/settings/privacy",
   audit: "/settings/audit",

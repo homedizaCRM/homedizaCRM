@@ -723,6 +723,7 @@ export function DuplicatesPanel({ d }: { d: LeadDetail }) {
 
 export function Timeline({ d }: { d: LeadDetail }) {
   const ta = useTranslations("leads.activity");
+  const tr = useTranslations("leads.routedBy");
   const td = useTranslations("leads.detail");
   const { run, pending, error } = useRun();
   const [body, setBody] = useState("");
@@ -735,6 +736,14 @@ export function Timeline({ d }: { d: LeadDetail }) {
         return ta("stage_changed", { from: str("from"), to: str("to") });
       case "imported":
         return ta("imported", { row: typeof data.rowNumber === "number" ? data.rowNumber : 0 });
+      case "inbound":
+      case "re_enquiry": {
+        const routed = typeof data.routedBy === "string" ? data.routedBy : null;
+        const text = ta(kind, { source: str("sourceName") });
+        return routed && ["sticky", "rule", "fallback", "none"].includes(routed)
+          ? `${text} · ${tr(routed as "sticky")}`
+          : text;
+      }
       case "updated":
       case "reassigned":
       case "note_added":

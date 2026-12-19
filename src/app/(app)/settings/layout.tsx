@@ -12,7 +12,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
   if (can(ctx, "settings.read")) items.push("firm");
   if (can(ctx, "user.read")) items.push("members", "teams");
   if (can(ctx, "role.manage")) items.push("roles");
-  if (can(ctx, "settings.read")) items.push("pipeline");
+  if (can(ctx, "settings.read")) items.push("pipeline", "sources", "routing");
   items.push("security");
   if (can(ctx, "settings.read")) items.push("privacy");
   if (can(ctx, "audit.read")) items.push("audit");

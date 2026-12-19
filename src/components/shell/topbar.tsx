@@ -17,6 +17,7 @@ import {
 import { switchTenant } from "@/server/actions/account";
 import { authClient } from "@/lib/auth-client";
 import { CommandPalette, useCommandPalette } from "./command-palette";
+import { NotificationBell } from "./notification-bell";
 
 type Firm = { id: string; name: string; role: string };
 
@@ -78,6 +79,7 @@ export function TopBar({
       </button>
 
       <div className="ml-auto flex items-center gap-2">
+        <NotificationBell />
         <Menu>
           <MenuTrigger
             className="hidden h-10 items-center gap-2 rounded-xl px-3 hover:bg-white/10 lg:flex"

@@ -88,7 +88,7 @@ export const listLeads = defineQuery({
     ownerId: z.union([z.uuid(), z.literal("none")]).optional(),
     source: z.enum(LEAD_SOURCES).optional(),
     tag: z.string().trim().toLowerCase().max(30).optional(),
-    view: z.enum(["open", "won", "lost", "all"]).default("open"),
+    view: z.enum(["open", "waiting", "won", "lost", "all"]).default("open"),
     page: z.coerce.number().int().min(1).max(1000).default(1),
   }),
   probe: (b) => [{ stageId: b.stageId }, { ownerId: b.ownerUserId }, { q: "Bravo" }],
@@ -100,7 +100,13 @@ export const listLeads = defineQuery({
     else if (input.ownerId) conds.push(eq(leads.ownerId, input.ownerId));
     if (input.source) conds.push(eq(leads.source, input.source));
     if (input.tag) conds.push(sql`${input.tag} = ANY(${leads.tags})`);
-    if (input.view !== "all") conds.push(eq(pipelineStages.category, input.view));
+    if (input.view === "waiting")
+      conds.push(
+        eq(pipelineStages.category, "open"),
+        isNull(leads.firstRespondedAt),
+        sql`${leads.firstResponseDueAt} IS NOT NULL`,
+      );
+    else if (input.view !== "all") conds.push(eq(pipelineStages.category, input.view));
     if (input.q) {
       const phone = /\d{6,}/.test(input.q.replace(/\D/g, "")) ? normalizePhone(input.q) : null;
       if (phone) {
@@ -137,13 +143,19 @@ export const listLeads = defineQuery({
         tags: leads.tags,
         lastActivityAt: leads.lastActivityAt,
         createdAt: leads.createdAt,
+        firstResponseDueAt: leads.firstResponseDueAt,
+        firstRespondedAt: leads.firstRespondedAt,
       })
       .from(leads)
       .innerJoin(contacts, eq(contacts.id, leads.contactId))
       .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
       .leftJoin(users, eq(users.id, leads.ownerId))
       .where(where)
-      .orderBy(desc(leads.lastActivityAt), desc(leads.id))
+      .orderBy(
+        ...(input.view === "waiting"
+          ? [asc(leads.firstResponseDueAt), desc(leads.id)]
+          : [desc(leads.lastActivityAt), desc(leads.id)]),
+      )
       .limit(PAGE_SIZE)
       .offset((input.page - 1) * PAGE_SIZE);
     const rows = await base;
@@ -355,6 +367,8 @@ export const getLead = defineQuery({
         lostReason: l.lostReason,
         createdAt: l.createdAt,
         lastActivityAt: l.lastActivityAt,
+        firstResponseDueAt: l.firstResponseDueAt,
+        firstRespondedAt: l.firstRespondedAt,
         projectIds: interested.map((p) => p.id),
       },
       stage,

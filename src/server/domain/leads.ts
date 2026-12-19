@@ -75,7 +75,9 @@ export const phoneInput = z
   .nullable()
   .transform((v, ctx) => {
     if (!v) return null;
-    if (containsAadhaar(v)) {
+    // "+91…" is unambiguously a phone (Google and Meta send this form); a bare 12-digit value
+    // could be an Aadhaar number and is refused.
+    if (!v.startsWith("+") && containsAadhaar(v)) {
       ctx.addIssue({ code: "custom", message: "This looks like an Aadhaar number, not a phone." });
       return z.NEVER;
     }

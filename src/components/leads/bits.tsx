@@ -8,6 +8,7 @@ import { inputClass } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
 import { formatBhk, formatDate, formatPriceRange } from "@/lib/format";
+import { minutesUntil } from "@/lib/sla";
 
 /** A pipeline stage, in the stage's own tone. */
 export function StageChip({ name, tone }: { name: string; tone: ChipTone }) {
@@ -133,6 +134,8 @@ export type LeadCardData = {
   bhk: number[];
   localities: string[];
   lastActivityAt: Date;
+  firstResponseDueAt?: Date | null;
+  firstRespondedAt?: Date | null;
 };
 
 /** Mobile list card for a lead. */
@@ -162,6 +165,7 @@ export function LeadCard({
             </Link>
             <StageChip name={lead.stageName} tone={lead.stageTone} />
           </div>
+          <SlaChip dueAt={lead.firstResponseDueAt ?? null} respondedAt={lead.firstRespondedAt ?? null} />
           {lead.phone ? (
             <p className="text-ink-soft mt-0.5 text-[13px] tabular-nums">{lead.phone.display}</p>
           ) : null}
@@ -179,5 +183,28 @@ export function LeadCard({
         </div>
       </div>
     </div>
+  );
+}
+
+/** First-response clock: amber while waiting, rose once overdue. Nothing once answered. */
+export function SlaChip({
+  dueAt,
+  respondedAt,
+  closed = false,
+}: {
+  dueAt: Date | null;
+  respondedAt: Date | null;
+  closed?: boolean;
+}) {
+  const t = useTranslations("leads.sla");
+  if (!dueAt || respondedAt || closed) return null;
+  const min = minutesUntil(new Date(dueAt), new Date());
+  if (min >= 0 && min > 24 * 60) return null;
+  return (
+    <span suppressHydrationWarning>
+      <StatusChip tone={min < 0 ? "rose" : "amber"}>
+        {min < 0 ? t("overdue", { min: -min }) : t("dueIn", { min })}
+      </StatusChip>
+    </span>
   );
 }

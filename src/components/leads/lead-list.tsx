@@ -14,7 +14,7 @@ import { reassignLeadsAction } from "@/server/actions/leads";
 import type { LeadCapabilities, LeadListItem } from "@/server/queries/leads";
 import { formatBhk, formatDate, formatPriceRange } from "@/lib/format";
 import { LEAD_SOURCES } from "@/lib/lead-options";
-import { LeadCard, StageChip } from "./bits";
+import { LeadCard, SlaChip, StageChip } from "./bits";
 
 type Stage = { id: string; name: string; tone: ChipTone; category: string };
 type Member = { userId: string; name: string };
@@ -101,7 +101,7 @@ export function LeadList({
           aria-label={t("title")}
           className="glass-inset inline-flex rounded-full p-1"
         >
-          {(["open", "won", "lost", "all"] as const).map((v) => (
+          {(["open", "waiting", "won", "lost", "all"] as const).map((v) => (
             <button
               key={v}
               role="tab"
@@ -298,7 +298,14 @@ export function LeadList({
                       ) : null}
                     </TD>
                     <TD>
-                      <StageChip name={l.stageName} tone={l.stageTone} />
+                      <span className="flex flex-col items-start gap-1">
+                        <StageChip name={l.stageName} tone={l.stageTone} />
+                        <SlaChip
+                          dueAt={l.firstResponseDueAt}
+                          respondedAt={l.firstRespondedAt}
+                          closed={l.stageCategory !== "open"}
+                        />
+                      </span>
                     </TD>
                     <TD className="text-brand-900 font-semibold whitespace-nowrap">
                       {l.budgetMinPaise !== null || l.budgetMaxPaise !== null

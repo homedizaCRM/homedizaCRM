@@ -13,7 +13,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/server/actions/leads";
 import type { LeadDetail } from "@/server/queries/leads";
 import { formatDate } from "@/lib/format";
-import { StageChip } from "./bits";
+import { SlaChip, StageChip } from "./bits";
 import {
   ConsentPanel,
   ContactPanel,
@@ -65,6 +65,11 @@ export function LeadDetailView({
                 {d.contact.name}
               </h1>
               {d.stage ? <StageChip name={d.stage.name} tone={d.stage.tone} /> : null}
+              <SlaChip
+                dueAt={d.lead.firstResponseDueAt}
+                respondedAt={d.lead.firstRespondedAt}
+                closed={d.stage?.category !== "open"}
+              />
             </div>
             <p className="text-ink-muted mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-[13px]">
               {phone ? <span className="text-ink-soft tabular-nums">{phone.display}</span> : null}

@@ -22,6 +22,8 @@ import { leadVisible } from "@/server/domain/leads";
 import { routableMembers } from "@/server/domain/routing";
 import { env } from "@/server/env";
 import { defineQuery } from "@/server/ops/define";
+import type { TenantContext } from "@/server/context";
+import type { Tx } from "@/server/db/client";
 import { can } from "@/server/policy";
 import { INBOUND_STATUSES } from "@/lib/lead-options";
 import { minuteToHHMM } from "@/lib/sla";
@@ -225,64 +227,67 @@ export const getRouting = defineQuery({
   },
 });
 
+/** The bell: your latest notifications. A lead's name shows only if the lead is in your scope. */
+export async function notificationsFor(tx: Tx, ctx: TenantContext) {
+  await maybeSweepSla(ctx.tenantId);
+  const rows = await tx
+    .select({
+      id: notifications.id,
+      kind: notifications.kind,
+      leadId: notifications.leadId,
+      data: notifications.data,
+      readAt: notifications.readAt,
+      createdAt: notifications.createdAt,
+    })
+    .from(notifications)
+    .where(eq(notifications.userId, ctx.userId))
+    .orderBy(desc(notifications.createdAt))
+    .limit(30);
+  const unread = await tx
+    .select({ n: count() })
+    .from(notifications)
+    .where(and(eq(notifications.userId, ctx.userId), isNull(notifications.readAt)));
+  const ids = rows.map((r) => r.leadId).filter((x): x is string => !!x);
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const visible = await tx
+      .select({ id: leads.id, name: contacts.name })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(
+        and(
+          sql`${leads.id} IN (${sql.join(
+            ids.map((i) => sql`${i}::uuid`),
+            sql`, `,
+          )})`,
+          leadVisible(ctx),
+        ),
+      );
+    for (const v of visible) names.set(v.id, v.name);
+  }
+  return {
+    unread: unread[0]?.n ?? 0,
+    items: rows
+      .filter((r) => !r.leadId || names.has(r.leadId))
+      .map((r) => ({
+        id: r.id,
+        kind: r.kind,
+        leadId: r.leadId,
+        leadName: r.leadId ? names.get(r.leadId)! : null,
+        channel: typeof r.data.channel === "string" ? r.data.channel : null,
+        read: Boolean(r.readAt),
+        createdAt: r.createdAt,
+      })),
+  };
+}
+
 export const listNotifications = defineQuery({
   name: "notifications.list",
   auth: "tenant",
   permission: "app.access",
   input: z.object({}),
   probe: () => ({}),
-  handler: async ({ tx, ctx }) => {
-    await maybeSweepSla(ctx.tenantId);
-    const rows = await tx
-      .select({
-        id: notifications.id,
-        kind: notifications.kind,
-        leadId: notifications.leadId,
-        data: notifications.data,
-        readAt: notifications.readAt,
-        createdAt: notifications.createdAt,
-      })
-      .from(notifications)
-      .where(eq(notifications.userId, ctx.userId))
-      .orderBy(desc(notifications.createdAt))
-      .limit(30);
-    const unread = await tx
-      .select({ n: count() })
-      .from(notifications)
-      .where(and(eq(notifications.userId, ctx.userId), isNull(notifications.readAt)));
-    const ids = rows.map((r) => r.leadId).filter((x): x is string => !!x);
-    const names = new Map<string, string>();
-    if (ids.length) {
-      const visible = await tx
-        .select({ id: leads.id, name: contacts.name })
-        .from(leads)
-        .innerJoin(contacts, eq(contacts.id, leads.contactId))
-        .where(
-          and(
-            sql`${leads.id} IN (${sql.join(
-              ids.map((i) => sql`${i}::uuid`),
-              sql`, `,
-            )})`,
-            leadVisible(ctx),
-          ),
-        );
-      for (const v of visible) names.set(v.id, v.name);
-    }
-    return {
-      unread: unread[0]?.n ?? 0,
-      items: rows
-        .filter((r) => !r.leadId || names.has(r.leadId))
-        .map((r) => ({
-          id: r.id,
-          kind: r.kind,
-          leadId: r.leadId,
-          leadName: r.leadId ? names.get(r.leadId)! : null,
-          channel: typeof r.data.channel === "string" ? r.data.channel : null,
-          read: Boolean(r.readAt),
-          createdAt: r.createdAt,
-        })),
-    };
-  },
+  handler: ({ tx, ctx }) => notificationsFor(tx, ctx),
 });
 
 /** The hosted enquiry form. Public: the tenant comes only from the verified token. */

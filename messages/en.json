@@ -179,7 +179,8 @@
       "open": "Open",
       "won": "Won",
       "lost": "Lost",
-      "all": "All"
+      "all": "All",
+      "waiting": "Waiting"
     },
     "filters": {
       "stage": "Stage",
@@ -218,7 +219,8 @@
       "channel_partner": "Channel partner",
       "cold_call": "Cold call",
       "campaign": "Campaign",
-      "other": "Other"
+      "other": "Other",
+      "missed_call": "Missed call"
     },
     "purposes": {
       "buy": "Buy",
@@ -386,7 +388,22 @@
       "attachment_removed": "File removed",
       "merged": "Merged a duplicate lead",
       "imported": "Imported from a spreadsheet (row {row})",
-      "contact_updated": "Contact details updated"
+      "contact_updated": "Contact details updated",
+      "inbound": "Came in from {source}",
+      "re_enquiry": "Enquired again via {source}"
+    },
+    "sla": {
+      "dueIn": "Respond in {min} min",
+      "dueAt": "Respond by {time}",
+      "overdue": "Waiting {min} min",
+      "responded": "Responded",
+      "label": "First response"
+    },
+    "routedBy": {
+      "sticky": "Given to the buyer's earlier owner",
+      "rule": "Assigned by a routing rule",
+      "fallback": "Given to the fallback owner",
+      "none": "Left unassigned"
     }
   },
   "visits": {
@@ -495,7 +512,9 @@
       "security": "Security",
       "privacy": "Privacy",
       "audit": "Audit log",
-      "pipeline": "Pipeline"
+      "pipeline": "Pipeline",
+      "sources": "Lead sources",
+      "routing": "Routing"
     },
     "firm": {
       "title": "Firm profile",
@@ -741,5 +760,162 @@
       "inFile": "Repeated in this file",
       "processing": "Couldn't save"
     }
+  },
+  "inbound": {
+    "title": "Lead sources",
+    "body": "Each source has its own private web address. Leads sent there appear in your list within seconds, assigned by your routing rules.",
+    "add": "Add a source",
+    "empty": "No sources yet. Add your website form, Google or Meta ads, portal emails or a missed-call number.",
+    "channels": {
+      "web_form": "Website form",
+      "google_ads": "Google Ads lead form",
+      "meta": "Meta lead ads",
+      "portal_email": "Portal emails",
+      "missed_call": "Missed-call number",
+      "webhook": "Webhook (Zapier, Pabbly, your website)"
+    },
+    "channelHelp": {
+      "web_form": "A ready-made enquiry page you can link from your website, Instagram bio or WhatsApp. Or paste the HTML form below into your own site.",
+      "google_ads": "In Google Ads, open the lead form, choose Webhook integration and paste the URL and key below. Use “Send test data” to try it.",
+      "meta": "In your Meta app, subscribe the page to the leadgen webhook with the callback URL and verify token below. Add your app secret and a page access token here.",
+      "portal_email": "Forward 99acres, MagicBricks and Housing.com lead emails to an email-to-webhook service (Mailgun routes, Postmark inbound or a Cloudflare email worker) that posts to this URL.",
+      "missed_call": "In Exotel, Knowlarity or your missed-call provider, set this URL as the callback for missed calls.",
+      "webhook": "POST JSON with name, phone, email, budget, project and message fields. Works with Zapier, Pabbly Connect and your own website."
+    },
+    "fields": {
+      "channel": "Type",
+      "name": "Name",
+      "leadSource": "Counts as",
+      "subSource": "Detail (optional)",
+      "project": "Project",
+      "noProject": "Any project",
+      "active": "Receiving leads",
+      "url": "Web address",
+      "formUrl": "Enquiry page",
+      "verifyToken": "Verify token",
+      "googleKey": "Key",
+      "appSecret": "App secret",
+      "pageToken": "Page access token",
+      "keepSecret": "Leave empty to keep the saved value",
+      "formTitle": "Form heading",
+      "formIntro": "Short line under the heading",
+      "askEmail": "Ask for email",
+      "askBudget": "Ask for budget",
+      "askMessage": "Ask for a message",
+      "thanks": "Thank-you message",
+      "htmlSnippet": "HTML form for your website"
+    },
+    "metaMissing": "Add the app secret and page access token to start receiving Meta leads.",
+    "last30": "Last 30 days: {total} received, {created} new leads",
+    "problems": "{n, plural, one {# needs a look} other {# need a look}}",
+    "lastReceived": "Last lead {when}",
+    "never": "No leads yet",
+    "paused": "Paused",
+    "sendTest": "Send a test lead",
+    "testSent": "Test lead processed: {status}",
+    "rotate": "Change address",
+    "rotateConfirm": "The old address will stop working at once. Update it everywhere you use it. Continue?",
+    "deleteConfirm": "Delete this source and its log? Leads already created stay.",
+    "log": "Recent leads in",
+    "logEmpty": "Nothing has come in yet.",
+    "cols": {
+      "when": "When",
+      "source": "Source",
+      "status": "Result",
+      "lead": "Lead"
+    },
+    "status": {
+      "received": "Processing",
+      "created": "New lead",
+      "re_enquiry": "Existing buyer",
+      "invalid": "Couldn't use",
+      "failed": "Failed",
+      "test": "Test (ignored)"
+    },
+    "errors": {
+      "noContact": "No phone or email",
+      "phone": "Phone not valid",
+      "email": "Email not valid",
+      "name": "Name not valid",
+      "invalid": "Missing details",
+      "metaToken": "Meta page token missing",
+      "fetch": "Couldn't fetch the lead",
+      "internal": "Something went wrong"
+    },
+    "retry": "Try again",
+    "hiddenLead": "Not in your leads"
+  },
+  "routing": {
+    "title": "Routing",
+    "body": "Who gets each new inbound lead. Rules are checked from the top; the first one that matches assigns the lead.",
+    "settingsTitle": "Basics",
+    "sticky": "Returning buyers go to their earlier owner",
+    "stickyHelp": "If the phone or email is already in your firm, the lead goes to whoever owns that buyer's latest lead.",
+    "fallback": "If no rule matches",
+    "fallbackNone": "Leave unassigned (managers see it under Unassigned)",
+    "sla": "First response within",
+    "minutes": "minutes",
+    "workday": "Working hours (IST)",
+    "workdayHelp": "The clock pauses outside these hours, so a lead at 11 pm is due shortly after opening.",
+    "from": "From",
+    "to": "To",
+    "rules": "Rules",
+    "addRule": "Add a rule",
+    "editRule": "Edit rule",
+    "empty": "No rules yet. Every inbound lead goes to the fallback.",
+    "ruleName": "Rule name",
+    "when": "When a lead",
+    "anyLead": "Any lead",
+    "matchChannels": "comes from",
+    "matchSources": "counts as",
+    "matchSourceIds": "arrives at",
+    "matchProjects": "is for",
+    "matchLocalities": "mentions a locality",
+    "localitiesHint": "Type a locality and press Enter",
+    "assign": "Assign to",
+    "people": "People",
+    "team": "Team (current members)",
+    "noTeam": "No team",
+    "strategy": {
+      "round_robin": "Take turns (round robin)",
+      "single": "Always the first person"
+    },
+    "active": "On",
+    "inactive": "Off",
+    "deleteConfirm": "Delete this rule?",
+    "summary": {
+      "people": "{n, plural, one {# person} other {# people}}",
+      "team": "team {name}"
+    }
+  },
+  "notifications": {
+    "title": "Notifications",
+    "open": "Open notifications",
+    "empty": "You're all caught up.",
+    "markAll": "Mark all as read",
+    "unread": "{n, plural, one {# unread} other {# unread}}",
+    "kinds": {
+      "lead_assigned": "New lead for you",
+      "sla_breach": "Waiting for a first response",
+      "re_enquiry": "Enquired again"
+    }
+  },
+  "publicForm": {
+    "name": "Your name",
+    "phone": "Mobile number",
+    "email": "Email",
+    "budget": "Budget",
+    "budgetHint": "For example 85 L or 1.2 Cr",
+    "message": "What are you looking for?",
+    "consentContact": "I agree that {firm} may contact me about my enquiry by call, SMS or email.",
+    "consentWhatsapp": "Send me updates on WhatsApp",
+    "consentMarketing": "Tell me about new projects and offers",
+    "privacy": "Your details are shared only with {firm} and kept as their privacy notice says.",
+    "submit": "Send enquiry",
+    "sending": "Sending…",
+    "thanks": "Thank you! We'll call you shortly.",
+    "another": "Send another enquiry",
+    "notFound": "This enquiry form is no longer available.",
+    "poweredBy": "Powered by Homediza"
   }
 }
