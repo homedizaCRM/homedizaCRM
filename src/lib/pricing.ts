@@ -16,7 +16,11 @@ export type SheetInput = {
   stampDutyBps: number;
 };
 
-export type UnitInput = { carpetSqft: number | null; superSqft: number | null; floor: number | null };
+export type UnitInput = {
+  carpetSqft: number | null;
+  superSqft: number | null;
+  floor: number | null;
+};
 
 export type PriceBreakdown = {
   areaSqft: number;

@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, inArray, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -12,6 +12,8 @@ import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
   inboundSources,
   contacts,
+  towers,
+  units,
   messageTemplates,
   messages,
   smartLists,
@@ -37,6 +39,9 @@ import {
   recordConsents,
 } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
+import { applyPriceSheet, refreshProjectSummary, savePriceSheet } from "@/server/domain/inventory";
+import type { Facing } from "@/lib/inventory-options";
+import { parseINR } from "@/lib/format";
 import {
   newSourceToken,
   processInbound,
@@ -625,6 +630,224 @@ async function seedFollowups() {
     console.log("Added follow-ups: WhatsApp templates, tasks, site visits, a call and a message.");
 }
 
+/** M5 sample inventory: towers, units, price sheets and one resale flat. Fictional; idempotent. */
+async function seedInventory() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const done = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [{ n }] = (await tx.select({ n: sql<number>`count(*)::int` }).from(towers)) as [
+      { n: number },
+    ];
+    if (n > 0) return false;
+    const owner = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const projectId = async (name: string) =>
+      (await tx.select({ id: projects.id }).from(projects).where(eq(projects.name, name)))[0]?.id;
+
+    const plans = [
+      {
+        name: "Sabarmati Skyline",
+        description:
+          "Twin 14-storey towers beside the Motera stadium road, with large 3 and 4 BHK homes, a rooftop sky lounge and a two-level clubhouse.",
+        address: "Near Motera Stadium Road, Motera, Ahmedabad 380005",
+        amenities: [
+          "clubhouse",
+          "pool",
+          "gym",
+          "garden",
+          "kids_play",
+          "security",
+          "power_backup",
+          "lift",
+          "ev_charging",
+          "Rooftop sky lounge",
+        ],
+        towers: ["A", "B"],
+        floors: 14,
+        layout: [
+          { bhk: 3, carpet: 1650, superArea: 2310, facing: "east" },
+          { bhk: 3, carpet: 1680, superArea: 2350, facing: "north_east" },
+          { bhk: 4, carpet: 2280, superArea: 3190, facing: "west" },
+          { bhk: 4, carpet: 2320, superArea: 3250, facing: "south" },
+        ],
+        sheet: {
+          name: "Launch price",
+          baseRate: "10500",
+          floorRise: "40",
+          floorRiseFrom: 5,
+          charges: [
+            { label: "PLC (stadium view)", kind: "per_sqft" as const, amount: "200" },
+            { label: "Covered parking", kind: "fixed" as const, amount: "4 L" },
+            { label: "Club membership", kind: "fixed" as const, amount: "2.5 L" },
+          ],
+        },
+      },
+      {
+        name: "Visat Heights",
+        description:
+          "Value 2 and 3 BHK homes on the Visat–Gandhinagar highway, five minutes from Chandkheda metro.",
+        address: "Visat–Gandhinagar Highway, Chandkheda, Ahmedabad 382424",
+        amenities: [
+          "garden",
+          "kids_play",
+          "gym",
+          "security",
+          "cctv",
+          "lift",
+          "parking",
+          "temple",
+          "senior_corner",
+        ],
+        towers: ["A"],
+        floors: 12,
+        layout: [
+          { bhk: 2, carpet: 1000, superArea: 1400, facing: "east" },
+          { bhk: 2, carpet: 1020, superArea: 1430, facing: "west" },
+          { bhk: 3, carpet: 1320, superArea: 1850, facing: "north_east" },
+          { bhk: 3, carpet: 1350, superArea: 1890, facing: "south_east" },
+        ],
+        sheet: {
+          name: "Festive offer",
+          baseRate: "7200",
+          floorRise: "20",
+          floorRiseFrom: 4,
+          charges: [{ label: "Covered parking", kind: "fixed" as const, amount: "2.5 L" }],
+        },
+      },
+    ];
+    let unitCount = 0;
+    const demoStatus = new Map<"sold" | "booked" | "blocked", string[]>([
+      ["sold", []],
+      ["booked", []],
+      ["blocked", []],
+    ]);
+    for (const plan of plans) {
+      const pid = await projectId(plan.name);
+      if (!pid) continue;
+      await tx
+        .update(projects)
+        .set({ description: plan.description, address: plan.address, amenities: plan.amenities })
+        .where(eq(projects.id, pid));
+      for (const [ti, name] of plan.towers.entries()) {
+        const towerId = uuidv7();
+        await tx.insert(towers).values({
+          id: towerId,
+          tenantId,
+          projectId: pid,
+          name,
+          totalFloors: plan.floors,
+          position: ti,
+        });
+        for (let floor = 1; floor <= plan.floors; floor++) {
+          for (const [i, l] of plan.layout.entries()) {
+            const k = floor * 4 + i + ti * 3;
+            // Lower floors sell first; a few booked, blocked and on hold for the demo.
+            const status =
+              floor <= 2 || k % 11 === 0
+                ? ("sold" as const)
+                : k % 9 === 0
+                  ? ("booked" as const)
+                  : k % 17 === 0
+                    ? ("blocked" as const)
+                    : ("available" as const);
+            const unitId = uuidv7();
+            if (status !== "available") demoStatus.get(status)!.push(unitId);
+            await tx.insert(units).values({
+              id: unitId,
+              tenantId,
+              projectId: pid,
+              towerId,
+              unitNumber: `${name}-${floor}0${i + 1}`,
+              floor,
+              bhk: l.bhk,
+              propertyType: "apartment",
+              carpetSqft: l.carpet,
+              superSqft: l.superArea,
+              facing: l.facing as Facing,
+              createdBy: ids.owner,
+            });
+            unitCount++;
+          }
+        }
+      }
+      await savePriceSheet(tx, owner, actor, pid, null, {
+        name: plan.sheet.name,
+        effectiveFrom: "2026-10-01",
+        basis: "carpet",
+        baseRate: parseINR(plan.sheet.baseRate)!,
+        floorRise: parseINR(plan.sheet.floorRise)!,
+        floorRiseFrom: plan.sheet.floorRiseFrom,
+        charges: plan.sheet.charges.map((c) => ({
+          label: c.label,
+          kind: c.kind,
+          amount: parseINR(c.amount)!,
+        })),
+        gst: 500,
+        stampDuty: 490,
+      });
+      await applyPriceSheet(tx, actor, pid);
+    }
+    // Statuses go on after pricing, so sold and booked units also carry their launch price.
+    for (const [status, unitIds] of demoStatus)
+      if (unitIds.length) await tx.update(units).set({ status }).where(inArray(units.id, unitIds));
+    // One unit on hold by the agent for a family visiting at the weekend.
+    const [heldUnit] = await tx
+      .select({ id: units.id, projectId: units.projectId })
+      .from(units)
+      .where(and(eq(units.unitNumber, "A-702"), eq(units.status, "available")))
+      .limit(1);
+    if (heldUnit)
+      await tx
+        .update(units)
+        .set({
+          status: "hold",
+          holdBy: ids.agent,
+          holdUntil: new Date(Date.now() + 36 * 3_600_000),
+          holdNote: "Family visiting on Sunday",
+        })
+        .where(eq(units.id, heldUnit.id));
+    for (const plan of plans) {
+      const pid = await projectId(plan.name);
+      if (pid) await refreshProjectSummary(tx, pid);
+    }
+    await tx.insert(units).values({
+      id: uuidv7(),
+      tenantId,
+      listingKind: "resale",
+      unitNumber: "B-402",
+      society: "Shivalik Greens",
+      locality: "Chandkheda",
+      city: "Ahmedabad",
+      floor: 4,
+      bhk: 3,
+      propertyType: "apartment",
+      carpetSqft: 1150,
+      superSqft: 1610,
+      facing: "east",
+      pricePaise: parseINR("78 L"),
+      ageYears: 6,
+      parkings: 1,
+      notes: "Owner relocating to Pune; semi-furnished, garden-facing.",
+      createdBy: ids.owner,
+    });
+    await record(tx, actor, {
+      action: "unit.import",
+      entityType: "tenant",
+      entityId: tenantId,
+      after: { seed: true, units: unitCount + 1 },
+    });
+    return true;
+  });
+  if (done) console.log("Added inventory: towers, units, price sheets and a resale flat.");
+}
+
 async function main() {
   const exists = await withTenant({ tenantId: SEED_TENANT_ID }, (tx) =>
     tx.select({ id: tenants.id }).from(tenants).where(eq(tenants.id, SEED_TENANT_ID)).limit(1),
@@ -637,6 +860,7 @@ async function main() {
     await seedLeads();
     await seedInbound();
     await seedFollowups();
+    await seedInventory();
     return;
   }
 
@@ -798,6 +1022,7 @@ async function main() {
   await seedLeads();
   await seedInbound();
   await seedFollowups();
+  await seedInventory();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

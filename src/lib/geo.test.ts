@@ -7,7 +7,10 @@ describe("parseMapPin", () => {
     expect(
       parseMapPin("https://www.google.com/maps/place/Motera/@23.1012345,72.5987654,15z/data=x"),
     ).toEqual({ lat: 23.101235, lng: 72.598765 });
-    expect(parseMapPin("https://maps.google.com/?q=23.05,72.61")).toEqual({ lat: 23.05, lng: 72.61 });
+    expect(parseMapPin("https://maps.google.com/?q=23.05,72.61")).toEqual({
+      lat: 23.05,
+      lng: 72.61,
+    });
     expect(parseMapPin("https://www.google.com/maps/place/x/data=!3d23.0702!4d72.5171")).toEqual({
       lat: 23.0702,
       lng: 72.5171,

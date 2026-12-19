@@ -201,7 +201,9 @@ export const priceSheets = pgTable(
     effectiveFrom: date().notNull(),
     basis: priceBasis().notNull().default("carpet"),
     baseRatePaise: bigint({ mode: "bigint" }).notNull(),
-    floorRisePaise: bigint({ mode: "bigint" }).notNull().default(sql`0`),
+    floorRisePaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`0`),
     floorRiseFrom: integer().notNull().default(1),
     /** Extra charges: per sq ft (PLC, development) or fixed (parking, club). Amounts as strings of paise. */
     charges: jsonb().$type<PriceCharge[]>().notNull().default([]),

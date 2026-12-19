@@ -284,8 +284,16 @@ export const unitList = defineQuery({
       .from(projects)
       .where(isNull(projects.archivedAt))
       .orderBy(asc(projects.name));
+    const page = rows.slice(0, UNIT_PAGE);
+    const names = await nameMap(tx, [
+      ...new Set(page.map((u) => u.holdBy).filter((x): x is string => Boolean(x))),
+    ]);
     return {
-      units: rows.slice(0, UNIT_PAGE),
+      units: page.map((u) => ({
+        ...u,
+        holdByName: u.holdBy ? (names.get(u.holdBy) ?? null) : null,
+        mine: u.holdBy === ctx.userId,
+      })),
       hasMore: rows.length > UNIT_PAGE,
       page: input.page,
       projects: projectOptions,
@@ -316,3 +324,8 @@ export const developerList = defineQuery({
     return { developers: rows, can: { manage: can(ctx, "inventory.manage") } };
   },
 });
+
+export type ProjectDetail = Awaited<ReturnType<typeof projectDetail.run>>;
+export type ProjectListData = Awaited<ReturnType<typeof projectList.run>>;
+export type UnitListData = Awaited<ReturnType<typeof unitList.run>>;
+export type DeveloperListData = Awaited<ReturnType<typeof developerList.run>>;

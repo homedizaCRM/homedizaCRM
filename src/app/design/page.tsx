@@ -14,6 +14,7 @@ import { PerSqftText, PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples } from "@/components/design/followup-samples";
+import { InventorySamples } from "@/components/design/inventory-samples";
 import { InboundSamples } from "@/components/design/inbound-samples";
 import { InteractiveSamples } from "@/components/design/interactive";
 import { LeadSamples } from "@/components/design/lead-samples";
@@ -443,6 +444,14 @@ export default async function DesignPage() {
           <Card>
             <CardBody>
               <FollowupSamples />
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section title="Inventory" id="inventory">
+          <Card>
+            <CardBody>
+              <InventorySamples />
             </CardBody>
           </Card>
         </Section>

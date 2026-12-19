@@ -5,19 +5,109 @@ import { EmptyState, PageHeader } from "@/components/crm/blocks";
 import { PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip } from "@/components/crm/status-chip";
+import { AddProjectButton, DeveloperTable, UnitBrowser } from "@/components/inventory/lists";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { load } from "@/server/ops/page";
-import { listProjects } from "@/server/queries/firm";
+import { developerList, projectList, unitList } from "@/server/queries/inventory";
+import { cn } from "@/lib/cn";
 import { formatBhk, formatDate } from "@/lib/format";
+import { UNIT_STATUSES } from "@/lib/inventory-options";
+import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Inventory" };
 
-export default async function InventoryPage() {
-  const projects = await load(() => listProjects.run({}));
+const TABS = ["projects", "units", "developers"] as const;
+type SP = Record<string, string | string[] | undefined>;
+const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
+
+export default async function InventoryPage({ searchParams }: { searchParams: Promise<SP> }) {
+  const sp = await searchParams;
+  const tab = TABS.find((x) => x === sp.tab) ?? "projects";
   const t = await getTranslations("inventory");
+  const tabs = (
+    <nav aria-label={t("title")} className="glass-inset mb-5 inline-flex rounded-full p-1">
+      {TABS.map((k) => (
+        <Link
+          key={k}
+          href={k === "projects" ? "/inventory" : `/inventory?tab=${k}`}
+          aria-current={k === tab ? "page" : undefined}
+          className={cn(
+            "focus-visible:ring-brand-600 inline-flex h-9 min-w-24 items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+            k === tab ? "bg-brand-900 text-white shadow" : "text-ink-soft hover:text-brand-900",
+          )}
+        >
+          {t(`tabs.${k}`)}
+        </Link>
+      ))}
+    </nav>
+  );
+
+  if (tab === "units") {
+    const status = UNIT_STATUSES.find((s) => s === sp.status);
+    const kind = (["primary", "resale"] as const).find((k) => k === sp.kind) ?? "all";
+    const bhk = /^[1-9]$/.test(one(sp.bhk)) ? Number(one(sp.bhk)) : undefined;
+    const projectId = isUuid(one(sp.projectId)) ? one(sp.projectId) : undefined;
+    const q = one(sp.q).slice(0, 60);
+    const page = /^\d{1,3}$/.test(one(sp.page)) ? Math.max(1, Number(one(sp.page))) : 1;
+    const data = await load(() =>
+      unitList.run({
+        kind,
+        page,
+        ...(status ? { status } : {}),
+        ...(bhk ? { bhk } : {}),
+        ...(projectId ? { projectId } : {}),
+        ...(q ? { q } : {}),
+      }),
+    );
+    return (
+      <>
+        <PageHeader eyebrow={t("tabs.units")} title={t("title")} description={t("subtitle")} />
+        {tabs}
+        <UnitBrowser
+          data={data}
+          filters={{
+            kind,
+            status: status ?? "",
+            bhk: bhk ? String(bhk) : "",
+            projectId: projectId ?? "",
+            q,
+          }}
+        />
+      </>
+    );
+  }
+
+  if (tab === "developers") {
+    const data = await load(() => developerList.run({}));
+    return (
+      <>
+        <PageHeader eyebrow={t("tabs.developers")} title={t("title")} description={t("subtitle")} />
+        {tabs}
+        <DeveloperTable data={data} />
+      </>
+    );
+  }
+
+  const archived = sp.archived === "1";
+  const { projects, can } = await load(() => projectList.run({ archived }));
+  const developers = can.manage ? (await load(() => developerList.run({}))).developers : [];
   return (
     <>
-      <PageHeader eyebrow={t("projects")} title={t("title")} description={t("subtitle")} />
+      <PageHeader
+        eyebrow={t("projects")}
+        title={t("title")}
+        description={t("subtitle")}
+        actions={can.manage ? <AddProjectButton developers={developers} /> : undefined}
+      />
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        {tabs}
+        <Link
+          href={archived ? "/inventory" : "/inventory?archived=1"}
+          className="text-ink-soft hover:text-brand-900 mb-5 inline-flex h-10 items-center text-[13px] underline-offset-2 hover:underline"
+        >
+          {archived ? t("showActive") : t("showArchived")}
+        </Link>
+      </div>
       {projects.length === 0 ? (
         <EmptyState icon={Building2} title={t("emptyTitle")} body={t("emptyBody")} />
       ) : (
@@ -31,6 +121,7 @@ export default async function InventoryPage() {
                   <TH>{t("locality")}</TH>
                   <TH>{t("configuration")}</TH>
                   <TH>{t("price")}</TH>
+                  <TH>{t("tabs.units")}</TH>
                   <TH>{t("possession")}</TH>
                   <TH>{t("rera")}</TH>
                 </tr>
@@ -49,8 +140,15 @@ export default async function InventoryPage() {
                     </TD>
                     <TD>{p.locality}</TD>
                     <TD>{formatBhk(p.bhkOptions)}</TD>
-                    <TD>
+                    <TD className="whitespace-nowrap">
                       <PriceText min={p.minPricePaise} max={p.maxPricePaise} size="sm" />
+                    </TD>
+                    <TD className="text-[13px]">
+                      {p.units.total ? (
+                        t("unitsAvailable", { available: p.units.available, total: p.units.total })
+                      ) : (
+                        <span className="text-ink-muted">{t("noUnits")}</span>
+                      )}
                     </TD>
                     <TD>
                       <StatusChip status={p.status}>{t(`status.${p.status}`)}</StatusChip>
@@ -69,7 +167,16 @@ export default async function InventoryPage() {
           {/* Mobile: cards */}
           <div className="grid gap-4 md:hidden">
             {projects.map((p) => (
-              <ProjectCard key={p.id} p={p} href={`/inventory/projects/${p.id}`} />
+              <ProjectCard
+                key={p.id}
+                p={p}
+                href={`/inventory/projects/${p.id}`}
+                note={
+                  p.units.total
+                    ? t("unitsAvailable", { available: p.units.available, total: p.units.total })
+                    : undefined
+                }
+              />
             ))}
           </div>
         </>

@@ -17,7 +17,7 @@ test.describe("owner", () => {
     await expect(page).toHaveURL(/\/inventory/);
     const table = page.getByRole("table");
     await expect(table.getByText("Sabarmati Skyline")).toBeVisible();
-    await expect(table.getByText("₹1.85 – 2.72 Cr")).toBeVisible();
+    await expect(table.getByText("₹1.83 – 2.64 Cr")).toBeVisible();
     await expect(table.getByText("Koteshwar Greens")).toBeVisible();
     await expect(table.getByText("Chandkheda Central")).toBeVisible();
 

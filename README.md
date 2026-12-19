@@ -8,13 +8,14 @@ changing anything.
 
 ## Status
 
-| Milestone         | Scope                                                                                                                                          | State    |
-| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **M1 Foundation** | Auth (email + password, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI | **Done** |
-| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones       | **Done** |
-| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA  | **Done** |
-| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists           | **Done** |
-| M5 to M8          | Inventory, matching, bookings and GST, reports                                                                                                 | Next     |
+| Milestone         | Scope                                                                                                                                                   | State    |
+| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **M1 Foundation** | Auth (email + password, TOTP 2FA), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI          | **Done** |
+| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                | **Done** |
+| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA           | **Done** |
+| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                    | **Done** |
+| **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload | **Done** |
+| M6 to M8          | Matching, bookings and GST, reports                                                                                                                     | Next     |
 
 ## Run it locally
 
@@ -66,7 +67,7 @@ The firm has 2 teams, 3 developers and 6 projects in Motera, Koteshwar and Chand
 ## What to click (M1)
 
 1. Sign in as the owner, enter the emailed code, then the authenticator code. You land on **Today**.
-2. **Inventory** lists the six projects with RERA numbers and `₹1.85 – 2.72 Cr` style prices; open one.
+2. **Inventory** lists the six projects with RERA numbers and `₹1.83 – 2.64 Cr` style prices; open one.
 3. **Ctrl K** searches projects.
 4. **Settings → Members**: invite someone. The link is in the email in your terminal. Open it in
    another browser, sign in with that email and accept.
@@ -140,6 +141,34 @@ notice there.
    calling line, copy the status web addresses, and add message templates exactly as approved by
    Meta. Without them the demo runs in **Test mode**: nothing is really sent or dialled.
 6. **Settings → Security → My mobile for calls**: the mobile that rings first on click-to-call.
+
+## What to click (M5)
+
+1. Sign in as the owner and open **Inventory**. The **Projects** tab lists every project with its
+   price range and how many units are free. Use **Add project** to create one (RERA number, map
+   link, amenities, possession date) and **Archived projects** to see old ones.
+2. Open **Sabarmati Skyline**. The **Units** tab is the stacking plan: one row per floor, one tile per
+   flat, coloured by status (green available, amber on hold, grey blocked, violet booked, rose sold).
+   Switch towers with the **A / B** pills.
+3. Click a green tile. The unit card shows the full price from the active price sheet: basic cost
+   with floor rise, extra charges, agreement value, GST, stamp duty and the **all-in cost**.
+   - **Hold** keeps a flat for 2, 24, 48 or 72 hours for a buyer. Holds end by themselves; agents can
+     release their own holds, managers anyone's.
+   - **Mark as** moves a unit to blocked, booked or sold. **Edit unit** and **Delete unit** are for
+     managers.
+4. **Upload units**: download the template, fill one row per flat (tower, unit, floor, BHK, carpet,
+   price, status) and upload a CSV or Excel file. **Check file** shows new and updated units and any
+   row errors before anything is saved. Uploading again updates prices and statuses.
+5. **Price sheet** tab: base rate per sq ft, floor rise, PLC, parking, club, GST and stamp duty.
+   **Reprice units** applies it to every unsold unit.
+6. **Brochures and photos** tab: upload a PDF brochure or photos (up to 4 MB each). The first photo
+   becomes the project cover.
+7. **Inventory → Units**: every unit across projects with filters. **Add resale unit** records a flat an
+   owner is selling (society, locality, asking price); try the resale filter to find **B-402 Shivalik
+   Greens**.
+8. **Inventory → Developers**: the developers you work with and their GSTIN.
+9. Sign in as **agent@sabarmati.example.com**: agents can hold and release units but cannot edit
+   projects, towers or prices.
 
 ## Deploy a demo (Vercel + Supabase)
 

@@ -19,7 +19,16 @@ export type ProjectCardData = {
   reraNumber: string | null;
 };
 
-export async function ProjectCard({ p, href }: { p: ProjectCardData; href?: string }) {
+export async function ProjectCard({
+  p,
+  href,
+  note,
+}: {
+  p: ProjectCardData;
+  href?: string;
+  /** A short extra line under the price, such as how many units are free. */
+  note?: string;
+}) {
   const t = await getTranslations("inventory");
   const body = (
     <article className="glass-shine lift media-zoom flex h-full flex-col rounded-[var(--radius-card)] p-3">
@@ -41,6 +50,7 @@ export async function ProjectCard({ p, href }: { p: ProjectCardData; href?: stri
           <div>
             <PriceText min={p.minPricePaise} max={p.maxPricePaise} />
             <p className="text-ink-soft text-[12px]">{formatBhk(p.bhkOptions)}</p>
+            {note ? <p className="text-brand-700 text-[12px] font-medium">{note}</p> : null}
           </div>
           {p.possessionDate ? (
             <p className="text-ink-muted flex items-center gap-1 text-[12px]">
