@@ -95,6 +95,7 @@ function capabilities(ctx: TenantContext) {
     book: can(ctx, "booking.manage"),
     bookings: can(ctx, "booking.read"),
     export: canExport(ctx, "leads"),
+    privacy: can(ctx, "privacy.manage"),
   };
 }
 export type LeadCapabilities = ReturnType<typeof capabilities>;

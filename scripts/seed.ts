@@ -36,6 +36,7 @@ import {
   invoices,
   customFieldDefs,
   savedReports,
+  dataRequests,
 } from "@/server/db/schema";
 import {
   addActivity,
@@ -45,6 +46,7 @@ import {
 } from "@/server/domain/leads";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
+import { createDataRequest } from "@/server/domain/data-requests";
 import { createShare, matchesForLead } from "@/server/domain/matching";
 import {
   addDays,
@@ -969,6 +971,40 @@ async function seedReports() {
     );
 }
 
+async function seedDataRequests() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [has] = await tx.select({ id: dataRequests.id }).from(dataRequests).limit(1);
+    if (has) return false;
+    const [lead] = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(eq(contacts.name, "Sneha Kapadia"))
+      .limit(1);
+    if (!lead) return false;
+    const owner = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    await createDataRequest(tx, owner, actor, {
+      kind: "access",
+      channel: "email",
+      receivedOn: istDateKey(new Date()),
+      leadId: lead.id,
+      details: "Asked what we hold about her before she books.",
+    });
+    return true;
+  });
+  if (made) console.log("Added a sample data request (Sneha Kapadia asked to see her data).");
+}
+
 async function seedInventory() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -1202,6 +1238,7 @@ async function main() {
     await seedMatching();
     await seedBookings();
     await seedReports();
+    await seedDataRequests();
     return;
   }
 
@@ -1367,6 +1404,7 @@ async function main() {
   await seedMatching();
   await seedBookings();
   await seedReports();
+  await seedDataRequests();
   console.log(
     `Sign in with any *@sabarmati.example.com user from scripts/seed-data.ts and ${process.env.SEED_PASSWORD ? "SEED_PASSWORD" : `the password "${SEED_DEV_PASSWORD}"`}.`,
   );

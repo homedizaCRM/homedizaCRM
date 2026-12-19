@@ -18,9 +18,11 @@ import {
   bookings,
   leads,
   shareLinks,
+  dataRequests,
   tenantSettings,
 } from "@/server/db/schema";
 import { deleteObject } from "@/server/storage";
+import { DATA_REQUEST_KEEP_MONTHS } from "@/lib/data-requests";
 import { PICKUP_RETENTION_DAYS } from "@/lib/followup-options";
 
 /** Days after an invite expires, is accepted or revoked before its encrypted email is deleted. */
@@ -37,6 +39,7 @@ export const SHARE_LINK_DAYS = 90;
 export type SweepResult = {
   invitesDeleted: number;
   leadsPurged: number;
+  dataRequestsDeleted: number;
   contactsPurged: number;
   importRowsDeleted: number;
   filesDeleted: number;
@@ -203,7 +206,16 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       )
       .returning({ id: shareLinks.id });
 
+    // Closed DPDP requests are the firm's record for three years, then go.
+    const requestCutoff = new Date(now);
+    requestCutoff.setMonth(requestCutoff.getMonth() - DATA_REQUEST_KEEP_MONTHS);
+    const oldRequests = await tx
+      .delete(dataRequests)
+      .where(and(isNotNull(dataRequests.resolvedAt), lt(dataRequests.resolvedAt, requestCutoff)))
+      .returning({ id: dataRequests.id });
+
     const r: SweepResult = {
+      dataRequestsDeleted: oldRequests.length,
       invitesDeleted: removed.length,
       leadsPurged: ids.length,
       contactsPurged: orphans.length,

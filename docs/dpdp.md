@@ -7,7 +7,7 @@ Each tenant firm is the **Data Fiduciary** for its buyers' and contacts' data; H
 | --------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | --------------------------------- |
 | Notice in clear language, versioned                             | Settings → Privacy (`privacy_notices`, published versions are immutable)                      | M1                                |
 | Consent per contact: source, purpose, timestamp, notice version | `consents` table, recorded by every inbound and import flow                                   | M2 (ADR 0004)                     |
-| Access, correction, erasure requests                            | `data_requests` with an admin queue; erasure anonymises and is audited                        | M2                                |
+| Access, correction, erasure requests                            | Settings → Privacy → Data requests; data report download; erasure anonymises and is audited   | M9 (ADR 0016)                     |
 | Retention per tenant                                            | Settings → Privacy (`tenant_settings.retention`), nightly `retention.sweep` job               | M1 (job), extended each milestone |
 | Security safeguards                                             | RLS tenant isolation, AES-256-GCM field encryption with KMS envelope keys, masking, audit log | M1                                |
 | Breach response                                                 | [breach-response-runbook.md](./breach-response-runbook.md)                                    | M1                                |

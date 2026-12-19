@@ -47,6 +47,7 @@ import {
   invoiceCounters,
   customFieldDefs,
   savedReports,
+  dataRequests,
   invoicePayments,
 } from "@/server/db/schema";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
@@ -524,7 +525,34 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       userId: null,
       createdBy: owner.userId,
     });
+    const dataRequestId = uuidv7();
+    const erasureRequestId = uuidv7();
+    await tx.insert(dataRequests).values([
+      {
+        id: dataRequestId,
+        tenantId,
+        kind: "access",
+        channel: "email",
+        contactId,
+        receivedOn: "2026-04-01",
+        dueOn: "2026-05-01",
+        details: `${marker} wants a copy`,
+        createdBy: owner.userId,
+      },
+      {
+        id: erasureRequestId,
+        tenantId,
+        kind: "erasure",
+        channel: "phone",
+        contactId,
+        receivedOn: "2026-04-01",
+        dueOn: "2026-05-01",
+        createdBy: owner.userId,
+      },
+    ]);
     return {
+      dataRequestId,
+      erasureRequestId,
       customFieldId,
       savedReportId,
       bookingId,

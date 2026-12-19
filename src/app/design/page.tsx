@@ -21,6 +21,7 @@ import { MatchingSamples } from "@/components/design/matching-samples";
 import { InboundSamples } from "@/components/design/inbound-samples";
 import { InteractiveSamples } from "@/components/design/interactive";
 import { LeadSamples } from "@/components/design/lead-samples";
+import { PrivacySamples } from "@/components/design/privacy-samples";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -477,6 +478,10 @@ export default async function DesignPage() {
 
         <Section title="Reports and custom fields" id="reports">
           <ReportSamples />
+        </Section>
+
+        <Section title="Privacy requests" id="privacy">
+          <PrivacySamples />
         </Section>
 
         <Section title="Empty state and page header" id="empty">

@@ -1,5 +1,5 @@
 "use client";
-import { FileText, Mic, Square, Trash2, Upload } from "lucide-react";
+import { FileText, Mic, ShieldCheck, Square, Trash2, Upload } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -346,6 +346,7 @@ export function ContactPanel({ d }: { d: LeadDetail }) {
   const td = useTranslations("leads.detail");
   const tf = useTranslations("leads.form");
   const tc = useTranslations("common");
+  const tdr = useTranslations("dataRequests");
   const c = d.contact;
   const [open, setOpen] = useState(false);
   const [clear, setClear] = useState<("altPhone" | "email" | "pan" | "aadhaarLast4")[]>([]);
@@ -521,6 +522,14 @@ export function ContactPanel({ d }: { d: LeadDetail }) {
         <Row label={tf("pan")}>{c.panMasked ?? notSet}</Row>
         {c.aadhaarLast4 ? <Row label={tf("aadhaarLast4")}>XXXX XXXX {c.aadhaarLast4}</Row> : null}
       </dl>
+      {d.can.privacy && !c.anonymized ? (
+        <Link
+          href={`/settings/privacy?lead=${d.lead.id}`}
+          className="text-ink-muted hover:text-brand-900 focus-visible:ring-brand-600 mt-3 inline-flex min-h-10 items-center gap-1.5 rounded text-[13px] focus-visible:ring-2 focus-visible:outline-none"
+        >
+          <ShieldCheck className="size-4" aria-hidden /> {tdr("fromLeadLink")}
+        </Link>
+      ) : null}
     </Card>
   );
 }

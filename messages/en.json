@@ -2066,5 +2066,60 @@
     "pickOne": "Choose…",
     "saved": "Saved",
     "contactTitle": "More about the contact"
+  },
+  "dataRequests": {
+    "title": "Data requests",
+    "body": "When a buyer asks to see, correct or delete their data (DPDP Act), record it here and close it within 30 days.",
+    "new": "Record a request",
+    "newTitle": "Record a data request",
+    "newBody": "Find the person by their mobile number or email. Nothing you type here is stored in plain text.",
+    "kind": "Request",
+    "channel": "Received by",
+    "receivedOn": "Received on",
+    "phone": "Mobile number",
+    "phoneHint": "Or use email instead.",
+    "email": "Email",
+    "details": "What they asked",
+    "detailsHint": "Optional. Don't type phone numbers, emails or Aadhaar here.",
+    "fromLead": "For the person on the lead you came from.",
+    "record": "Record request",
+    "kinds": {
+      "access": "See my data",
+      "correction": "Correct my data",
+      "erasure": "Delete my data"
+    },
+    "channels": {
+      "email": "Email",
+      "phone": "Phone call",
+      "in_person": "In person",
+      "letter": "Letter",
+      "other": "Other"
+    },
+    "statuses": {
+      "open": "Open",
+      "done": "Done",
+      "rejected": "Rejected"
+    },
+    "overdue": "Past due",
+    "noMatch": "No one in your records matched",
+    "personErased": "Erased contact",
+    "meta": "{channel} · received {received} · due {due}",
+    "outcome": "Outcome",
+    "openLead": "Open lead",
+    "report": "Download data report",
+    "markDone": "Mark done",
+    "reject": "Reject",
+    "whatDone": "What was done",
+    "whyRejected": "Why it was rejected",
+    "erase": "Erase…",
+    "eraseTitle": "Erase {name}",
+    "eraseWhat1": "Name, phone numbers, email, PAN and your own fields are removed for good.",
+    "eraseWhat2": "Notes, timeline, tasks, messages, call notes, files and share links for their leads are deleted.",
+    "eraseWhat3": "Bookings and invoices stay for tax records, under the name “Erased contact”.",
+    "eraseConfirm": "Type ERASE to confirm",
+    "eraseNow": "Erase permanently",
+    "empty": "No data requests yet.",
+    "openCount": "{n, plural, one {# request is open} other {# requests are open}}",
+    "fromLeadLink": "Privacy request"
   }
 }

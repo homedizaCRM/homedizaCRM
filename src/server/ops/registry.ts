@@ -56,6 +56,10 @@ export type IsolationFixture = {
   invoicePaymentId: string;
   customFieldId: string;
   savedReportId: string;
+  /** An open access request about B's contact. */
+  dataRequestId: string;
+  /** An open erasure request about B's contact (the erase probe must not touch it). */
+  erasureRequestId: string;
 };
 
 /** Returns input(s) aimed at the other tenant. The isolation test checks they pass validation. */
