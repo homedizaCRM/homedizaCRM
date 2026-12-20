@@ -14,6 +14,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
+import { DEFAULT_REMINDER_SETTINGS, type ReminderSettings } from "@/lib/payment-reminders";
 
 export const tenantKind = pgEnum("tenant_kind", ["broker", "mandate_broker", "developer"]);
 
@@ -115,6 +116,11 @@ export const tenantSettings = pgTable(
     partnerProtectionDays: integer().notNull().default(90),
     /** M20: how buyers prove it is them on their portal link. */
     buyerPortalCheck: text().notNull().default("phone_digits"),
+    /** M21: automatic payment reminders to buyers (validated by `reminderSettings`). */
+    paymentReminders: jsonb()
+      .$type<ReminderSettings>()
+      .notNull()
+      .default(DEFAULT_REMINDER_SETTINGS),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],

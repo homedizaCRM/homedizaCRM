@@ -8,6 +8,7 @@ import {
   StageStepper,
 } from "@/components/bookings/booking-detail";
 import { BuyerLinkPanel } from "@/components/buyer/buyer-portal";
+import { BookingRemindersPanel } from "@/components/buyer/payment-reminders";
 import { CancelBookingButton, EditBookingButton } from "@/components/bookings/booking-forms";
 import { BookingStageChip } from "@/components/bookings/chips";
 import { PageHeader } from "@/components/crm/blocks";
@@ -17,6 +18,7 @@ import { Alert } from "@/components/ui/misc";
 import { load } from "@/server/ops/page";
 import { bookingDetail, bookingOptions } from "@/server/queries/bookings";
 import { buyerLinkQuery } from "@/server/queries/buyer-portal";
+import { bookingRemindersQuery } from "@/server/queries/payment-reminders";
 import { customPanel } from "@/server/queries/custom-fields";
 import { formatDate, formatINR, istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
@@ -26,10 +28,11 @@ export const metadata = { title: "Booking" };
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [d, custom, buyer] = await Promise.all([
+  const [d, custom, buyer, reminders] = await Promise.all([
     load(() => bookingDetail.run({ id })),
     customPanel("booking", id),
     load(() => buyerLinkQuery.run({ bookingId: id })),
+    load(() => bookingRemindersQuery.run({ bookingId: id })),
   ]);
   const t = await getTranslations("bookings");
   const b = d.booking;
@@ -159,6 +162,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
         <aside className="order-first lg:sticky lg:top-20 lg:order-none lg:self-start">
           <CommissionPanel d={d} />
           <BuyerLinkPanel d={buyer} className="mt-4" />
+          <BookingRemindersPanel d={reminders} className="mt-4" />
           {custom ? (
             <CustomFieldsPanel entity="booking" id={b.id} data={custom} className="mt-4" />
           ) : null}

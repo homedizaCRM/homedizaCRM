@@ -66,6 +66,8 @@ export const bookings = pgTable(
     loanStatus: loanStatus(),
     cancelledAt: timestamp({ withTimezone: true }),
     cancelReason: text(),
+    /** M21: automatic buyer reminders paused for this booking (e.g. the buyer asked). */
+    remindersPausedAt: timestamp({ withTimezone: true }),
     createdBy: uuid().notNull(),
     /** M8: custom field values keyed by custom_field_defs.key. */
     custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),

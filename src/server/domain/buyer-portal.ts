@@ -643,7 +643,7 @@ export async function openBuyerPortal(
   });
 }
 
-async function portalView(
+export async function portalView(
   tx: Tx,
   tenantId: string,
   bookingId: string,
@@ -839,4 +839,52 @@ export async function pruneBuyerPortal(tx: Tx, now = new Date()) {
     .where(lt(buyerPortalLinks.revokedAt, yearAgo))
     .returning({ id: buyerPortalLinks.id });
   return { codes: codes.length, sessions: sessions.length, links: links.length };
+}
+
+// ---- M21: payment statement --------------------------------------------------------------------
+
+async function firmForPdf(tx: Tx) {
+  const [firm] = await tx
+    .select({
+      name: tenants.name,
+      legalName: tenantSettings.legalName,
+      address: tenantSettings.address,
+      city: tenantSettings.city,
+    })
+    .from(tenants)
+    .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
+    .limit(1);
+  return firm ?? { name: "", legalName: null, address: null, city: null };
+}
+
+/** Staff: the statement of a booking they can see. */
+export async function statementForStaff(tx: Tx, ctx: Subject, bookingId: string, now = new Date()) {
+  const b = await getVisibleBooking(tx, ctx, bookingId);
+  return { view: await portalView(tx, ctx.tenantId, b.id, now), firm: await firmForPdf(tx) };
+}
+
+/** The buyer: the statement of their own booking, with a session for this link. Audited. */
+export async function statementForBuyer(
+  token: string,
+  session: string | null,
+  meta: Meta,
+  now = new Date(),
+) {
+  const tenantId = shareTokenTenant(token);
+  if (!tenantId) return null;
+  return withTenant({ tenantId }, async (tx) => {
+    const found = await liveLink(tx, tenantId, token);
+    if (!found) return null;
+    if (!(await liveSession(tx, tenantId, found.link.id, session, now))) return null;
+    await record(tx, systemActor(tenantId, meta), {
+      action: "buyer_portal.statement",
+      entityType: "booking",
+      entityId: found.link.bookingId,
+      after: { linkId: found.link.id },
+    });
+    return {
+      view: await portalView(tx, tenantId, found.link.bookingId, now),
+      firm: await firmForPdf(tx),
+    };
+  });
 }

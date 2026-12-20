@@ -11,6 +11,8 @@ import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
   buyerPortalLinks,
+  paymentReminders,
+  bookingPayments,
   inboundSources,
   contacts,
   towers,
@@ -55,6 +57,7 @@ import { createMandate, setMandateUnits } from "@/server/domain/mandates";
 import { createWorkflow, setWorkflowEnabled } from "@/server/domain/workflows";
 import { addPartnerLink, createInventoryShare } from "@/server/domain/sharing";
 import { createBuyerLink } from "@/server/domain/buyer-portal";
+import { saveReminderSettings } from "@/server/domain/payment-reminders";
 import { registerBuyer } from "@/server/domain/channel-partners";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
@@ -1071,7 +1074,55 @@ async function seedBuyerPortal() {
     };
     const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
     await createBuyerLink(tx, ctx, actor, kiran.id, process.env.APP_URL ?? "http://localhost:3000");
-    console.info("Added a buyer page link on Kiran Chauhan's booking.");
+    // M21: payment reminders on, by email and a WhatsApp template with the instalment fields.
+    const templateId = uuidv7();
+    await tx.insert(messageTemplates).values({
+      id: templateId,
+      tenantId,
+      name: "payment_reminder",
+      label: "Payment reminder",
+      language: "en",
+      category: "utility",
+      body: "Hi {{1}}, a reminder from {{2}}: {{3}} of {{4}} is due on {{5}}. See your payments: {{6}}",
+      variables: [
+        { field: "lead.first_name", fallback: "there" },
+        { field: "firm.name", fallback: null },
+        { field: "payment.label", fallback: null },
+        { field: "payment.amount", fallback: null },
+        { field: "payment.due_date", fallback: null },
+        { field: "buyer.link", fallback: "" },
+      ],
+    });
+    await saveReminderSettings(tx, tenantId, actor, {
+      enabled: true,
+      daysBefore: [7, 1],
+      overdueEvery: 7,
+      overdueMax: 3,
+      email: true,
+      whatsappTemplateId: templateId,
+    });
+    const [next] = await tx
+      .select({ id: bookingPayments.id, dueOn: bookingPayments.dueOn })
+      .from(bookingPayments)
+      .where(
+        and(
+          eq(bookingPayments.bookingId, kiran.id),
+          sql`${bookingPayments.receivedPaise} < ${bookingPayments.amountPaise}`,
+        ),
+      )
+      .orderBy(bookingPayments.dueOn)
+      .limit(1);
+    if (next?.dueOn)
+      await tx.insert(paymentReminders).values({
+        tenantId,
+        bookingId: kiran.id,
+        paymentId: next.id,
+        kind: "before",
+        sentOn: istDateKey(new Date(Date.now() - 6 * 86_400_000)),
+        dueOn: next.dueOn,
+        emailed: true,
+      });
+    console.info("Added a buyer page link and payment reminders on Kiran Chauhan's booking.");
   });
 }
 

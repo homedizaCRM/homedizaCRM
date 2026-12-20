@@ -509,6 +509,9 @@ type FillContext = {
   visitAt: Date | null;
   /** Set only when the server sends a share link it has just created. */
   shareUrl?: string | null;
+  /** M21: set only for a payment reminder. */
+  payment?: { label: string; amount: string; dueDate: string } | null;
+  buyerUrl?: string | null;
 };
 
 /** Resolve template variables on the server; the browser only sends a template id and custom text. */
@@ -536,7 +539,15 @@ export function fillVariables(
                     ? f.visitAt && formatTime(f.visitAt)
                     : v.field === "share.link"
                       ? (f.shareUrl ?? null)
-                      : (custom[k++] ?? null);
+                      : v.field === "payment.label"
+                        ? (f.payment?.label ?? null)
+                        : v.field === "payment.amount"
+                          ? (f.payment?.amount ?? null)
+                          : v.field === "payment.due_date"
+                            ? (f.payment?.dueDate ?? null)
+                            : v.field === "buyer.link"
+                              ? (f.buyerUrl ?? null)
+                              : (custom[k++] ?? null);
     return (value || v.fallback || "").slice(0, 200);
   });
 }
@@ -581,7 +592,12 @@ export async function queueMessageForLead(
   input: Pick<z.output<typeof sendMessageInput>, "templateId" | "custom">,
   visit: typeof siteVisits.$inferSelect | null = null,
   /** automated: sent by a workflow; it does not count as the owner's first response. */
-  extra: { shareUrl?: string; automated?: boolean } = {},
+  extra: {
+    shareUrl?: string;
+    automated?: boolean;
+    payment?: FillContext["payment"];
+    buyerUrl?: string | null;
+  } = {},
 ) {
   const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
   if (!contact.phoneEnc || contact.anonymizedAt)
@@ -613,6 +629,8 @@ export async function queueMessageForLead(
       projectName: project?.name ?? null,
       visitAt: visit?.scheduledAt ?? null,
       shareUrl: extra.shareUrl ?? null,
+      payment: extra.payment ?? null,
+      buyerUrl: extra.buyerUrl ?? null,
     },
     input.custom,
   );

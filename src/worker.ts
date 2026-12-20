@@ -7,6 +7,7 @@ import { closePools } from "@/server/db/client";
 import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
 import { processInbound, sweepSla } from "@/server/domain/inbound";
 import { bookingNudges } from "@/server/domain/bookings";
+import { sweepPaymentReminders } from "@/server/domain/payment-reminders";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
 import { mandateNudges } from "@/server/domain/mandates";
@@ -94,6 +95,10 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     const mandate = await mandateNudges(tenantId);
     if (mandate.ending || mandate.ended)
       console.log(`[worker] mandate nudges job=${job.id}`, mandate);
+    // M21: buyer payment reminders (once per instalment a day, 9 am to 8 pm IST).
+    const reminders = await sweepPaymentReminders(tenantId);
+    if (reminders.sent || reminders.skipped)
+      console.log(`[worker] payment reminders job=${job.id}`, reminders);
     const flows = await runDueWorkflows(tenantId);
     if (flows.runs) console.log(`[worker] workflows job=${job.id}`, flows);
   }

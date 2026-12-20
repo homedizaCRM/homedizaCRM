@@ -84,6 +84,10 @@ export const TEMPLATE_FIELDS = [
   "visit.date",
   "visit.time",
   "share.link",
+  "payment.label",
+  "payment.amount",
+  "payment.due_date",
+  "buyer.link",
   "custom",
 ] as const;
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];

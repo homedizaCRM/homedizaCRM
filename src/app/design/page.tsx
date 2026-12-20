@@ -559,6 +559,16 @@ export default async function DesignPage() {
             <PaymentStateChip state="due" />
             <PaymentStateChip state="overdue" />
           </div>
+          <p className="text-ink-muted mt-3 mb-2 text-[12px]">
+            Payment reminders on a booking (M21): on, paused for this booking, or off for the firm.
+            Staff see the card on the booking; buyers and staff can download a payment statement
+            PDF.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <StatusChip tone="emerald">On</StatusChip>
+            <StatusChip tone="amber">Paused</StatusChip>
+            <StatusChip tone="neutral">Off</StatusChip>
+          </div>
         </Section>
 
         <Section title="Inventory" id="inventory">

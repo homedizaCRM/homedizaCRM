@@ -1,6 +1,7 @@
 import "server-only";
 import { billingSweep } from "@/server/billing";
 import { bookingNudges } from "@/server/domain/bookings";
+import { sweepPaymentReminders } from "@/server/domain/payment-reminders";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
 import { mandateNudges } from "@/server/domain/mandates";
@@ -39,6 +40,23 @@ export async function scheduledTenantIds(): Promise<string[]> {
     }
   }
   return [...tenantIds];
+}
+
+/** M21: buyer payment reminders for every firm, for the daytime Vercel Cron (10 am IST). */
+export async function runReminders() {
+  const report = { tenants: 0, sent: 0, skipped: 0, failures: 0 };
+  for (const tenantId of await scheduledTenantIds()) {
+    report.tenants++;
+    try {
+      const r = await sweepPaymentReminders(tenantId);
+      report.sent += r.sent;
+      report.skipped += r.skipped;
+    } catch (e) {
+      report.failures++;
+      console.error("[reminders] tenant failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+  return report;
 }
 
 /**

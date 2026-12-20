@@ -41,6 +41,7 @@ export function BuyerPortalBody({
   today: string;
 }) {
   const t = useTranslations("buyer.page");
+  const tr = useTranslations("buyer.reminders");
   const tb = useTranslations("bookings");
   const u = view.unit;
   const flat = [u.towerName, u.unitNumber].filter(Boolean).join(" · ");
@@ -105,9 +106,21 @@ export function BuyerPortalBody({
 
       <Card data-testid="buyer-payments">
         <CardBody className="space-y-4">
-          <h2 className="text-brand-900 flex items-center gap-2 text-xl font-semibold tracking-tight">
-            <CalendarDays className="text-brand-600 size-5" aria-hidden /> {t("payments")}
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-brand-900 flex items-center gap-2 text-xl font-semibold tracking-tight">
+              <CalendarDays className="text-brand-600 size-5" aria-hidden /> {t("payments")}
+            </h2>
+            {view.payments.length ? (
+              <a
+                href={`/b/${token}/statement`}
+                target="_blank"
+                rel="noopener"
+                className="text-brand-800 hover:text-brand-900 focus-visible:ring-brand-600 inline-flex min-h-10 items-center gap-1.5 rounded-xl text-[13px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Download className="size-4" aria-hidden /> {tr("buyerStatement")}
+              </a>
+            ) : null}
+          </div>
           {view.payments.length === 0 ? (
             <p className="text-ink-muted text-[14px]">{t("noPayments")}</p>
           ) : (

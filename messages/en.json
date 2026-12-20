@@ -2086,6 +2086,14 @@
         "custom": "Typed by the agent",
         "share": {
           "link": "Share link (picked homes)"
+        },
+        "payment": {
+          "label": "Instalment name",
+          "amount": "Instalment amount",
+          "due_date": "Instalment due date"
+        },
+        "buyer": {
+          "link": "Buyer page link"
         }
       },
       "noTemplates": "No templates yet.",
@@ -3271,6 +3279,92 @@
       "noDocuments": "Documents your firm shares will show here.",
       "download": "Download",
       "footer": "Shared by {firm}. Questions? Call your relationship manager."
+    },
+    "statement": {
+      "title": "Payment statement",
+      "asOf": "As of {date}",
+      "rera": "RERA {n}",
+      "bookedOn": "Booked {date}",
+      "value": "Agreement value {amount}",
+      "total": "Total",
+      "paid": "Paid",
+      "pending": "Still to pay",
+      "overdue": "Overdue",
+      "col": {
+        "instalment": "Instalment",
+        "due": "Due",
+        "amount": "Amount",
+        "paid": "Paid",
+        "status": "Status"
+      },
+      "none": "No payment schedule yet.",
+      "noDate": "To be confirmed",
+      "paidOn": "on {date}",
+      "status": {
+        "paid": "Paid",
+        "part": "Part paid",
+        "due": "Due",
+        "overdue": "Overdue"
+      },
+      "disclaimer": "This statement is prepared by {firm} from its records, for the buyer and their bank. It is not a demand letter. For the exact amounts payable, refer to your agreement and the developer's demand letters.",
+      "footer": "Downloaded by {by} on {at}"
+    },
+    "reminders": {
+      "settingsTitle": "Payment reminders",
+      "settingsBody": "Remind buyers before each instalment falls due, and again while it is overdue. Reminders go out between 9 am and 8 pm, at most once a day per instalment, with a link to their buyer page.",
+      "enabled": "Send payment reminders to buyers",
+      "daysBefore": "Remind before the due date",
+      "dayOption": "{n, plural, one {# day before} other {# days before}}",
+      "overdueEvery": "While overdue, remind",
+      "overdueOption": "{n, plural, =0 {Never} one {Every day} other {Every # days}}",
+      "overdueMax": "At most (overdue reminders)",
+      "maxOption": "{n, plural, one {# time} other {# times}}",
+      "email": "Email (needs the buyer's email and their consent to be contacted)",
+      "whatsapp": "WhatsApp template",
+      "whatsappNone": "No WhatsApp",
+      "whatsappHint": "Use a template with the instalment fields (name, amount, due date) and the buyer page link. Only buyers who agreed to WhatsApp get it.",
+      "noFields": "This template has no instalment fields, so the buyer will not see the amount.",
+      "save": "Save",
+      "saved": "Saved.",
+      "cardTitle": "Payment reminders",
+      "on": "On",
+      "paused": "Paused",
+      "firmOff": "Off",
+      "firmOffBody": "Automatic reminders are off for your firm. Turn them on in Settings → Buyer page.",
+      "channels": "By {channels}",
+      "channelEmail": "email",
+      "channelWhatsapp": "WhatsApp",
+      "and": "{a} and {b}",
+      "pause": "Pause automatic reminders for this booking",
+      "pausedBody": "Automatic reminders are paused for this booking. Send now still works.",
+      "sendNow": "Send reminder now",
+      "pickInstalment": "Instalment",
+      "sentNow": "Reminder sent.",
+      "skippedNow": "Nothing was sent: {reason}",
+      "nothingOpen": "All instalments are paid.",
+      "notActive": "Reminders go only for confirmed bookings.",
+      "history": "Recent reminders",
+      "noHistory": "No reminders yet.",
+      "kind": {
+        "before": "Before due",
+        "overdue": "Overdue",
+        "manual": "Sent by hand"
+      },
+      "by": "by {name}",
+      "via": {
+        "whatsapp": "WhatsApp",
+        "email": "Email",
+        "both": "WhatsApp and email"
+      },
+      "skip": {
+        "no_channel": "no email or WhatsApp set up",
+        "no_consent": "no consent recorded",
+        "no_phone": "no mobile number",
+        "no_email": "no email on file",
+        "template_off": "the WhatsApp template is switched off"
+      },
+      "statement": "Payment statement (PDF)",
+      "buyerStatement": "Download statement (PDF)"
     }
   }
 }

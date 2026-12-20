@@ -36,7 +36,7 @@ test("a manager records a booking from the lead and tracks the buyer's payments"
   await pay.getByLabel("Payment").fill("On agreement (10%)");
   await pay.getByLabel("Amount").fill("17.5 L");
   await pay.getByRole("button", { name: "Save" }).click();
-  await expect(page.getByText("On agreement (10%)")).toBeVisible();
+  await expect(page.getByText("On agreement (10%)", { exact: true })).toBeVisible();
 
   await page.getByRole("button", { name: "Mark received" }).click();
   const rc = page.getByRole("dialog", { name: "Record a receipt" });

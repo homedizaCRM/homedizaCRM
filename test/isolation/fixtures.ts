@@ -6,6 +6,7 @@ import { blindIndex, emailHash, encryptField } from "@/server/crypto";
 import { authDb, withTenant } from "@/server/db/client";
 import {
   buyerPortalCodes,
+  paymentReminders,
   buyerPortalLinks,
   buyerPortalSessions,
   inboundLeads,
@@ -577,6 +578,16 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       label: `${marker} token`,
       dueOn: "2026-10-01",
       amountPaise: 1_00_000_00n,
+    });
+    // M21: a payment reminder that went out for the instalment.
+    await tx.insert(paymentReminders).values({
+      tenantId,
+      bookingId,
+      paymentId: bookingPaymentId,
+      kind: "before",
+      sentOn: "2026-09-24",
+      dueOn: "2026-10-01",
+      emailed: true,
     });
     // M20: the buyer's private page link on the booking.
     const buyerLinkId = uuidv7();

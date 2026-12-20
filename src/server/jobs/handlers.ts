@@ -1,6 +1,7 @@
 import "server-only";
 import { pruneSharing } from "@/server/domain/sharing";
 import { pruneBuyerPortal } from "@/server/domain/buyer-portal";
+import { prunePaymentReminders } from "@/server/domain/payment-reminders";
 import { pruneWorkflowRuns } from "@/server/domain/workflows";
 import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { record } from "@/server/audit";
@@ -63,6 +64,7 @@ export type SweepResult = {
   liveLinksDeleted: number;
   buyerLinksDeleted: number;
   buyerSessionsDeleted: number;
+  paymentRemindersDeleted: number;
 };
 
 /**
@@ -272,6 +274,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
 
     // M20: buyer page codes and sessions after a day; switched-off links after a year.
     const buyer = await pruneBuyerPortal(tx, now);
+    // M21: reminder history (ids and dates) after two years.
+    const reminders = await prunePaymentReminders(tx, now);
 
     // Closed DPDP requests are the firm's record for three years, then go.
     const requestCutoff = new Date(now);
@@ -300,6 +304,7 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       liveLinksDeleted: sharing.links,
       buyerLinksDeleted: buyer.links,
       buyerSessionsDeleted: buyer.sessions + buyer.codes,
+      paymentRemindersDeleted: reminders,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(

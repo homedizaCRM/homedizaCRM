@@ -19,3 +19,4 @@ import "./workflows";
 import "./sharing";
 import "./channel-partners";
 import "./buyer-portal";
+import "./payment-reminders";
