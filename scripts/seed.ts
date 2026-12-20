@@ -10,6 +10,7 @@ import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
+  buyerPortalLinks,
   inboundSources,
   contacts,
   towers,
@@ -53,6 +54,7 @@ import {
 import { createMandate, setMandateUnits } from "@/server/domain/mandates";
 import { createWorkflow, setWorkflowEnabled } from "@/server/domain/workflows";
 import { addPartnerLink, createInventoryShare } from "@/server/domain/sharing";
+import { createBuyerLink } from "@/server/domain/buyer-portal";
 import { registerBuyer } from "@/server/domain/channel-partners";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
@@ -1042,6 +1044,37 @@ async function seedWorkflows() {
  * M19 channel partners: Vikram Brokers (the sample partner) with a profile and three registered
  * buyers: one protected, one who booked (a payout is due) and one whose protection ended.
  */
+/** M20: a buyer page link on Kiran Chauhan's booking, so staff can open and copy it. */
+async function seedBuyerPortal() {
+  const ownerId = await ensureUser(
+    SEED_USERS.find((u) => u.key === "owner")!.email,
+    SEED_USERS.find((u) => u.key === "owner")!.name,
+  );
+  const tenantId = SEED_TENANT_ID;
+  await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: buyerPortalLinks.id }).from(buyerPortalLinks).limit(1);
+    if (has) return;
+    const [kiran] = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .innerJoin(leads, eq(leads.id, bookings.leadId))
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(eq(contacts.name, "Kiran Chauhan"))
+      .limit(1);
+    if (!kiran) return;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    await createBuyerLink(tx, ctx, actor, kiran.id, process.env.APP_URL ?? "http://localhost:3000");
+    console.info("Added a buyer page link on Kiran Chauhan's booking.");
+  });
+}
+
 async function seedChannelPartners() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -2250,6 +2283,7 @@ async function main() {
     await seedWorkflows();
     await seedSharing();
     await seedChannelPartners();
+    await seedBuyerPortal();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2424,6 +2458,7 @@ async function main() {
   await seedWorkflows();
   await seedSharing();
   await seedChannelPartners();
+  await seedBuyerPortal();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

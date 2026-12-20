@@ -21,6 +21,7 @@ import {
   notifications,
   pipelineStages,
   shareLinks,
+  buyerPortalLinks,
   siteVisits,
   tasks,
   units,
@@ -261,6 +262,15 @@ export async function eraseForRequest(
     await tx.delete(tasks).where(inArray(tasks.leadId, ids));
     await tx.delete(notifications).where(inArray(notifications.leadId, ids));
     await tx.delete(shareLinks).where(inArray(shareLinks.leadId, ids));
+    // The buyer page shows the person's booking: its links (and sessions, codes) go.
+    await tx
+      .delete(buyerPortalLinks)
+      .where(
+        inArray(
+          buyerPortalLinks.bookingId,
+          tx.select({ id: bookings.id }).from(bookings).where(inArray(bookings.leadId, ids)),
+        ),
+      );
     await tx.delete(inboundLeads).where(inArray(inboundLeads.leadId, ids));
     await tx
       .update(messages)

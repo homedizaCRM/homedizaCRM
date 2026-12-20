@@ -16,6 +16,7 @@ export default async function SettingsLayout({ children }: { children: React.Rea
     items.push("pipeline", "customFields", "sources", "routing", "whatsapp");
   if (can(ctx, "workflow.manage")) items.push("workflows");
   if (can(ctx, "channel.manage")) items.push("partners");
+  if (can(ctx, "settings.manage")) items.push("buyers");
   items.push("security");
   if (can(ctx, "settings.read")) items.push("privacy");
   if (can(ctx, "billing.manage")) items.push("billing");

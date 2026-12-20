@@ -1457,7 +1457,8 @@
       "customFields": "Custom fields",
       "billing": "Billing",
       "workflows": "Workflows",
-      "partners": "Channel partners"
+      "partners": "Channel partners",
+      "buyers": "Buyer page"
     },
     "firm": {
       "title": "Firm profile",
@@ -3170,6 +3171,106 @@
       "bookingCancelled": "Booking cancelled",
       "paidOn2": "Paid {date}",
       "noFirm": "{name}"
+    }
+  },
+  "buyer": {
+    "settings": {
+      "title": "Buyer page",
+      "body": "Each buyer who books can get a private page with their flat, payment schedule, receipts and the documents you share. Pick how buyers prove it is them before the page opens.",
+      "check": "How buyers sign in",
+      "checks": {
+        "phone_digits": "Last 4 digits of their mobile",
+        "email_code": "A 6-digit code sent to their email"
+      },
+      "checkHelp": {
+        "phone_digits": "Quick, and works for everyone with a mobile number on file.",
+        "email_code": "Safer. Buyers without an email on file will be asked to call you."
+      },
+      "save": "Save",
+      "saved": "Saved.",
+      "lock": "After 5 wrong tries the link pauses for 30 minutes. Buyers stay signed in on a device for 12 hours."
+    },
+    "card": {
+      "title": "Buyer page",
+      "body": "A private page for the buyer: their flat, payments, receipts and shared documents. No commission or notes.",
+      "make": "Make buyer link",
+      "link": "Buyer link",
+      "check": "Sign-in: {check}",
+      "opened": "Opened {n, plural, one {# time} other {# times}} · last {at}",
+      "notOpened": "Not opened yet",
+      "locked": "Paused after wrong tries",
+      "switchOff": "Switch off",
+      "switchOffTitle": "Switch off the buyer link?",
+      "switchOffBody": "The buyer is signed out and the link stops working. You can make a new link any time.",
+      "cancel": "Keep it",
+      "cancelled": "The booking is cancelled, so there is no buyer page.",
+      "askManager": "Ask a manager to share the buyer page."
+    },
+    "docs": {
+      "share": "Buyer can see",
+      "shareFor": "Show {name} on the buyer page",
+      "sharedHint": "Documents marked “Buyer can see” appear on the buyer page."
+    },
+    "page": {
+      "title": "Your home",
+      "goneTitle": "This link no longer works",
+      "goneBody": "Ask your relationship manager for a new link.",
+      "checkTitle": "Confirm it is you",
+      "digitsBody": "Enter the last 4 digits of the mobile number you gave {firm}.",
+      "digitsLabel": "Last 4 digits",
+      "codeBody": "We will email a 6-digit code to {email}.",
+      "noEmail": "We do not have an email for you. Please call {firm} to open your page.",
+      "noPhone": "We do not have a mobile number for you. Please call {firm} to open your page.",
+      "send": "Email me a code",
+      "resend": "Send a new code",
+      "sent": "Code sent to {email}. It works for 10 minutes.",
+      "codeLabel": "6-digit code",
+      "open": "Open my page",
+      "wrong": "That did not match. Please try again.",
+      "locked": "Too many tries. Please wait 30 minutes and try again, or call {firm}.",
+      "expired": "That code has expired. Send a new one.",
+      "tooMany": "Too many codes asked for. Please wait 15 minutes.",
+      "method": "Your firm changed how to sign in. Refresh the page.",
+      "privacy": "This page is private to you. Do not share the link.",
+      "hello": "Hello, {name}",
+      "signOut": "Sign out",
+      "flat": "Your flat",
+      "project": "Project",
+      "unit": "Flat",
+      "floor": "Floor {n}",
+      "bhk": "{n} BHK",
+      "carpet": "Carpet {area}",
+      "super": "Super built-up {area}",
+      "rera": "RERA {n}",
+      "stage": "Status",
+      "bookedOn": "Booked on",
+      "agreementOn": "Agreement",
+      "possessionOn": "Possession",
+      "value": "Agreement value",
+      "loan": "Home loan",
+      "rm": "Your relationship manager",
+      "payments": "Payment schedule",
+      "noPayments": "Your payment schedule will show here once it is set up.",
+      "paid": "Paid",
+      "pending": "Still to pay",
+      "overdue": "Overdue",
+      "total": "Total",
+      "due": "Due {date}",
+      "noDate": "Date to be confirmed",
+      "receivedOn": "Paid {date}",
+      "partPaid": "{paid} of {amount} paid",
+      "receipt": "Receipt",
+      "receiptOf": "Receipt for {label}",
+      "status": {
+        "paid": "Paid",
+        "part": "Part paid",
+        "due": "Due",
+        "overdue": "Overdue"
+      },
+      "documents": "Your documents",
+      "noDocuments": "Documents your firm shares will show here.",
+      "download": "Download",
+      "footer": "Shared by {firm}. Questions? Call your relationship manager."
     }
   }
 }

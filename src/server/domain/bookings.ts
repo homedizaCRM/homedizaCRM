@@ -14,6 +14,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
+import { revokeLinksForBooking } from "./buyer-portal";
 import { cancelBookingPayout, payoutForBooking, repriceBookingPayout } from "./channel-partners";
 import { diff, record, type AuditActor } from "@/server/audit";
 import { withTenant, type Tx } from "@/server/db/client";
@@ -645,6 +646,7 @@ export async function cancelBooking(
     after: { stage: "cancelled", reason: input.reason },
   });
   await cancelBookingPayout(tx, actor, b.id);
+  await revokeLinksForBooking(tx, actor, b.id, ctx.userId);
   return { id: b.id };
 }
 

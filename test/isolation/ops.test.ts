@@ -107,6 +107,7 @@ function bSecrets(): string[] {
     b.mediaId,
     b.shareId,
     b.shareToken,
+    b.buyerLinkToken,
     b.inventoryShareToken,
     b.sourceToken,
     b.marker,

@@ -270,6 +270,8 @@ export const attachments = pgTable(
     /** Set when the file is the value of a custom field of type "file" on the entity. */
     fieldKey: text(),
     storageKey: text().notNull(),
+    /** M20: a lead document the buyer may open on their portal. */
+    sharedWithBuyer: boolean().notNull().default(false),
     uploadedBy: uuid(),
     deletedAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),

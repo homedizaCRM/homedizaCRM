@@ -58,6 +58,9 @@ export type IsolationFixture = {
   channelPartnerUserId: string;
   channelRegistrationId: string;
   channelPayoutId: string;
+  /** M20: the buyer page link on B's booking, and its secret token. */
+  buyerLinkId: string;
+  buyerLinkToken: string;
   priceSheetId: string;
   mediaId: string;
   shareId: string;

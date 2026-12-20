@@ -17,6 +17,7 @@ import { FollowupSamples } from "@/components/design/followup-samples";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
+import { PaymentStateChip } from "@/components/buyer/buyer-view";
 import { PayoutStatusChip, RegistrationChip } from "@/components/channel/channel-partners";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
@@ -544,6 +545,19 @@ export default async function DesignPage() {
             <PayoutStatusChip status="due" />
             <PayoutStatusChip status="paid" />
             <PayoutStatusChip status="cancelled" />
+          </div>
+        </Section>
+
+        <Section title="Buyer page" id="buyer-page">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            A buyer&apos;s payment lines on their private page (M20): paid, part paid, due and
+            overdue. The page itself is at /b/&lt;link&gt;; staff make the link on a booking.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PaymentStateChip state="paid" />
+            <PaymentStateChip state="part" />
+            <PaymentStateChip state="due" />
+            <PaymentStateChip state="overdue" />
           </div>
         </Section>
 

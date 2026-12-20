@@ -5,6 +5,9 @@ import { loadTenantContext, type TenantContext, type UserContext } from "@/serve
 import { blindIndex, emailHash, encryptField } from "@/server/crypto";
 import { authDb, withTenant } from "@/server/db/client";
 import {
+  buyerPortalCodes,
+  buyerPortalLinks,
+  buyerPortalSessions,
   inboundLeads,
   inboundSources,
   notifications,
@@ -575,6 +578,36 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       dueOn: "2026-10-01",
       amountPaise: 1_00_000_00n,
     });
+    // M20: the buyer's private page link on the booking.
+    const buyerLinkId = uuidv7();
+    const buyerLinkToken = `${tenantId}.${randomBytes(24).toString("base64url")}`;
+    await tx.insert(buyerPortalLinks).values({
+      id: buyerLinkId,
+      tenantId,
+      bookingId,
+      tokenHash: blindIndex(tenantId, "identifier", `buyer:${buyerLinkToken}`),
+      tokenEnc: await encryptField(
+        tx,
+        tenantId,
+        { table: "buyer_portal_links", column: "token" },
+        buyerLinkToken,
+      ),
+      createdBy: owner.userId,
+    });
+    await tx.insert(buyerPortalCodes).values({
+      tenantId,
+      linkId: buyerLinkId,
+      codeHash: blindIndex(tenantId, "identifier", `buyer-code:${buyerLinkId}:123456`),
+      expiresAt: new Date(Date.now() + 10 * 60_000),
+    });
+    const buyerSessionId = uuidv7();
+    await tx.insert(buyerPortalSessions).values({
+      id: buyerSessionId,
+      tenantId,
+      linkId: buyerLinkId,
+      secretHash: blindIndex(tenantId, "identifier", `buyer-session:${buyerSessionId}:${marker}`),
+      expiresAt: new Date(Date.now() + 3_600_000),
+    });
     // M19: the partner registered the buyer; the booking created their payout.
     const channelRegistrationId = uuidv7();
     await tx.insert(channelPartnerRegistrations).values({
@@ -817,6 +850,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       partnerLinkId,
       channelRegistrationId,
       channelPayoutId,
+      buyerLinkId,
+      buyerLinkToken,
       priceSheetId,
       mediaId,
       shareId,

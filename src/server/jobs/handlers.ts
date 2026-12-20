@@ -1,5 +1,6 @@
 import "server-only";
 import { pruneSharing } from "@/server/domain/sharing";
+import { pruneBuyerPortal } from "@/server/domain/buyer-portal";
 import { pruneWorkflowRuns } from "@/server/domain/workflows";
 import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { record } from "@/server/audit";
@@ -60,6 +61,8 @@ export type SweepResult = {
   workflowRunsDeleted: number;
   holdRequestsDeleted: number;
   liveLinksDeleted: number;
+  buyerLinksDeleted: number;
+  buyerSessionsDeleted: number;
 };
 
 /**
@@ -267,6 +270,9 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
     // M18: answered partner hold requests (a partner staff name) after 180 days; ended links later.
     const sharing = await pruneSharing(tx, now);
 
+    // M20: buyer page codes and sessions after a day; switched-off links after a year.
+    const buyer = await pruneBuyerPortal(tx, now);
+
     // Closed DPDP requests are the firm's record for three years, then go.
     const requestCutoff = new Date(now);
     requestCutoff.setMonth(requestCutoff.getMonth() - DATA_REQUEST_KEEP_MONTHS);
@@ -292,6 +298,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       workflowRunsDeleted: oldRuns.length,
       holdRequestsDeleted: sharing.requests,
       liveLinksDeleted: sharing.links,
+      buyerLinksDeleted: buyer.links,
+      buyerSessionsDeleted: buyer.sessions + buyer.codes,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(

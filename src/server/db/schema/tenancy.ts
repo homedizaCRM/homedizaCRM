@@ -113,6 +113,8 @@ export const tenantSettings = pgTable(
     telHookTokenEnc: text(),
     /** M19: days a channel partner's registration protects their claim on a buyer. */
     partnerProtectionDays: integer().notNull().default(90),
+    /** M20: how buyers prove it is them on their portal link. */
+    buyerPortalCheck: text().notNull().default("phone_digits"),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],

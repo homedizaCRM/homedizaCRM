@@ -15,3 +15,4 @@ export * from "./mandates";
 export * from "./workflows";
 export * from "./sharing";
 export * from "./channel";
+export * from "./buyer-portal";

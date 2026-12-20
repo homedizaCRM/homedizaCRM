@@ -408,6 +408,7 @@ export const getLead = defineQuery({
       contentType: f.contentType,
       sizeBytes: f.sizeBytes,
       durationSec: f.durationSec,
+      sharedWithBuyer: f.sharedWithBuyer,
       createdAt: f.createdAt,
     }));
 

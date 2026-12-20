@@ -239,6 +239,13 @@
       "when": 1797774327663,
       "tag": "0033_m19_channel_partners",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797792720645,
+      "tag": "0034_m20_buyer_portal",
+      "breakpoints": true
     }
   ]
 }

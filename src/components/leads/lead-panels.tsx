@@ -20,6 +20,8 @@ import {
   uploadAttachmentAction,
   withdrawConsentAction,
 } from "@/server/actions/leads";
+import { shareWithBuyerAction } from "@/server/actions/buyer-portal";
+import { Switch } from "@/components/ui/switch";
 import type { ActionResult } from "@/server/ops/errors";
 import type { LeadDetail } from "@/server/queries/leads";
 import {
@@ -971,8 +973,34 @@ export function VoiceRecorder({
   );
 }
 
+/** On a lead document: whether the buyer page shows it. */
+export function ShareWithBuyerSwitch({
+  id,
+  name,
+  shared,
+}: {
+  id: string;
+  name: string;
+  shared: boolean;
+}) {
+  const t = useTranslations("buyer.docs");
+  const { run, pending } = useRun();
+  return (
+    <label className="text-ink-soft inline-flex h-10 items-center gap-2 text-[12px]">
+      <Switch
+        checked={shared}
+        disabled={pending}
+        onCheckedChange={(v) => run(() => shareWithBuyerAction({ attachmentId: id, shared: v }))}
+        aria-label={t("shareFor", { name })}
+      />
+      <span className="hidden sm:inline">{t("share")}</span>
+    </label>
+  );
+}
+
 export function DocumentsPanel({ d, storage }: { d: LeadDetail; storage: boolean }) {
   const td = useTranslations("leads.detail");
+  const tb = useTranslations("buyer.docs");
   const { run, pending, error, fieldErr } = useRun();
   const fileRef = useRef<HTMLInputElement>(null);
   if (!storage) return <Alert tone="info">{td("storageOff")}</Alert>;
@@ -1027,7 +1055,10 @@ export function DocumentsPanel({ d, storage }: { d: LeadDetail; storage: boolean
             </>
           ) : null}
         </div>
-        <p className="text-ink-muted mb-3 text-[12px]">{td("uploadHint")}</p>
+        <p className="text-ink-muted mb-3 text-[12px]">
+          {td("uploadHint")}
+          {d.can.update && d.bookings.length ? ` ${tb("sharedHint")}` : ""}
+        </p>
         {docs.length === 0 ? (
           <p className="text-ink-muted text-[14px]">{td("noFiles")}</p>
         ) : (
@@ -1051,6 +1082,9 @@ export function DocumentsPanel({ d, storage }: { d: LeadDetail; storage: boolean
                   </span>
                 </span>
                 <span className="flex shrink-0 items-center gap-1">
+                  {d.can.update && d.bookings.length ? (
+                    <ShareWithBuyerSwitch id={f.id} name={f.name} shared={f.sharedWithBuyer} />
+                  ) : null}
                   <Button asChild size="sm" variant="ghost">
                     <a href={`/api/files/${f.id}?download=1`}>{td("download")}</a>
                   </Button>
