@@ -40,6 +40,7 @@ const DOT: Record<NotificationKind, string> = {
   rent_due: "bg-amber-500",
   message_failed: "bg-rose-500",
   hold_request: "bg-amber-500",
+  partner_payout: "bg-emerald-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

@@ -28,3 +28,4 @@ import "./plan";
 import "./mandates";
 import "./workflows";
 import "./sharing";
+import "./channel-partners";

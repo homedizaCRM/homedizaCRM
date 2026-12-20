@@ -30,6 +30,7 @@ changing anything.
 | **M16 Workflows**        | "When this happens, do that" rules without code: new lead, stage change, site visit done or missed, booking made; tasks, WhatsApp templates (consent checked) and reminders after a wait | **Done** |
 | **M17 Workflow add-ons** | Workflows that start when a lead goes quiet, a follow-up task runs late or a buyer instalment falls due; steps that hand the lead over or move its stage; **Test on a lead**             | **Done** |
 | **M18 Shared inventory** | Share a project's live flat availability with a partner firm through a secret link; partners see free flats right now and ask for a hold, which you approve or decline                   | **Done** |
+| **M19 Channel partners** | Outside brokers register buyers and own them for a set time; a booking in that time creates their payout; partners get their own home with buyers and payouts; Accounts pays them        | **Done** |
 
 ## Run it locally
 
@@ -498,6 +499,44 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M19 channel partner portal)
+
+**Set up a partner** (Owner and Admin):
+
+1. Invite the outside broker in **Settings → Members** with the role **Channel partner** (free, no
+   paid seat).
+2. Open **Settings → Channel partners**. Choose how long a registered buyer stays the partner's
+   (30, 60, 90 or 180 days) and press **Save**. Press **Set up** next to the partner to enter their
+   business name, RERA agent number and payout (% of the agreement value).
+
+**What the partner sees** (sign in as a channel partner):
+
+1. **Today** is their own home: buyers registered, protected now, site visits done, booked, the
+   payout due and paid, and their terms.
+2. **Register a buyer** adds a buyer. The buyer is theirs for the firm's number of days. A buyer
+   the firm already has is refused, without saying who has them.
+3. Each buyer shows the stage, whether the site visit is done and until when they are protected.
+   **Your payouts** lists every payout and when it was paid.
+
+**When the buyer books:**
+
+1. Record the booking as usual. If the buyer was registered by a partner and still protected on
+   the booking date, the partner's payout is created at their rate, and they get a bell alert.
+   This also works if the buyer later came in directly on another enquiry.
+2. A tentative booking waits until it is confirmed. A new agreement value changes a payout that
+   is still due; cancelling the booking cancels an unpaid payout.
+3. **Bookings → Partner payouts** (Owner, Admin, Accounts) lists what is due. **Mark paid** takes
+   the date and the UTR or cheque number. Owner and Admin can **Change rate** for one payout.
+
+**On the lead** (staff): a note says which partner registered the buyer and until when. Owner and
+Admin can **Extend 30 days** or **Release** with a reason (no payout from then on). Everything is in
+the audit log.
+
+**Try it.** In a freshly seeded copy, sign in as `partner@sabarmati.example.com` (Vikram Brokers):
+three buyers and one payout due. The live demo was updated without re-seeding, so there: invite
+a channel partner in Members, set them up, sign in as them and register a buyer, then record a
+booking for that buyer as staff.
 
 ## Deploy a demo (Vercel + Supabase)
 

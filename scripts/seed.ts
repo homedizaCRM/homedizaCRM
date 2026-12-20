@@ -42,6 +42,7 @@ import {
   customFieldDefs,
   savedReports,
   dataRequests,
+  channelPartnerProfiles,
 } from "@/server/db/schema";
 import {
   addActivity,
@@ -52,6 +53,7 @@ import {
 import { createMandate, setMandateUnits } from "@/server/domain/mandates";
 import { createWorkflow, setWorkflowEnabled } from "@/server/domain/workflows";
 import { addPartnerLink, createInventoryShare } from "@/server/domain/sharing";
+import { registerBuyer } from "@/server/domain/channel-partners";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
 import { createDataRequest } from "@/server/domain/data-requests";
@@ -1036,6 +1038,150 @@ async function seedWorkflows() {
  * Skyview live with Sabarmati Realty, whose Partner inventory has the link; Sabarmati shares
  * Sabarmati Skyline with Navrangpura Homes, who has asked to hold a flat.
  */
+/**
+ * M19 channel partners: Vikram Brokers (the sample partner) with a profile and three registered
+ * buyers: one protected, one who booked (a payout is due) and one whose protection ended.
+ */
+async function seedChannelPartners() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [has] = await tx.select().from(channelPartnerProfiles).limit(1);
+    if (has) return;
+    const [active] = await tx
+      .select({ id: memberships.id })
+      .from(memberships)
+      .where(
+        and(
+          eq(memberships.userId, ids.partner),
+          eq(memberships.role, "channel_partner"),
+          eq(memberships.status, "active"),
+        ),
+      );
+    if (!active) return;
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const partnerActor: AuditActor = { ...actor, userId: ids.partner, kind: "user" };
+    await tx.insert(channelPartnerProfiles).values({
+      tenantId,
+      userId: ids.partner,
+      firmName: "Vikram Brokers",
+      reraNumber: "AG/GJ/AHMEDABAD/AA01234",
+      payoutBps: 100,
+      updatedBy: ids.owner,
+    });
+    const pipeline = await ensureDefaultPipeline(tx, tenantId);
+    const stage = (name: string) =>
+      pipeline.stages.find((s) => s.name === name) ?? pipeline.stages[0]!;
+    const daysAgo = (n: number) => new Date(Date.now() - n * 86_400_000);
+    const [skyline] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.name, "Sabarmati Skyline"));
+
+    // Meera Iyer was registered by the partner in the base seed.
+    const [meera] = await tx
+      .select({ id: leads.id, contactId: leads.contactId })
+      .from(leads)
+      .where(and(eq(leads.createdBy, ids.partner), isNull(leads.deletedAt)))
+      .limit(1);
+    if (meera)
+      await registerBuyer(
+        tx,
+        tenantId,
+        partnerActor,
+        { leadId: meera.id, contactId: meera.contactId, partnerUserId: ids.partner },
+        daysAgo(2),
+      );
+
+    const partnerLead = async (name: string, phone: string, at: Date, stageName: string) => {
+      const contactId = await insertContact(tx, tenantId, ids.partner, {
+        name,
+        phone: normalizePhone(phone)!,
+        altPhone: null,
+        email: null,
+        pan: null,
+        aadhaarLast4: null,
+        language: null,
+        city: "Ahmedabad",
+      });
+      await recordConsents(
+        tx,
+        tenantId,
+        contactId,
+        ids.partner,
+        { source: "channel_partner", purposes: ["servicing"] },
+        { via: "seed" },
+      );
+      const st = stage(stageName);
+      const leadId = uuidv7();
+      await tx.insert(leads).values({
+        id: leadId,
+        tenantId,
+        contactId,
+        pipelineId: pipeline.id,
+        stageId: st.id,
+        ownerId: ids.agent,
+        createdBy: ids.partner,
+        source: "channel_partner",
+        subSource: "Vikram Brokers",
+        budgetMinPaise: 80_00_000_00n,
+        budgetMaxPaise: 1_00_00_000_00n,
+        bhk: [3],
+        propertyTypes: ["apartment"],
+        localities: ["Motera"],
+        closedAt: st.category === "open" ? null : at,
+        createdAt: at,
+        lastActivityAt: at,
+        firstRespondedAt: at,
+      });
+      if (skyline)
+        await tx.insert(leadProjects).values({ tenantId, leadId, projectId: skyline.id });
+      await addActivity(tx, tenantId, leadId, ids.partner, "created", {
+        stage: st.name,
+        source: "channel_partner",
+      });
+      await registerBuyer(
+        tx,
+        tenantId,
+        partnerActor,
+        { leadId, contactId, partnerUserId: ids.partner },
+        at,
+      );
+      return leadId;
+    };
+
+    // Rohan Kapoor: registered 40 days ago and booked last week, so Vikram's payout is due.
+    const rohan = await partnerLead("Rohan Kapoor", "7000000150", daysAgo(40), "Negotiation");
+    const [unit] = skyline
+      ? await tx
+          .select({ id: units.id, pricePaise: units.pricePaise })
+          .from(units)
+          .where(and(eq(units.projectId, skyline.id), eq(units.status, "available")))
+          .orderBy(units.unitNumber)
+          .limit(1)
+      : [];
+    if (unit) {
+      const owner = {
+        userId: ids.owner,
+        role: "owner" as Role,
+        teamIds: [] as string[],
+        permissions: resolvePermissions("owner", [], []),
+        tenantId,
+      };
+      await createBooking(tx, owner, actor, {
+        leadId: rohan,
+        unitId: unit.id,
+        bookedOn: addDays(istDateKey(new Date()), -6),
+        agreementValue: unit.pricePaise ?? 92_00_000_00n,
+        ownerId: ids.agent,
+      });
+    }
+    // Sneha Pandya: registered 100 days ago and never booked, so the protection has ended.
+    await partnerLead("Sneha Pandya", "7000000151", daysAgo(100), "Contacted");
+  });
+}
+
 async function seedSharing() {
   const ownerId = await ensureUser(PARTNER_OWNER.email, PARTNER_OWNER.name);
   await maybeSetPassword(ownerId);
@@ -2103,6 +2249,7 @@ async function main() {
     await seedMandates();
     await seedWorkflows();
     await seedSharing();
+    await seedChannelPartners();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2276,6 +2423,7 @@ async function main() {
   await seedMandates();
   await seedWorkflows();
   await seedSharing();
+  await seedChannelPartners();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

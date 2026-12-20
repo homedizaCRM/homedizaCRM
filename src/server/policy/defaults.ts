@@ -76,6 +76,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "booking.manage",
     "invoice.read",
     "invoice.manage",
+    // M19: accounts pays channel partners.
+    "channel.payout",
     "report.read",
   ],
   // External partner: registers buyers, sees only what they registered, reads inventory.

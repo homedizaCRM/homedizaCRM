@@ -1,6 +1,7 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { z } from "zod";
+import { moveRegistrations, registerBuyer } from "./channel-partners";
 import { record, type AuditActor } from "@/server/audit";
 import type { TenantContext } from "@/server/context";
 import {
@@ -768,6 +769,9 @@ export async function createLead(
     entityId: leadId,
     after: { contactId, ...leadAuditView(values), projectIds },
   });
+  // M19: a partner's registration protects their claim on this buyer.
+  if (opts.asPartner)
+    await registerBuyer(tx, ctx.tenantId, actor, { leadId, contactId, partnerUserId: ctx.userId });
   if (ownerId && ownerId !== ctx.userId)
     await notify(tx, ctx.tenantId, [ownerId], "lead_assigned", leadId, { by: "manual" });
   return { status: "created", leadId, contactId };
@@ -901,6 +905,7 @@ export async function mergeLeads(
     if (Object.keys(cpatch).length)
       await tx.update(contacts).set(cpatch).where(eq(contacts.id, sc.id));
     await tx.update(consents).set({ contactId: sc.id }).where(eq(consents.contactId, mc.id));
+    await moveRegistrations(tx, mc.id, sc.id);
     await tx
       .update(leads)
       .set({ contactId: sc.id })

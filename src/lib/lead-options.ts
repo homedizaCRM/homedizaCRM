@@ -138,6 +138,7 @@ export const NOTIFICATION_KINDS = [
   "mandate_ended",
   "workflow",
   "hold_request",
+  "partner_payout",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

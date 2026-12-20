@@ -27,6 +27,9 @@ export const PERMISSIONS = [
   "lead.export",
   "contact.phone.reveal",
   "channel.lead.register",
+  // Channel partner portal (M19)
+  "channel.manage",
+  "channel.payout",
   // Follow-ups (M4)
   "task.manage",
   "visit.read",
@@ -107,6 +110,7 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "lead.export",
       "contact.phone.reveal",
       "channel.lead.register",
+      "channel.manage",
     ],
   },
   { key: "followups", permissions: ["task.manage", "visit.read", "visit.manage"] },
@@ -125,7 +129,13 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
   },
   {
     key: "bookings",
-    permissions: ["booking.read", "booking.manage", "invoice.read", "invoice.manage"],
+    permissions: [
+      "booking.read",
+      "booking.manage",
+      "invoice.read",
+      "invoice.manage",
+      "channel.payout",
+    ],
   },
   { key: "reports", permissions: ["report.read"] },
 ];

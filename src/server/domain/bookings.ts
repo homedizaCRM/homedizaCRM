@@ -14,6 +14,7 @@ import {
   sql,
 } from "drizzle-orm";
 import { z } from "zod";
+import { cancelBookingPayout, payoutForBooking, repriceBookingPayout } from "./channel-partners";
 import { diff, record, type AuditActor } from "@/server/audit";
 import { withTenant, type Tx } from "@/server/db/client";
 import {
@@ -448,7 +449,10 @@ export async function createBooking(
       tokenPaise: str(input.tokenAmount ?? null),
     },
   });
-  if (!input.tentative) await markLeadWon(tx, ctx, actor, lead.id);
+  if (!input.tentative) {
+    await markLeadWon(tx, ctx, actor, lead.id);
+    await payoutForBooking(tx, actor, id);
+  }
   return { id };
 }
 
@@ -521,6 +525,8 @@ export async function updateBooking(
     entityId: b.id,
     ...diff(view(pick(b)), view(values)),
   });
+  if (values.agreementValuePaise !== b.agreementValuePaise)
+    await repriceBookingPayout(tx, actor, b.id, values.agreementValuePaise);
   return { id: b.id };
 }
 
@@ -590,7 +596,10 @@ export async function setBookingStage(
     before: { stage: b.stage },
     after: { stage: input.stage, ...dates },
   });
-  if (b.stage === "tentative") await markLeadWon(tx, ctx, actor, b.leadId);
+  if (b.stage === "tentative") {
+    await markLeadWon(tx, ctx, actor, b.leadId);
+    await payoutForBooking(tx, actor, b.id);
+  }
   return { id: b.id };
 }
 
@@ -635,6 +644,7 @@ export async function cancelBooking(
     before: { stage: b.stage },
     after: { stage: "cancelled", reason: input.reason },
   });
+  await cancelBookingPayout(tx, actor, b.id);
   return { id: b.id };
 }
 

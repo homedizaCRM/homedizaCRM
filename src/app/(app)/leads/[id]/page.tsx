@@ -2,6 +2,7 @@ import { notFound } from "next/navigation";
 import { LeadDetailView } from "@/components/leads/lead-detail";
 import { load } from "@/server/ops/page";
 import { leadFollowups } from "@/server/queries/followups";
+import { leadRegistration } from "@/server/queries/channel-partners";
 import { customPanel } from "@/server/queries/custom-fields";
 import { getLead, leadFormOptions } from "@/server/queries/leads";
 import { leadMatches } from "@/server/queries/matching";
@@ -15,12 +16,13 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   // Everything the screen needs, fetched at once rather than one after another.
-  const [d, opts, f, m, leadCustom] = await Promise.all([
+  const [d, opts, f, m, leadCustom, registration] = await Promise.all([
     load(() => getLead.run({ leadId: id })),
     load(() => leadFormOptions.run({})),
     load(() => leadFollowups.run({ leadId: id })),
     load(() => leadMatches.run({ leadId: id })),
     customPanel("lead", id),
+    load(() => leadRegistration.run({ leadId: id })),
   ]);
   const custom = { lead: leadCustom, contact: await customPanel("contact", d.contact.id) };
   return (
@@ -32,6 +34,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       f={f}
       m={m}
       custom={custom}
+      registration={registration}
     />
   );
 }

@@ -13,6 +13,8 @@ import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/serv
 import type { LeadFollowups } from "@/server/queries/followups";
 import type { LeadMatchData } from "@/server/queries/matching";
 import { LeadBookingsCard } from "@/components/bookings/lead-bookings";
+import { LeadRegistrationNote } from "@/components/channel/channel-partners";
+import type { LeadRegistration } from "@/server/queries/channel-partners";
 import {
   CustomFieldsPanel,
   type CustomPanelData,
@@ -40,8 +42,11 @@ export function LeadDetailView({
   f,
   m,
   custom,
+  registration,
 }: {
   custom?: { lead: CustomPanelData | null; contact: CustomPanelData | null };
+  /** M19: the channel partner who registered this buyer (staff only). */
+  registration?: LeadRegistration;
   d: LeadDetail;
   f: LeadFollowups;
   m: LeadMatchData;
@@ -161,6 +166,7 @@ export function LeadDetailView({
 
         {/* Right rail: next task, stage, owner. On phones it comes first, right under the header. */}
         <aside className="order-first space-y-4 lg:order-none" aria-label={td("actions")}>
+          {registration ? <LeadRegistrationNote reg={registration} /> : null}
           <LeadFollowupRail leadId={d.lead.id} f={f} />
           <LeadBookingsCard d={d} />
           <Card className="space-y-4 p-5">

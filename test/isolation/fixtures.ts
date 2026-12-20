@@ -23,6 +23,9 @@ import {
   inventoryShares,
   partnerHoldRequests,
   partnerLinks,
+  channelPartnerPayouts,
+  channelPartnerProfiles,
+  channelPartnerRegistrations,
   priceSheets,
   projectMedia,
   smartLists,
@@ -102,6 +105,10 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
     `${marker.toLowerCase()}.agent.${stamp}@example.com`,
     `${marker} Agent`,
   );
+  const partner = await signUp(
+    `${marker.toLowerCase()}.partner.${stamp}@example.com`,
+    `${marker} Channel Partner`,
+  );
   const { tenantId } = await createTenantWithOwner({
     name: `${marker} Homes`,
     city: "Ahmedabad",
@@ -118,6 +125,21 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       userId: agent.userId,
       role: "sales_agent",
       emailEnc: await encryptMemberEmail(tx, tenantId, agent.email),
+    });
+    // M19: an outside channel partner with a profile.
+    await tx.insert(memberships).values({
+      id: uuidv7(),
+      tenantId,
+      userId: partner.userId,
+      role: "channel_partner",
+      emailEnc: await encryptMemberEmail(tx, tenantId, partner.email),
+    });
+    await tx.insert(channelPartnerProfiles).values({
+      tenantId,
+      userId: partner.userId,
+      firmName: `${marker} Channel Firm`,
+      reraNumber: "AG/GJ/AHMEDABAD/0001",
+      payoutBps: 100,
     });
     const teamId = uuidv7();
     await tx
@@ -553,6 +575,27 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       dueOn: "2026-10-01",
       amountPaise: 1_00_000_00n,
     });
+    // M19: the partner registered the buyer; the booking created their payout.
+    const channelRegistrationId = uuidv7();
+    await tx.insert(channelPartnerRegistrations).values({
+      id: channelRegistrationId,
+      tenantId,
+      leadId,
+      contactId,
+      partnerUserId: partner.userId,
+      registeredAt: new Date("2026-09-01T00:00:00Z"),
+      protectedUntil: new Date(Date.now() + 90 * 86_400_000),
+    });
+    const channelPayoutId = uuidv7();
+    await tx.insert(channelPartnerPayouts).values({
+      id: channelPayoutId,
+      tenantId,
+      bookingId,
+      registrationId: channelRegistrationId,
+      partnerUserId: partner.userId,
+      payoutBps: 100,
+      amountPaise: 5_000_000n,
+    });
     const commissionRuleId = uuidv7();
     await tx.insert(commissionRules).values({
       id: commissionRuleId,
@@ -772,6 +815,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       inventoryShareToken,
       holdRequestId,
       partnerLinkId,
+      channelRegistrationId,
+      channelPayoutId,
       priceSheetId,
       mediaId,
       shareId,
@@ -814,6 +859,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
     ownerSessionId: owner.sessionId,
     ownerEmail: owner.email,
     agentUserId: agent.userId,
+    channelPartnerUserId: partner.userId,
     inviteToken: `${tenantId}.${inviteSecret}`,
     noticeId,
     auditEventId,

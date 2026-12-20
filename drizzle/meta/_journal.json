@@ -232,6 +232,13 @@
       "when": 1797770317435,
       "tag": "0032_m18_shared_inventory",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797774327663,
+      "tag": "0033_m19_channel_partners",
+      "breakpoints": true
     }
   ]
 }

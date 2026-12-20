@@ -54,6 +54,10 @@ export type IsolationFixture = {
   inventoryShareToken: string;
   holdRequestId: string;
   partnerLinkId: string;
+  /** M19: a channel partner member, their registration of the lead and the booking's payout. */
+  channelPartnerUserId: string;
+  channelRegistrationId: string;
+  channelPayoutId: string;
   priceSheetId: string;
   mediaId: string;
   shareId: string;

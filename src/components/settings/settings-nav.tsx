@@ -15,6 +15,7 @@ export type SettingsKey =
   | "routing"
   | "whatsapp"
   | "workflows"
+  | "partners"
   | "security"
   | "privacy"
   | "billing"
@@ -30,6 +31,7 @@ const HREF: Record<SettingsKey, string> = {
   routing: "/settings/routing",
   whatsapp: "/settings/whatsapp",
   workflows: "/settings/workflows",
+  partners: "/settings/partners",
   security: "/settings/security",
   privacy: "/settings/privacy",
   billing: "/settings/billing",

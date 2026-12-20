@@ -283,19 +283,21 @@ export async function notificationsFor(tx: Tx, ctx: TenantContext) {
         href:
           r.kind === "billing"
             ? "/settings/billing"
-            : typeof r.data.mandateId === "string" && isUuid(r.data.mandateId)
-              ? `/inventory/mandates/${r.data.mandateId}`
-              : typeof r.data.projectId === "string" && isUuid(r.data.projectId)
-                ? `/inventory/projects/${r.data.projectId}?tab=partners`
-                : typeof r.data.leaseId === "string"
-                  ? "/inventory?tab=leases"
-                  : typeof r.data.bookingId === "string"
-                    ? `/bookings/${r.data.bookingId}`
-                    : typeof r.data.invoiceId === "string"
-                      ? `/bookings/invoices/${r.data.invoiceId}`
-                      : r.leadId
-                        ? `/leads/${r.leadId}`
-                        : "/leads",
+            : r.kind === "partner_payout"
+              ? "/today"
+              : typeof r.data.mandateId === "string" && isUuid(r.data.mandateId)
+                ? `/inventory/mandates/${r.data.mandateId}`
+                : typeof r.data.projectId === "string" && isUuid(r.data.projectId)
+                  ? `/inventory/projects/${r.data.projectId}?tab=partners`
+                  : typeof r.data.leaseId === "string"
+                    ? "/inventory?tab=leases"
+                    : typeof r.data.bookingId === "string"
+                      ? `/bookings/${r.data.bookingId}`
+                      : typeof r.data.invoiceId === "string"
+                        ? `/bookings/invoices/${r.data.invoiceId}`
+                        : r.leadId
+                          ? `/leads/${r.leadId}`
+                          : "/leads",
         detail: typeof r.data.detail === "string" ? r.data.detail : null,
         /** M14: why a message failed, as a reason key (the bell words it). */
         reason:

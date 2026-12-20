@@ -17,3 +17,4 @@ import "./leases";
 import "./mandates";
 import "./workflows";
 import "./sharing";
+import "./channel-partners";

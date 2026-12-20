@@ -180,7 +180,8 @@
       "description": "WhatsApp messages from the last 7 days that didn't reach the buyer.",
       "retry": "Retry",
       "retryLabel": "Send the WhatsApp message to {name} again"
-    }
+    },
+    "partnerSubtitle": "Register buyers and follow them to booking."
   },
   "leads": {
     "title": "Leads",
@@ -564,7 +565,8 @@
     "tabs": {
       "bookings": "Bookings",
       "invoices": "Invoices",
-      "rules": "Commission rules"
+      "rules": "Commission rules",
+      "payouts": "Partner payouts"
     },
     "kpi": {
       "bookings": "Bookings in FY {fy}",
@@ -1434,7 +1436,9 @@
     "booking_manage": "Manage bookings",
     "invoice_read": "See invoices",
     "invoice_manage": "Raise and track invoices",
-    "report_read": "See reports"
+    "report_read": "See reports",
+    "channel_manage": "Set up channel partners, release or extend their claims on buyers",
+    "channel_payout": "Pay channel partners"
   },
   "settings": {
     "title": "Settings",
@@ -1452,7 +1456,8 @@
       "whatsapp": "WhatsApp and calls",
       "customFields": "Custom fields",
       "billing": "Billing",
-      "workflows": "Workflows"
+      "workflows": "Workflows",
+      "partners": "Channel partners"
     },
     "firm": {
       "title": "Firm profile",
@@ -1852,7 +1857,8 @@
       "workflow": "Workflow reminder",
       "rent_due": "Rent is due this month: check with the tenant",
       "message_failed": "A WhatsApp message didn't reach the buyer",
-      "hold_request": "A partner firm asked to hold a flat"
+      "hold_request": "A partner firm asked to hold a flat",
+      "partner_payout": "A buyer you registered booked: payout due"
     }
   },
   "publicForm": {
@@ -3039,5 +3045,131 @@
       "footer": "Live availability, refreshed every 30 seconds. This link works until {date}. Prices and availability can change; confirm with the firm before you promise a flat."
     },
     "onlyAvailable": "Show only available flats"
+  },
+  "channel": {
+    "state": {
+      "protected": "Protected",
+      "booked": "Booked",
+      "expired": "Protection ended",
+      "released": "Released",
+      "lost": "Not going ahead"
+    },
+    "payoutStatus": {
+      "due": "Due",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "cancel": "Cancel",
+    "save": "Save",
+    "home": {
+      "kpiTitle": "Your numbers",
+      "kpi": {
+        "registered": "Buyers registered",
+        "protected": "Protected now",
+        "visited": "Site visits done",
+        "booked": "Booked"
+      },
+      "due": "Payout due",
+      "paid": "Paid to you",
+      "terms": "Your payout is {rate} of the agreement value. Each buyer you register is yours for {days} days.",
+      "register": "Register a buyer",
+      "buyersTitle": "Your buyers",
+      "buyersEmptyTitle": "No buyers yet",
+      "buyersEmptyBody": "Register a buyer and follow them here, from site visit to booking.",
+      "col": {
+        "buyer": "Buyer",
+        "project": "Project",
+        "stage": "Stage",
+        "visit": "Site visit",
+        "protection": "Protection"
+      },
+      "visitDone": "Done",
+      "visitNot": "Not yet",
+      "until": "Until {date}",
+      "ended": "Ended {date}",
+      "releasedWhy": "Released: {reason}",
+      "registeredOn": "Registered {date}",
+      "payoutsTitle": "Your payouts",
+      "payoutsEmpty": "When a buyer you registered books, your payout shows here.",
+      "payoutLine": "{project} · {unit} · booked {date}",
+      "paidOn": "Paid {date}",
+      "ref": "Ref. {ref}",
+      "anyFlat": "Flat to be confirmed"
+    },
+    "settings": {
+      "title": "Channel partners",
+      "intro": "Outside brokers who register buyers with you. Invite them with the Channel partner role in Members; they use HomedizaCRM free.",
+      "protection": "Protect a partner's buyer for",
+      "dayOption": "{n} days",
+      "protectionHint": "If the buyer books in this time, the partner earns a payout. Other partners cannot register the same buyer.",
+      "saved": "Saved.",
+      "col": {
+        "partner": "Partner",
+        "rera": "RERA agent no.",
+        "rate": "Payout",
+        "registered": "Registered",
+        "protected": "Protected now",
+        "booked": "Booked",
+        "due": "Payout due"
+      },
+      "edit": "Edit details",
+      "setUp": "Set up",
+      "notSetUp": "Not set up yet",
+      "removed": "Removed",
+      "editLabel": "Edit details for {name}",
+      "emptyTitle": "No channel partners yet",
+      "emptyBody": "Invite an outside broker with the Channel partner role in Settings → Members.",
+      "editTitle": "Partner details",
+      "editBody": "Shown on payouts. A new rate applies to bookings from now on.",
+      "firm": "Business name",
+      "reraLabel": "RERA agent registration no. (optional)",
+      "rateLabel": "Payout (% of agreement value)",
+      "rateHint": "For example 1 or 1.5, up to 5."
+    },
+    "lead": {
+      "registeredBy": "Registered by {firm}",
+      "person": "Partner: {name}",
+      "until": "Protected until {date}",
+      "ended": "Protection ended {date}",
+      "released": "Released: {reason}",
+      "booked": "Booked: the partner's payout is on Bookings → Partner payouts.",
+      "lost": "This buyer is not going ahead.",
+      "viaOther": "Registered on another enquiry from this buyer.",
+      "extend": "Extend 30 days",
+      "release": "Release",
+      "releaseTitle": "Release this buyer from the partner?",
+      "releaseBody": "The partner earns no payout on bookings from now on. They see that you released the buyer, with your reason.",
+      "reason": "Reason",
+      "releaseConfirm": "Release buyer"
+    },
+    "payouts": {
+      "due": "Due to partners",
+      "paidYear": "Paid in {fy}",
+      "col": {
+        "partner": "Partner",
+        "booking": "Booking",
+        "agreement": "Agreement value",
+        "rate": "Rate",
+        "amount": "Payout",
+        "status": "Status"
+      },
+      "markPaid": "Mark paid",
+      "markPaidFor": "Mark paid: {firm}, {amount}",
+      "paidTitle": "Mark payout paid",
+      "paidBody": "{amount} to {firm}",
+      "paidOn": "Paid on",
+      "reference": "UTR or cheque no. (optional)",
+      "referenceHint": "No bank account numbers.",
+      "changeRate": "Change rate",
+      "changeRateFor": "Change rate: {firm}",
+      "rateTitle": "Change payout rate",
+      "rateBody": "Applies to this payout only.",
+      "rateLabel": "Payout (% of agreement value)",
+      "emptyTitle": "No partner payouts yet",
+      "emptyBody": "When a buyer registered by a channel partner books, the payout shows here.",
+      "bookingCancelled": "Booking cancelled",
+      "paidOn2": "Paid {date}",
+      "noFirm": "{name}"
+    }
   }
 }

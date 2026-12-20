@@ -17,6 +17,7 @@ import { FollowupSamples } from "@/components/design/followup-samples";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
+import { PayoutStatusChip, RegistrationChip } from "@/components/channel/channel-partners";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { ReportSamples } from "@/components/design/report-samples";
@@ -521,6 +522,28 @@ export default async function DesignPage() {
             <HoldRequestChip status="pending" />
             <HoldRequestChip status="approved" />
             <HoldRequestChip status="declined" />
+          </div>
+        </Section>
+
+        <Section title="Channel partners" id="channel-partners">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            A buyer registered by a channel partner (M19): protected for the firm&apos;s window,
+            booked (payout created), protection ended, released by the firm, or not going ahead
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <RegistrationChip state="protected" />
+            <RegistrationChip state="booked" />
+            <RegistrationChip state="expired" />
+            <RegistrationChip state="released" />
+            <RegistrationChip state="lost" />
+          </div>
+          <p className="text-ink-muted mt-3 mb-2 text-[12px]">
+            Partner payouts: due, paid (date and UTR) and cancelled with the booking
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PayoutStatusChip status="due" />
+            <PayoutStatusChip status="paid" />
+            <PayoutStatusChip status="cancelled" />
           </div>
         </Section>
 

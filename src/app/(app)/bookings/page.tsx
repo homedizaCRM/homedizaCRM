@@ -4,6 +4,7 @@ import { getTranslations } from "next-intl/server";
 import { BookingStageChip, InvoiceStatusChip } from "@/components/bookings/chips";
 import { BookingSearch } from "@/components/bookings/booking-search";
 import { CommissionRules, NewBookingButton } from "@/components/bookings/booking-forms";
+import { PartnerPayouts } from "@/components/channel/channel-partners";
 import { EmptyState, KpiCard, PageHeader } from "@/components/crm/blocks";
 import { StatusChip } from "@/components/crm/status-chip";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
@@ -14,8 +15,9 @@ import {
   commissionRuleList,
   invoiceList,
 } from "@/server/queries/bookings";
+import { channelPayoutList } from "@/server/queries/channel-partners";
 import { cn } from "@/lib/cn";
-import { formatDate, formatINR, istDateKey } from "@/lib/format";
+import { financialYear, formatDate, formatINR, istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Bookings" };
@@ -42,9 +44,12 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
       ...(one(sp.q) ? { q: one(sp.q).slice(0, 80) } : {}),
     }),
   );
-  const tabs = (["bookings", ...(list.can.invoices ? ["invoices"] : []), "rules"] as const).filter(
-    Boolean,
-  );
+  const tabs = [
+    "bookings",
+    ...(list.can.invoices ? (["invoices"] as const) : []),
+    ...(list.can.payouts ? (["payouts"] as const) : []),
+    "rules",
+  ] as const;
   const tab = tabs.find((x) => x === sp.tab) ?? "bookings";
   const prefillLead = isUuid(one(sp.lead)) ? one(sp.lead) : undefined;
   const prefillUnit = isUuid(one(sp.unit)) ? one(sp.unit) : undefined;
@@ -224,6 +229,28 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             </ul>
           </>
         )}
+      </>
+    );
+  }
+
+  if (tab === "payouts") {
+    const [data, tp] = await Promise.all([
+      load(() => channelPayoutList.run({})),
+      getTranslations("channel.payouts"),
+    ]);
+    return (
+      <>
+        {header}
+        <div className="mb-6 grid grid-cols-2 gap-3">
+          <KpiCard label={tp("due")} value={formatINR(data.totals.duePaise)} icon={Wallet} />
+          <KpiCard
+            label={tp("paidYear", { fy: financialYear(new Date()) })}
+            value={formatINR(data.totals.paidThisYearPaise)}
+            icon={IndianRupee}
+          />
+        </div>
+        {nav}
+        <PartnerPayouts data={data} />
       </>
     );
   }
