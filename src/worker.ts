@@ -9,6 +9,7 @@ import { processInbound, sweepSla } from "@/server/domain/inbound";
 import { bookingNudges } from "@/server/domain/bookings";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
+import { mandateNudges } from "@/server/domain/mandates";
 import { expireHolds } from "@/server/domain/inventory";
 import { inboundPayload } from "@/server/jobs/inbound";
 import { messagePayload, runMessage } from "@/server/jobs/messages";
@@ -89,6 +90,9 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     const lease = await leaseNudges(tenantId);
     if (lease.renewals || lease.ended || lease.rent)
       console.log(`[worker] lease nudges job=${job.id}`, lease);
+    const mandate = await mandateNudges(tenantId);
+    if (mandate.ending || mandate.ended)
+      console.log(`[worker] mandate nudges job=${job.id}`, mandate);
   }
 });
 

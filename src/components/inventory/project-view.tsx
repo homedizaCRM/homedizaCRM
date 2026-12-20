@@ -18,6 +18,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { StatusChip } from "@/components/crm/status-chip";
+import { MandateNote } from "./mandates";
 import { useRun } from "@/components/leads/lead-panels";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -114,6 +115,7 @@ export function ProjectView({
             <div className="flex flex-wrap gap-2">
               <StatusChip status={p.status}>{t(`status.${p.status}`)}</StatusChip>
               {p.archived ? <StatusChip tone="neutral">{t("archived")}</StatusChip> : null}
+              {d.mandate ? <MandateNote m={d.mandate} /> : null}
             </div>
             <h1 className="mt-3 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">
               {p.name}

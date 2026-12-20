@@ -7,13 +7,15 @@ import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip } from "@/components/crm/status-chip";
 import { AddProjectButton, DeveloperTable, UnitBrowser } from "@/components/inventory/lists";
 import { LeaseList } from "@/components/inventory/leases";
+import { MandateList } from "@/components/inventory/mandates";
 import { OwnerList } from "@/components/inventory/owners";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
-import { canSeeOwners } from "@/server/policy";
+import { can as allowed, canSeeOwners } from "@/server/policy";
 import { developerList, projectList, unitList } from "@/server/queries/inventory";
 import { LEASE_VIEWS, leaseList } from "@/server/queries/leases";
+import { MANDATE_VIEWS, mandateList } from "@/server/queries/mandates";
 import { ownerList } from "@/server/queries/owners";
 import { cn } from "@/lib/cn";
 import { formatBhk, formatDate } from "@/lib/format";
@@ -22,14 +24,19 @@ import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Inventory" };
 
-const TABS = ["projects", "units", "owners", "leases", "developers"] as const;
+const TABS = ["projects", "units", "owners", "leases", "mandates", "developers"] as const;
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const ctx = await load(() => getTenantContext());
-  const shown = TABS.filter((k) => (k !== "owners" && k !== "leases") || canSeeOwners(ctx));
+  const gate: Partial<Record<(typeof TABS)[number], boolean>> = {
+    owners: canSeeOwners(ctx),
+    leases: canSeeOwners(ctx),
+    mandates: allowed(ctx, "mandate.read"),
+  };
+  const shown = TABS.filter((k) => gate[k] ?? true);
   const tab = shown.find((x) => x === sp.tab) ?? "projects";
   const t = await getTranslations("inventory");
   const tabs = (
@@ -97,6 +104,19 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <PageHeader eyebrow={t("tabs.leases")} title={t("title")} description={tz("subtitle")} />
         {tabs}
         <LeaseList d={data} />
+      </>
+    );
+  }
+
+  if (tab === "mandates") {
+    const view = MANDATE_VIEWS.find((v) => v === sp.view) ?? "active";
+    const data = await load(() => mandateList.run({ view }));
+    const tm = await getTranslations("mandates");
+    return (
+      <>
+        <PageHeader eyebrow={t("tabs.mandates")} title={t("title")} description={tm("subtitle")} />
+        {tabs}
+        <MandateList d={data} />
       </>
     );
   }

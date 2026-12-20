@@ -11,3 +11,4 @@ export * from "./bookings";
 export * from "./reports";
 export * from "./platform";
 export * from "./rentals";
+export * from "./mandates";

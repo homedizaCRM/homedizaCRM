@@ -38,6 +38,9 @@ export const PERMISSIONS = [
   // Owners and their listings (M11)
   "owner.read",
   "owner.manage",
+  // Developer mandates (M15)
+  "mandate.read",
+  "mandate.manage",
   // Bookings and brokerage (M7)
   "booking.read",
   "booking.manage",
@@ -110,6 +113,8 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "inventory.manage",
       "owner.read",
       "owner.manage",
+      "mandate.read",
+      "mandate.manage",
     ],
   },
   {

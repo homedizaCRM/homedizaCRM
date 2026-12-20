@@ -4,6 +4,7 @@ import {
   asc,
   desc,
   eq,
+  gte,
   ilike,
   inArray,
   isNotNull,
@@ -16,6 +17,7 @@ import { z } from "zod";
 import type { Tx } from "@/server/db/client";
 import {
   developers,
+  mandates,
   priceSheets,
   tenantSettings,
   tenants,
@@ -30,6 +32,7 @@ import { defineQuery } from "@/server/ops/define";
 import { NotFoundError } from "@/server/ops/errors";
 import { can, canSeeOwners } from "@/server/policy";
 import { storageEnabled } from "@/server/storage";
+import { istDateKey } from "@/lib/format";
 import { UNIT_STATUSES } from "@/lib/inventory-options";
 
 async function nameMap(tx: Tx, ids: string[]) {
@@ -141,7 +144,24 @@ export const projectDetail = defineQuery({
       : [];
     const counts: Record<string, number> = {};
     for (const u of unitRows) counts[u.status] = (counts[u.status] ?? 0) + 1;
+    // M15: the running (or next) developer mandate, for users who may see mandates.
+    const today = istDateKey(new Date());
+    const [mandate] = can(ctx, "mandate.read")
+      ? await tx
+          .select({
+            id: mandates.id,
+            kind: mandates.kind,
+            endsOn: mandates.endsOn,
+            developerName: developers.name,
+          })
+          .from(mandates)
+          .innerJoin(developers, eq(developers.id, mandates.developerId))
+          .where(and(eq(mandates.projectId, p.id), gte(mandates.endsOn, today)))
+          .orderBy(asc(mandates.startsOn))
+          .limit(1)
+      : [];
     return {
+      mandate: mandate ?? null,
       project: {
         id: p.id,
         name: p.name,

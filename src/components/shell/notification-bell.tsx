@@ -34,6 +34,8 @@ const DOT: Record<NotificationKind, string> = {
   visit_feedback: "bg-violet-500",
   lease_renewal: "bg-amber-500",
   lease_ended: "bg-rose-500",
+  mandate_ending: "bg-amber-500",
+  mandate_ended: "bg-rose-500",
   rent_due: "bg-amber-500",
   message_failed: "bg-rose-500",
 };

@@ -26,6 +26,7 @@ changing anything.
 | **M12 Rental money**    | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                         | **Done** |
 | **M13 Tower map**       | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF   | **Done** |
 | **M14 Failed messages** | WhatsApp messages that fail alert the sender and lead owner with a plain reason; Today lists them with Retry; Retry repeats the consent checks                      | **Done** |
+| **M15 Mandates**        | Developer mandates per project: dates, exclusive or not, targets with progress bars, commission slabs that set the booking rate, a block of units, ending reminders | **Done** |
 
 ## Run it locally
 
@@ -404,6 +405,26 @@ notice there.
 4. From now on, when a message fails for good (after the automatic retries), the agent who sent it
    and the lead's owner get a bell notification with the reason. Managers see their team's failed
    messages on Today; agents see their own. Every retry is in the audit log.
+
+## What to click (M15 developer mandates)
+
+1. Sign in as the admin (**admin@sabarmati.example.com**) and open **Inventory → Mandates**. The
+   exclusive **Sabarmati Skyline** mandate from Riverfront Developers shows units and sales value
+   against target as bars, the rate the next sale earns, and an amber **Ends in 24 days** chip.
+2. Open it. **Progress** shows units sold, sales value and brokerage earned in the mandate period;
+   **Sales counted** lists each booking (no buyer names) with its rate; **Units in the block** shows
+   the flats the developer set aside.
+3. **Choose units** to change the block (only this project's new-sale flats; a flat in another
+   mandate's block is refused). **Edit** changes dates, targets and commission slabs, e.g. 2.5 % for
+   units 1–5, 3 % from unit 6.
+4. **Add mandate** on the Mandates tab for another project. Two mandates for the same project cannot
+   overlap in dates.
+5. New bookings in a project with a running mandate get the slab rate for the next unit sold as the
+   default commission (you can still type a different rate). The project page shows a violet
+   **Exclusive mandate with … till …** chip.
+6. 30 days before a mandate ends, and again after its last day, Owner and Admin (and whoever added
+   it) get a bell reminder. Sales Managers and Accounts can see mandates; agents cannot. Every change
+   is in the audit log.
 
 ## Deploy a demo (Vercel + Supabase)
 

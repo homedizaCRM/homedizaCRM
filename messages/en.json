@@ -1023,6 +1023,7 @@
       "units": "Units",
       "owners": "Owners",
       "leases": "Leases",
+      "mandates": "Mandates",
       "developers": "Developers"
     },
     "addProject": "Add project",
@@ -1423,6 +1424,8 @@
     "inventory_manage": "Edit inventory",
     "owner_read": "See property owners",
     "owner_manage": "Add owners and their rental or resale listings",
+    "mandate_read": "See developer mandates",
+    "mandate_manage": "Add and change developer mandates",
     "booking_read": "See bookings",
     "booking_manage": "Manage bookings",
     "invoice_read": "See invoices",
@@ -1839,6 +1842,8 @@
       "visit_feedback": "Site visit 3+ days ago has no outcome",
       "lease_renewal": "Lease ends within 60 days: talk renewal",
       "lease_ended": "Lease term is over: renew it or record the move-out",
+      "mandate_ending": "Developer mandate ends within 30 days: talk extension",
+      "mandate_ended": "Developer mandate is over: extend it or close it",
       "rent_due": "Rent is due this month: check with the tenant",
       "message_failed": "A WhatsApp message didn't reach the buyer"
     }
@@ -2578,6 +2583,128 @@
       "fromTenant": "From the tenant",
       "disclaimer": "This is a summary of the lease as recorded by the firm. The signed leave and licence agreement is the legal document.",
       "footer": "Downloaded by {by} on {at} IST. Confidential."
+    }
+  },
+  "mandates": {
+    "subtitle": "Builders whose projects you sell, with targets and commission slabs.",
+    "eyebrow": "Developer mandate",
+    "back": "All mandates",
+    "add": "Add mandate",
+    "edit": "Edit",
+    "delete": "Delete",
+    "views": "Show mandates",
+    "view": {
+      "active": "Running",
+      "upcoming": "Starting later",
+      "ended": "Over",
+      "all": "All"
+    },
+    "phase": {
+      "active": "Running",
+      "upcoming": "Starts later",
+      "ended": "Over"
+    },
+    "kind": {
+      "exclusive": "Exclusive",
+      "non_exclusive": "Non-exclusive"
+    },
+    "endsIn": "{days, plural, one {Ends tomorrow} other {Ends in # days}}",
+    "endsToday": "Ends today",
+    "kpi": {
+      "active": "Running mandates",
+      "ending": "Ending in {days} days",
+      "sold": "Units sold vs target",
+      "brokerage": "Brokerage earned"
+    },
+    "cols": {
+      "project": "Project",
+      "period": "Period",
+      "units": "Units",
+      "value": "Value",
+      "rate": "Next rate",
+      "status": "Status",
+      "unit": "Unit",
+      "bookedOn": "Booked on",
+      "agreement": "Agreement value",
+      "brokerage": "Brokerage",
+      "saleRate": "Rate"
+    },
+    "unitsSold": "Units sold",
+    "valueSold": "Sales value",
+    "ofTarget": "{done} of {target}",
+    "noTarget": "{done} · no target",
+    "pct": "{pct}% of target",
+    "emptyTitle": "No mandates here",
+    "empty": {
+      "active": "Add the builders whose projects your firm sells to track targets and commission.",
+      "upcoming": "No mandate starts later.",
+      "ended": "No mandate is over yet.",
+      "all": "Add the builders whose projects your firm sells to track targets and commission."
+    },
+    "note": "{kind} mandate with {developer} till {date}",
+    "progress": "Progress",
+    "brokerage": "Brokerage earned",
+    "nextRate": "Rate on the next sale",
+    "detail": {
+      "developer": "Developer",
+      "kind": "Type",
+      "period": "Period",
+      "slabs": "Commission",
+      "block": "Block"
+    },
+    "slabFromTo": "units {from}–{to}: {rate}",
+    "slabFromOn": "unit {from} on: {rate}",
+    "noSlabs": "Firm commission rules apply",
+    "blockCount": "{n, plural, =0 {No units} one {# unit} other {# units}}",
+    "soldTitle": "Sales counted",
+    "soldEmpty": "No bookings in this project during the mandate yet.",
+    "noUnit": "No unit",
+    "fromBlock": "from block",
+    "blockTitle": "Units in the block",
+    "blockEmpty": "No units set aside yet. Use Choose units to add the flats the developer gave you.",
+    "chooseUnits": "Choose units",
+    "blockDialog": "Units in the block",
+    "blockBody": "Pick the flats the developer has set aside for your firm.",
+    "noUnitsToPick": "This project has no new-sale units to pick.",
+    "tower": "Tower {name}",
+    "noTower": "No tower",
+    "saveBlock": "Save block",
+    "deleteTitle": "Delete this mandate?",
+    "deleteBody": "The block is released. Bookings stay as they are.",
+    "unitStatus": {
+      "available": "Available",
+      "hold": "On hold",
+      "booked": "Booked",
+      "sold": "Sold",
+      "blocked": "Blocked",
+      "rented": "Rented"
+    },
+    "form": {
+      "title": "Add mandate",
+      "editTitle": "Edit mandate",
+      "body": "The builder’s terms for selling this project.",
+      "project": "Project",
+      "pickProject": "Pick a project",
+      "developer": "Developer",
+      "projectDeveloper": "The project’s developer",
+      "kind": "Type",
+      "exclusive": "Exclusive",
+      "nonExclusive": "Non-exclusive",
+      "startsOn": "Starts on",
+      "endsOn": "Ends on",
+      "targetUnits": "Target units",
+      "targetValue": "Target value",
+      "targetValueHint": "Optional, e.g. 25 Cr",
+      "optional": "Optional",
+      "slabs": "Commission slabs",
+      "slabsHint": "The rate goes up as you sell more. Leave blank to use your firm’s commission rules.",
+      "fromUnit": "From unit",
+      "rate": "Rate %",
+      "addSlab": "Add slab",
+      "removeSlab": "Remove slab",
+      "notes": "Notes",
+      "cancel": "Cancel",
+      "save": "Save mandate"
     }
   }
 }

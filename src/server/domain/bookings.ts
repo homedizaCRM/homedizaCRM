@@ -39,6 +39,7 @@ import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { bookingScope, can, type PolicySubject } from "@/server/policy";
 import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
+import { mandateRateFor } from "./mandates";
 import { getVisibleOwner } from "./owners";
 import { financialYear, formatINR, istDateKey, parseINR } from "@/lib/format";
 import { GST_STATE_CODES } from "@/lib/gst";
@@ -227,6 +228,11 @@ export async function resolveCommissionBps(
   developerId: string | null,
   on: string,
 ) {
+  // M15: a developer mandate with commission slabs on that day wins over the standing rules.
+  if (projectId) {
+    const slab = await mandateRateFor(tx, projectId, on);
+    if (slab) return slab.bps;
+  }
   const targets = [
     projectId ? eq(commissionRules.projectId, projectId) : undefined,
     developerId

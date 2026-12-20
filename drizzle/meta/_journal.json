@@ -190,6 +190,20 @@
       "when": 1797757243320,
       "tag": "0026_m14_message_failed",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797765805614,
+      "tag": "0027_m15_mandates",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797766372635,
+      "tag": "0028_m15_mandate_nudges",
+      "breakpoints": true
     }
   ]
 }

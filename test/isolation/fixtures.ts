@@ -17,6 +17,7 @@ import {
   towers,
   units,
   leases,
+  mandates,
   priceSheets,
   projectMedia,
   smartLists,
@@ -423,6 +424,21 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       notes: `${marker} lease note`,
       createdBy: owner.userId,
     });
+    // M15: a developer mandate on the project, with the primary unit in its block.
+    const mandateId = uuidv7();
+    await tx.insert(mandates).values({
+      id: mandateId,
+      tenantId,
+      developerId,
+      projectId,
+      startsOn: "2026-04-01",
+      endsOn: "2027-03-31",
+      targetUnits: 20,
+      // No slabs: the firm's commission rules keep applying to the fixture project's bookings.
+      notes: `${marker} mandate note`,
+      createdBy: owner.userId,
+    });
+    await tx.update(units).set({ mandateId }).where(eq(units.id, unitId));
     const priceSheetId = uuidv7();
     await tx.insert(priceSheets).values({
       id: priceSheetId,
@@ -693,6 +709,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       ownerContactId,
       rentalUnitId,
       leaseId,
+      mandateId,
       priceSheetId,
       mediaId,
       shareId,

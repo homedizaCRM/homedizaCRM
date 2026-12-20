@@ -45,6 +45,8 @@ export type IsolationFixture = {
   ownerContactId: string;
   rentalUnitId: string;
   leaseId: string;
+  /** M15: a developer mandate on the project. */
+  mandateId: string;
   priceSheetId: string;
   mediaId: string;
   shareId: string;

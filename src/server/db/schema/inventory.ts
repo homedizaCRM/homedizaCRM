@@ -179,6 +179,8 @@ export const units = pgTable(
     furnishing: furnishing(),
     availableFrom: date(),
     ownerId: uuid(),
+    /** M15: the developer mandate whose block this unit is in (primary units only). */
+    mandateId: uuid(),
     createdBy: uuid(),
     /** M8: custom field values keyed by custom_field_defs.key. */
     custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),

@@ -25,3 +25,4 @@ import "./billing";
 import "./platform";
 import "./leases";
 import "./plan";
+import "./mandates";

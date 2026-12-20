@@ -14,3 +14,4 @@ import "./data-requests";
 import "./billing";
 import "./platform";
 import "./leases";
+import "./mandates";

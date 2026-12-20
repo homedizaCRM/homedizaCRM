@@ -2,6 +2,7 @@ import "server-only";
 import { MESSAGE_FAIL_REASONS } from "@/lib/followup-options";
 import { and, asc, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
+import { isUuid } from "@/lib/uuid";
 import { decryptField } from "@/server/crypto";
 import { withTenant } from "@/server/db/client";
 import {
@@ -280,15 +281,17 @@ export async function notificationsFor(tx: Tx, ctx: TenantContext) {
         href:
           r.kind === "billing"
             ? "/settings/billing"
-            : typeof r.data.leaseId === "string"
-              ? "/inventory?tab=leases"
-              : typeof r.data.bookingId === "string"
-                ? `/bookings/${r.data.bookingId}`
-                : typeof r.data.invoiceId === "string"
-                  ? `/bookings/invoices/${r.data.invoiceId}`
-                  : r.leadId
-                    ? `/leads/${r.leadId}`
-                    : "/leads",
+            : typeof r.data.mandateId === "string" && isUuid(r.data.mandateId)
+              ? `/inventory/mandates/${r.data.mandateId}`
+              : typeof r.data.leaseId === "string"
+                ? "/inventory?tab=leases"
+                : typeof r.data.bookingId === "string"
+                  ? `/bookings/${r.data.bookingId}`
+                  : typeof r.data.invoiceId === "string"
+                    ? `/bookings/invoices/${r.data.invoiceId}`
+                    : r.leadId
+                      ? `/leads/${r.leadId}`
+                      : "/leads",
         detail: typeof r.data.detail === "string" ? r.data.detail : null,
         /** M14: why a message failed, as a reason key (the bell words it). */
         reason:

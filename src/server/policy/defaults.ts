@@ -28,6 +28,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.hold",
     "owner.read",
     "owner.manage",
+    // M15: managers follow mandate targets; changing terms stays with owner and admin.
+    "mandate.read",
     "booking.read",
     "booking.manage",
     "report.read",
@@ -68,6 +70,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "inventory.read",
     // M12: accounts bills lease brokerage, so it sees owners and leases (not manage).
     "owner.read",
+    // M15: accounts checks brokerage against mandate slabs.
+    "mandate.read",
     "booking.read",
     "booking.manage",
     "invoice.read",

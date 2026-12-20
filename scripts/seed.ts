@@ -20,6 +20,7 @@ import {
   routingRules,
   activities,
   developers,
+  mandates,
   invites,
   leadProjects,
   leads,
@@ -44,6 +45,7 @@ import {
   insertContact,
   recordConsents,
 } from "@/server/domain/leads";
+import { createMandate, setMandateUnits } from "@/server/domain/mandates";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
 import { createDataRequest } from "@/server/domain/data-requests";
@@ -887,6 +889,77 @@ async function seedBookings() {
   if (made)
     console.log(
       "Added bookings: commission rules, a Sabarmati Skyline booking for Kiran Chauhan with a payment schedule, and an issued GST invoice.",
+    );
+}
+
+/**
+ * M15 developer mandates: an exclusive Sabarmati Skyline mandate from Riverfront Developers that
+ * ends within the month (so the reminder and amber chip show), with commission slabs and a block
+ * of flats, and a non-exclusive Stadium View mandate starting next month. Added once.
+ */
+async function seedMandates() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const added = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [has] = await tx.select({ id: mandates.id }).from(mandates).limit(1);
+    if (has) return false;
+    const ctx = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const proj = async (name: string) =>
+      (await tx.select({ id: projects.id }).from(projects).where(eq(projects.name, name)))[0]?.id;
+    const today = istDateKey(new Date());
+    const skyline = await proj("Sabarmati Skyline");
+    if (skyline) {
+      const { id } = await createMandate(tx, ctx, actor, {
+        projectId: skyline,
+        kind: "exclusive",
+        startsOn: `${financialYear(new Date()).slice(0, 4)}-04-01`,
+        endsOn: addDays(today, 24),
+        targetUnits: 12,
+        targetValue: 24_00_00_000_00n,
+        commissionSlabs: [
+          { fromUnit: 1, percent: "2.5" },
+          { fromUnit: 6, percent: "3" },
+          { fromUnit: 11, percent: "3.5" },
+        ],
+        notes: "Exclusive for Motera launch. Extension talks with the developer due this month.",
+      });
+      const block = await tx
+        .select({ id: units.id })
+        .from(units)
+        .where(
+          and(
+            eq(units.projectId, skyline),
+            eq(units.listingKind, "primary"),
+            eq(units.status, "available"),
+          ),
+        )
+        .orderBy(units.floor, units.unitNumber)
+        .limit(6);
+      await setMandateUnits(tx, actor, { mandateId: id, unitIds: block.map((u) => u.id) });
+    }
+    const stadium = await proj("Stadium View Residency");
+    if (stadium)
+      await createMandate(tx, ctx, actor, {
+        projectId: stadium,
+        kind: "non_exclusive",
+        startsOn: addDays(today, 20),
+        endsOn: addDays(today, 385),
+        targetUnits: 8,
+        commissionSlabs: [{ fromUnit: 1, percent: "2" }],
+      });
+    return true;
+  });
+  if (added)
+    console.log(
+      "Added developer mandates: an exclusive Sabarmati Skyline mandate ending this month and a Stadium View mandate starting soon.",
     );
 }
 
@@ -1751,6 +1824,7 @@ async function main() {
     await seedReports();
     await seedPhase1Gaps();
     await seedRentals();
+    await seedMandates();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -1921,6 +1995,7 @@ async function main() {
   await seedReports();
   await seedPhase1Gaps();
   await seedRentals();
+  await seedMandates();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

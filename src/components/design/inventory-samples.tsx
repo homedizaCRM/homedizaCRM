@@ -1,6 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { PriceBreakdownList } from "@/components/inventory/dialogs";
+import { MandateNote, MandatePhaseChip, TargetBar } from "@/components/inventory/mandates";
 import { cellTone, PlanCell } from "@/components/inventory/stacking-plan";
 import { StatusChip } from "@/components/crm/status-chip";
 import { cn } from "@/lib/cn";
@@ -75,6 +76,36 @@ export function InventorySamples() {
             </StatusChip>
           ))}
         </div>
+      </div>
+      <div className="space-y-3">
+        <p className="text-ink-muted text-[12px]">
+          Developer mandates (M15): progress towards the target (under, over, no target), the
+          mandate phase chip (amber in the last 30 days) and the project-page note
+        </p>
+        <div className="grid max-w-xl gap-4 sm:grid-cols-2">
+          <TargetBar label="Units sold" done={7} target={12} />
+          <TargetBar
+            label="Sales value"
+            done={26_50_00_000_00n}
+            target={24_00_00_000_00n}
+            format={(n) => formatINR(BigInt(n))}
+          />
+          <TargetBar label="Units sold" done={3} target={null} />
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <MandatePhaseChip phase="active" endsOn="2027-06-30" today="2026-12-20" />
+          <MandatePhaseChip phase="active" endsOn="2027-01-10" today="2026-12-20" />
+          <MandatePhaseChip phase="upcoming" endsOn="2027-12-31" today="2026-12-20" />
+          <MandatePhaseChip phase="ended" endsOn="2026-11-30" today="2026-12-20" />
+        </div>
+        <MandateNote
+          m={{
+            id: "00000000-0000-7000-8000-000000000010",
+            kind: "exclusive",
+            endsOn: "2027-01-13",
+            developerName: "Sample Developers",
+          }}
+        />
       </div>
       <div className="glass-inset rounded-2xl p-4">
         <p className="text-ink mb-2 text-[13px] font-medium">
