@@ -150,9 +150,12 @@ export function OverdueChip({ n }: { n: number | undefined }) {
 export function LeadCard({
   lead,
   selectable,
+  actions,
 }: {
   lead: LeadCardData;
   selectable?: React.ReactNode;
+  /** Quick actions row (call, WhatsApp, more); sits above the card's full-size link. */
+  actions?: React.ReactNode;
 }) {
   const t = useTranslations("leads");
   const need = [formatBhk(lead.bhk), lead.localities.slice(0, 2).join(", ")]
@@ -192,6 +195,9 @@ export function LeadCard({
             </span>
             <span>{formatDate(lead.lastActivityAt)}</span>
           </div>
+          {actions ? (
+            <div className="border-line mt-3 flex justify-end border-t pt-2">{actions}</div>
+          ) : null}
         </div>
       </div>
     </div>

@@ -733,15 +733,13 @@ export function DuplicatesPanel({ d }: { d: LeadDetail }) {
 
 // ---- Timeline ---------------------------------------------------------------------------------------------
 
-export function Timeline({ d }: { d: LeadDetail }) {
+/** Plain-language line for one history entry (the lead page and the list's quick panel share it). */
+export function useActivityLabel() {
   const ta = useTranslations("leads.activity");
   const tr = useTranslations("leads.routedBy");
-  const td = useTranslations("leads.detail");
   const tv = useTranslations("visits");
   const tc = useTranslations("followups.call");
-  const { run, pending, error } = useRun();
-  const [body, setBody] = useState("");
-  const label = (kind: string, data: Record<string, unknown>) => {
+  return (kind: string, data: Record<string, unknown>) => {
     const str = (k: string) => (typeof data[k] === "string" ? (data[k] as string) : "—");
     switch (kind) {
       case "created":
@@ -783,6 +781,8 @@ export function Timeline({ d }: { d: LeadDetail }) {
       }
       case "whatsapp":
         return ta("whatsapp", { template: str("template") });
+      case "shared":
+        return ta("shared", { count: typeof data.count === "number" ? data.count : 0 });
       case "updated":
       case "reassigned":
       case "note_added":
@@ -795,6 +795,13 @@ export function Timeline({ d }: { d: LeadDetail }) {
         return kind;
     }
   };
+}
+
+export function Timeline({ d }: { d: LeadDetail }) {
+  const td = useTranslations("leads.detail");
+  const { run, pending, error } = useRun();
+  const [body, setBody] = useState("");
+  const label = useActivityLabel();
   return (
     <div className="space-y-4">
       {d.can.update ? (

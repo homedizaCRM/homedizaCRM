@@ -31,6 +31,7 @@ import { env } from "@/server/env";
 import { pickSender } from "@/server/integrations/whatsapp";
 import { defineQuery } from "@/server/ops/define";
 import type { Tx } from "@/server/db/client";
+import type { TenantContext } from "@/server/context";
 import { can, type PolicySubject } from "@/server/policy";
 import { istDayStart } from "@/lib/ist";
 import { maskPhone } from "@/lib/phone";
@@ -93,79 +94,82 @@ export const leadFollowups = defineQuery({
   permission: "lead.read",
   input: z.object({ leadId: z.uuid() }),
   probe: (b) => ({ leadId: b.leadId }),
-  handler: async ({ tx, ctx, input }) => {
-    const lead = await getVisibleLead(tx, ctx, input.leadId);
-    const open = await openTasks(tx, ctx, { leadId: lead.id }, 20);
-    const done = await tx
-      .select({ id: tasks.id, title: tasks.title, doneAt: tasks.doneAt, kind: tasks.kind })
-      .from(tasks)
-      .where(and(eq(tasks.leadId, lead.id), sql`${tasks.doneAt} IS NOT NULL`))
-      .orderBy(desc(tasks.doneAt))
-      .limit(5);
-    const visits = can(ctx, "visit.read")
-      ? await visitsBetween(tx, ctx, new Date(0), new Date("2100-01-01"), { leadId: lead.id }, 20)
-      : [];
-    const msgs = await tx
-      .select({
-        id: messages.id,
-        templateName: messages.templateName,
-        status: messages.status,
-        error: messages.error,
-        createdAt: messages.createdAt,
-      })
-      .from(messages)
-      .where(eq(messages.leadId, lead.id))
-      .orderBy(desc(messages.createdAt))
-      .limit(50);
-    const callRows = await tx
-      .select({
-        id: calls.id,
-        status: calls.status,
-        outcome: calls.outcome,
-        durationSeconds: calls.durationSeconds,
-        userId: calls.userId,
-      })
-      .from(calls)
-      .where(eq(calls.leadId, lead.id))
-      .orderBy(desc(calls.startedAt))
-      .limit(50);
-    const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
-    return {
-      openTasks: open,
-      doneTasks: done,
-      visits,
-      messages: msgs,
-      calls: callRows,
-      /** Calls this user started that still need an outcome. */
-      pendingCall:
-        callRows.find((c) => c.userId === ctx.userId && !c.outcome && c.status !== "failed")?.id ??
-        null,
-      templates: can(ctx, "lead.update") ? await templateOptions(tx) : [],
-      assignees: await assigneeOptions(tx, ctx, lead.ownerId),
-      projects: can(ctx, "inventory.read")
-        ? await tx
-            .select({ id: projects.id, name: projects.name })
-            .from(projects)
-            .orderBy(asc(projects.name))
-        : [],
-      whatsapp: {
-        mode: await whatsappMode(tx),
-        consent: await hasWhatsappConsent(tx, contact.id),
-        hasPhone: Boolean(contact.phoneEnc) && !contact.anonymizedAt,
-      },
-      calling: {
-        mode: await callingMode(tx, ctx.tenantId),
-        myPhone: await hasCallPhone(tx, ctx.userId),
-      },
-      can: {
-        tasks: can(ctx, "task.manage"),
-        visits: can(ctx, "visit.manage"),
-        work: can(ctx, "lead.update"),
-      },
-    };
-  },
+  handler: ({ tx, ctx, input }) => followupsFor(tx, ctx, input.leadId),
 });
-export type LeadFollowups = Awaited<ReturnType<typeof leadFollowups.run>>;
+export type LeadFollowups = Awaited<ReturnType<typeof followupsFor>>;
+
+/** Tasks, visits, messages and calls for one lead in the caller's scope (not found otherwise). */
+export async function followupsFor(tx: Tx, ctx: TenantContext, leadId: string) {
+  const lead = await getVisibleLead(tx, ctx, leadId);
+  const open = await openTasks(tx, ctx, { leadId: lead.id }, 20);
+  const done = await tx
+    .select({ id: tasks.id, title: tasks.title, doneAt: tasks.doneAt, kind: tasks.kind })
+    .from(tasks)
+    .where(and(eq(tasks.leadId, lead.id), sql`${tasks.doneAt} IS NOT NULL`))
+    .orderBy(desc(tasks.doneAt))
+    .limit(5);
+  const visits = can(ctx, "visit.read")
+    ? await visitsBetween(tx, ctx, new Date(0), new Date("2100-01-01"), { leadId: lead.id }, 20)
+    : [];
+  const msgs = await tx
+    .select({
+      id: messages.id,
+      templateName: messages.templateName,
+      status: messages.status,
+      error: messages.error,
+      createdAt: messages.createdAt,
+    })
+    .from(messages)
+    .where(eq(messages.leadId, lead.id))
+    .orderBy(desc(messages.createdAt))
+    .limit(50);
+  const callRows = await tx
+    .select({
+      id: calls.id,
+      status: calls.status,
+      outcome: calls.outcome,
+      durationSeconds: calls.durationSeconds,
+      userId: calls.userId,
+    })
+    .from(calls)
+    .where(eq(calls.leadId, lead.id))
+    .orderBy(desc(calls.startedAt))
+    .limit(50);
+  const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
+  return {
+    openTasks: open,
+    doneTasks: done,
+    visits,
+    messages: msgs,
+    calls: callRows,
+    /** Calls this user started that still need an outcome. */
+    pendingCall:
+      callRows.find((c) => c.userId === ctx.userId && !c.outcome && c.status !== "failed")?.id ??
+      null,
+    templates: can(ctx, "lead.update") ? await templateOptions(tx) : [],
+    assignees: await assigneeOptions(tx, ctx, lead.ownerId),
+    projects: can(ctx, "inventory.read")
+      ? await tx
+          .select({ id: projects.id, name: projects.name })
+          .from(projects)
+          .orderBy(asc(projects.name))
+      : [],
+    whatsapp: {
+      mode: await whatsappMode(tx),
+      consent: await hasWhatsappConsent(tx, contact.id),
+      hasPhone: Boolean(contact.phoneEnc) && !contact.anonymizedAt,
+    },
+    calling: {
+      mode: await callingMode(tx, ctx.tenantId),
+      myPhone: await hasCallPhone(tx, ctx.userId),
+    },
+    can: {
+      tasks: can(ctx, "task.manage"),
+      visits: can(ctx, "visit.manage"),
+      work: can(ctx, "lead.update"),
+    },
+  };
+}
 
 // ---- My day -----------------------------------------------------------------------------------------
 

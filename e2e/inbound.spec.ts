@@ -59,7 +59,7 @@ test("leads arrive from the enquiry page and the webhook, routed with an SLA", a
       .getByText(/Respond (in|by)/)
       .first(),
   ).toBeVisible();
-  await page.getByRole("link", { name: `Form Buyer ${run}` }).click();
+  await page.getByRole("link", { name: `Form Buyer ${run}`, exact: true }).click();
   await page.getByRole("tab", { name: "Activity" }).click();
   await expect(page.getByText("Came in from Website enquiry")).toBeVisible();
 

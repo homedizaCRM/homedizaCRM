@@ -2,6 +2,7 @@
 import { useState } from "react";
 import { LeadCard, StageChip, TagInput, ToggleGroup } from "@/components/leads/bits";
 import { VoiceRecorder } from "@/components/leads/lead-panels";
+import { LeadRowActions } from "@/components/leads/lead-row-actions";
 
 /** Lead components (M2) for the /design page. Sample data is fictional. */
 export function LeadSamples() {
@@ -46,6 +47,16 @@ export function LeadSamples() {
           localities: ["Bopal", "South Bopal"],
           lastActivityAt: new Date("2026-12-18T10:00:00+05:30"),
         }}
+        actions={
+          <LeadRowActions
+            lead={{
+              id: "00000000-0000-0000-0000-000000000000",
+              name: "Riya Desai",
+              ownerName: "Kavya Patel",
+              phone: { display: "70XXXXXX12", masked: true },
+            }}
+          />
+        }
       />
     </div>
   );

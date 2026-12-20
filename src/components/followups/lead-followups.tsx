@@ -41,23 +41,29 @@ export function LeadContactActions({
   ownerName,
   phone,
   f,
+  openWhatsapp = false,
+  onChanged,
 }: {
   leadId: string;
   leadName: string;
   ownerName: string | null;
   phone: Phone;
   f: LeadFollowups;
+  /** Open the template dialog straight away (the list's WhatsApp button). */
+  openWhatsapp?: boolean;
+  /** Called when a call log or message dialog closes, so a caller holding a copy can reload. */
+  onChanged?: () => void;
 }) {
   const t = useTranslations("followups");
   const td = useTranslations("leads.detail");
   const { run, pending, error } = useRun();
   const [callId, setCallId] = useState<string | null>(null);
   const [logOpen, setLogOpen] = useState(false);
-  const [waOpen, setWaOpen] = useState(false);
   const [ringing, setRinging] = useState(false);
   const canWork = f.can.work && f.whatsapp.hasPhone;
   const canTemplate =
     canWork && f.whatsapp.mode !== "off" && f.whatsapp.consent && f.templates.length > 0;
+  const [waOpen, setWaOpen] = useState(openWhatsapp && canTemplate);
   const bridge = f.calling.mode === "bridge";
 
   const startBridge = () =>
@@ -146,7 +152,10 @@ export function LeadContactActions({
           open={logOpen}
           onOpenChange={(o) => {
             setLogOpen(o);
-            if (!o) setCallId(null);
+            if (!o) {
+              setCallId(null);
+              onChanged?.();
+            }
           }}
           leadId={leadId}
           callId={callId ?? f.pendingCall}
@@ -155,7 +164,10 @@ export function LeadContactActions({
       {waOpen ? (
         <WhatsappDialog
           open={waOpen}
-          onOpenChange={setWaOpen}
+          onOpenChange={(o) => {
+            setWaOpen(o);
+            if (!o) onChanged?.();
+          }}
           leadId={leadId}
           templates={f.templates}
           testMode={f.whatsapp.mode === "test"}

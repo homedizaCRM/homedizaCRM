@@ -219,7 +219,8 @@
       "need": "Looking for",
       "activity": "Last activity",
       "select": "Select lead {name}",
-      "selectAll": "Select all on this page"
+      "selectAll": "Select all on this page",
+      "actions": "Actions"
     },
     "count": "{count, plural, =0 {No leads} one {# lead} other {# leads}}",
     "pageOf": "Page {page} of {pages}",
@@ -472,6 +473,31 @@
       "consent": "They agreed to be contacted about their enquiry.",
       "duplicate": "This number is already in your records. Use the full form to see the match.",
       "fullForm": "Use the full form"
+    },
+    "rowActions": {
+      "call": "Call {name}",
+      "whatsapp": "WhatsApp {name}",
+      "more": "Quick actions for {name}",
+      "moreShort": "Quick actions",
+      "description": "Call, message, update or check history without leaving the list.",
+      "loading": "Loading…",
+      "reach": "Reach out",
+      "update": "Update",
+      "stage": "Stage",
+      "lostReason": "Why was it lost?",
+      "saveStage": "Change stage",
+      "stageSaved": "Stage changed.",
+      "addTask": "Add follow-up",
+      "bookVisit": "Book site visit",
+      "note": "Quick note",
+      "notePlaceholder": "What happened? For example: wants 3 BHK near SG Highway, call on Sunday.",
+      "addNote": "Save note",
+      "noteSaved": "Note saved.",
+      "nextTasks": "Next follow-ups",
+      "noTasks": "No follow-ups planned.",
+      "history": "Recent history",
+      "noHistory": "Nothing here yet.",
+      "openLead": "Open full lead"
     }
   },
   "visits": {

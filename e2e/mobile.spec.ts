@@ -51,5 +51,5 @@ test("agent on a phone quick-adds a lead, sees the next step first and opens fil
     .last()
     .getByRole("link", { name: "Leads" })
     .click();
-  await expect(page.getByRole("link", { name })).toBeVisible();
+  await expect(page.getByRole("link", { name, exact: true })).toBeVisible();
 });

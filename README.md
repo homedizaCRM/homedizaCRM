@@ -8,19 +8,20 @@ changing anything.
 
 ## Status
 
-| Milestone         | Scope                                                                                                                                                               | State    |
-| ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **M1 Foundation** | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI        | **Done** |
-| **M2 Leads**      | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                            | **Done** |
-| **M3 Capture**    | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                       | **Done** |
-| **M4 Follow-ups** | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                | **Done** |
-| **M5 Inventory**  | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload             | **Done** |
-| **M6 Matching**   | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                              | **Done** |
-| **M7 Bookings**   | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                          | **Done** |
-| **M8 Reports**    | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                   | **Done** |
-| **M9 Privacy**    | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                           | **Done** |
-| **M10 Billing**   | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view         | **Done** |
-| **Phase 1 gaps**  | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
+| Milestone              | Scope                                                                                                                                                               | State    |
+| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **M1 Foundation**      | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI        | **Done** |
+| **M2 Leads**           | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                            | **Done** |
+| **M3 Capture**         | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                       | **Done** |
+| **M4 Follow-ups**      | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                | **Done** |
+| **M5 Inventory**       | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload             | **Done** |
+| **M6 Matching**        | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                              | **Done** |
+| **M7 Bookings**        | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                          | **Done** |
+| **M8 Reports**         | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                   | **Done** |
+| **M9 Privacy**         | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                           | **Done** |
+| **M10 Billing**        | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view         | **Done** |
+| **Phase 1 gaps**       | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
+| **Lead quick actions** | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                  | **Done** |
 
 ## Run it locally
 
@@ -312,6 +313,21 @@ notice there.
    without notes. Any list can use this filter under **Follow-up**.
 7. **Settings → WhatsApp and calls** has two new templates: **Site visit reminder** and **Thanks for
    visiting** (submit them for approval in WhatsApp Manager before live use).
+
+## What to click (lead quick actions)
+
+1. Open **Leads**. Every row (every card on a phone) now ends with three buttons: **phone**,
+   **WhatsApp** (green) and **⋯ quick actions**.
+2. **Phone** dials straight away when you may see the number. If numbers are hidden for your role,
+   it opens the panel, which calls through the firm's line.
+3. **WhatsApp** opens the panel with the template picker ready (when the buyer has agreed to
+   WhatsApp messages; otherwise the panel says so).
+4. **⋯** opens the quick panel without leaving the list: call and **Log call**, **WhatsApp**,
+   **Change stage** (asks why when you pick Lost), **Add follow-up**, **Book site visit**, a **Quick
+   note**, the next follow-ups and the **recent history** (last 15 entries). **Open full lead** goes
+   to the lead page for everything else.
+5. The panel shows only leads you can already see, and every change in it is in the audit log, the
+   same as on the lead page.
 
 ## Deploy a demo (Vercel + Supabase)
 

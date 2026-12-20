@@ -314,6 +314,46 @@ export type TimelineItem = {
   note: { id: string; body: string; mine: boolean } | null;
 };
 
+/** A lead's activity history, newest first, with note bodies; notes with no activity row trail. */
+export async function timelineFor(tx: Tx, ctx: TenantContext, leadId: string, limit: number) {
+  const acts = await tx
+    .select({
+      id: activities.id,
+      kind: activities.kind,
+      at: activities.createdAt,
+      data: activities.data,
+      actorName: users.name,
+    })
+    .from(activities)
+    .leftJoin(users, eq(users.id, activities.actorUserId))
+    .where(eq(activities.leadId, leadId))
+    .orderBy(desc(activities.createdAt))
+    .limit(limit);
+  const noteRows = await tx
+    .select({ id: notes.id, body: notes.body, authorId: notes.authorId })
+    .from(notes)
+    .where(eq(notes.leadId, leadId));
+  const noteById = new Map(noteRows.map((n) => [n.id, n]));
+  const timeline: TimelineItem[] = acts.map((a) => {
+    const n = typeof a.data.noteId === "string" ? noteById.get(a.data.noteId) : undefined;
+    return {
+      id: a.id,
+      kind: a.kind,
+      at: a.at,
+      actorName: a.actorName,
+      data: a.data,
+      note: n ? { id: n.id, body: n.body, mine: n.authorId === ctx.userId } : null,
+    };
+  });
+  // Notes written at creation (no activity row of their own) still show.
+  const linked = new Set(timeline.map((t) => t.note?.id).filter(Boolean));
+  const looseNotes = noteRows
+    .filter((n) => !linked.has(n.id))
+    .map((n) => ({ id: n.id, body: n.body, mine: n.authorId === ctx.userId }));
+
+  return { timeline, looseNotes };
+}
+
 export const getLead = defineQuery({
   name: "leads.get",
   auth: "tenant",
@@ -346,41 +386,7 @@ export const getLead = defineQuery({
       .innerJoin(projects, eq(projects.id, leadProjects.projectId))
       .where(eq(leadProjects.leadId, l.id));
 
-    // Timeline: activities plus note bodies.
-    const acts = await tx
-      .select({
-        id: activities.id,
-        kind: activities.kind,
-        at: activities.createdAt,
-        data: activities.data,
-        actorName: users.name,
-      })
-      .from(activities)
-      .leftJoin(users, eq(users.id, activities.actorUserId))
-      .where(eq(activities.leadId, l.id))
-      .orderBy(desc(activities.createdAt))
-      .limit(200);
-    const noteRows = await tx
-      .select({ id: notes.id, body: notes.body, authorId: notes.authorId })
-      .from(notes)
-      .where(eq(notes.leadId, l.id));
-    const noteById = new Map(noteRows.map((n) => [n.id, n]));
-    const timeline: TimelineItem[] = acts.map((a) => {
-      const n = typeof a.data.noteId === "string" ? noteById.get(a.data.noteId) : undefined;
-      return {
-        id: a.id,
-        kind: a.kind,
-        at: a.at,
-        actorName: a.actorName,
-        data: a.data,
-        note: n ? { id: n.id, body: n.body, mine: n.authorId === ctx.userId } : null,
-      };
-    });
-    // Notes written at creation (no activity row of their own) still show.
-    const linked = new Set(timeline.map((t) => t.note?.id).filter(Boolean));
-    const looseNotes = noteRows
-      .filter((n) => !linked.has(n.id))
-      .map((n) => ({ id: n.id, body: n.body, mine: n.authorId === ctx.userId }));
+    const { timeline, looseNotes } = await timelineFor(tx, ctx, l.id, 200);
 
     const files = await tx
       .select()

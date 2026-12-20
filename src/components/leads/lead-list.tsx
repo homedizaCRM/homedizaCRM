@@ -15,6 +15,7 @@ import type { LeadCapabilities, LeadListItem } from "@/server/queries/leads";
 import { formatBhk, formatDate, formatPriceRange } from "@/lib/format";
 import { LEAD_SOURCES } from "@/lib/lead-options";
 import { LeadCard, OverdueChip, SlaChip, StageChip } from "./bits";
+import { LeadRowActions } from "./lead-row-actions";
 import { SmartLists, type SmartListItem } from "./smart-lists";
 import { FOLLOWUP_FILTERS } from "@/lib/followup-options";
 import { cn } from "@/lib/cn";
@@ -361,6 +362,7 @@ export function LeadList({
                   <TH>{t("cols.need")}</TH>
                   <TH>{t("cols.owner")}</TH>
                   <TH>{t("cols.activity")}</TH>
+                  <TH className="w-36">{t("cols.actions")}</TH>
                 </tr>
               </THead>
               <TBody>
@@ -422,6 +424,9 @@ export function LeadList({
                     <TD className="text-ink-muted text-[13px] whitespace-nowrap">
                       {formatDate(l.lastActivityAt)}
                     </TD>
+                    <TD>
+                      <LeadRowActions lead={l} />
+                    </TD>
                   </TR>
                 ))}
               </TBody>
@@ -431,7 +436,11 @@ export function LeadList({
           <ul className="grid gap-3 md:hidden">
             {items.map((l) => (
               <li key={l.id}>
-                <LeadCard lead={l} selectable={check(l.id, l.name)} />
+                <LeadCard
+                  lead={l}
+                  selectable={check(l.id, l.name)}
+                  actions={<LeadRowActions lead={l} />}
+                />
               </li>
             ))}
           </ul>

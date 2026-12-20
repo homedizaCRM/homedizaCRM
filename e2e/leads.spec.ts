@@ -27,7 +27,7 @@ test("owner adds a lead, works it, and imports a CSV", async ({ page }) => {
   await expect(page.getByText("Stage: New → Contacted")).toBeVisible();
 
   await page.goto(`/leads?q=${encodeURIComponent(`E2E Buyer ${run}`)}`);
-  await expect(page.getByRole("link", { name: `E2E Buyer ${run}` })).toBeVisible();
+  await expect(page.getByRole("link", { name: `E2E Buyer ${run}`, exact: true })).toBeVisible();
 
   const csv = [
     "Name,Mobile,Budget,BHK",
@@ -51,7 +51,7 @@ test("owner adds a lead, works it, and imports a CSV", async ({ page }) => {
   await expect(page.getByText("Import finished")).toBeVisible({ timeout: 60_000 });
 
   await page.goto(`/leads?q=${encodeURIComponent(`Import One ${run}`)}`);
-  await expect(page.getByRole("link", { name: `Import One ${run}` })).toBeVisible();
+  await expect(page.getByRole("link", { name: `Import One ${run}`, exact: true })).toBeVisible();
   expect(problems).toEqual([]);
 });
 
