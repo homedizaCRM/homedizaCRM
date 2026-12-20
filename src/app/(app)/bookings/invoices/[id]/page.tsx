@@ -13,6 +13,8 @@ import { PageHeader } from "@/components/crm/blocks";
 import { Alert } from "@/components/ui/misc";
 import { load } from "@/server/ops/page";
 import { invoiceDetail } from "@/server/queries/bookings";
+import { invoiceFollowupsQuery } from "@/server/queries/collections";
+import { InvoiceFollowups } from "@/components/bookings/collections";
 import { formatDate, formatINRFull, istDateKey } from "@/lib/format";
 import { GST_STATE_CODES } from "@/lib/gst";
 import { amountInWords } from "@/lib/invoice";
@@ -24,6 +26,11 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const { id } = await params;
   if (!isUuid(id)) notFound();
   const d = await load(() => invoiceDetail.run({ id }));
+  // M22: collection follow-ups, for invoice staff only.
+  const followups =
+    d.can.collections && d.invoice.status !== "draft"
+      ? await load(() => invoiceFollowupsQuery.run({ invoiceId: id }))
+      : null;
   const t = await getTranslations("bookings.invoice");
   const inv = d.invoice;
   const today = istDateKey(new Date());
@@ -114,6 +121,15 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
           {inv.status !== "draft" ? (
             <aside className="lg:sticky lg:top-20 lg:self-start">
               <InvoicePayments d={d} today={today} />
+              {followups ? (
+                <InvoiceFollowups
+                  data={followups}
+                  invoiceId={inv.id}
+                  number={inv.number}
+                  today={today}
+                  open={inv.status === "issued" || inv.status === "part_paid"}
+                />
+              ) : null}
             </aside>
           ) : null}
         </div>

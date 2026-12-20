@@ -222,8 +222,9 @@ export function canCustom(
 export const canShareReports = (s: PolicySubject) => can(s, "settings.manage");
 
 /** Exports need export.run plus the permission for what is exported. */
-export function canExport(s: PolicySubject, entity: "leads" | "report"): boolean {
+export function canExport(s: PolicySubject, entity: "leads" | "report" | "collections"): boolean {
   if (!can(s, "export.run")) return false;
+  if (entity === "collections") return can(s, "invoice.read");
   return entity === "leads" ? can(s, "lead.export") : can(s, "report.read");
 }
 

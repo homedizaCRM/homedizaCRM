@@ -1,9 +1,10 @@
-import { AlertTriangle, Handshake, IndianRupee, Receipt, Wallet } from "lucide-react";
+import { AlertTriangle, FileClock, Handshake, IndianRupee, Receipt, Wallet } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BookingStageChip, InvoiceStatusChip } from "@/components/bookings/chips";
 import { BookingSearch } from "@/components/bookings/booking-search";
 import { CommissionRules, NewBookingButton } from "@/components/bookings/booking-forms";
+import { CollectionsBoard } from "@/components/bookings/collections";
 import { PartnerPayouts } from "@/components/channel/channel-partners";
 import { EmptyState, KpiCard, PageHeader } from "@/components/crm/blocks";
 import { StatusChip } from "@/components/crm/status-chip";
@@ -16,6 +17,7 @@ import {
   invoiceList,
 } from "@/server/queries/bookings";
 import { channelPayoutList } from "@/server/queries/channel-partners";
+import { collectionsQuery } from "@/server/queries/collections";
 import { cn } from "@/lib/cn";
 import { financialYear, formatDate, formatINR, istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
@@ -46,7 +48,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   );
   const tabs = [
     "bookings",
-    ...(list.can.invoices ? (["invoices"] as const) : []),
+    ...(list.can.invoices ? (["invoices", "collections"] as const) : []),
     ...(list.can.payouts ? (["payouts"] as const) : []),
     "rules",
   ] as const;
@@ -229,6 +231,44 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             </ul>
           </>
         )}
+      </>
+    );
+  }
+
+  if (tab === "collections") {
+    const [data, tc] = await Promise.all([
+      load(() => collectionsQuery.run({})),
+      getTranslations("collections"),
+    ]);
+    return (
+      <>
+        {header}
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KpiCard
+            label={tc("kpi.outstanding")}
+            value={formatINR(data.outstandingPaise)}
+            icon={Receipt}
+            hint={tc("invoiceCount", { n: data.invoices.length })}
+          />
+          <KpiCard
+            label={tc("kpi.overdue")}
+            value={formatINR(data.overduePaise)}
+            icon={AlertTriangle}
+          />
+          <KpiCard
+            label={tc("kpi.unbilled")}
+            value={formatINR(data.unbilledPaise)}
+            icon={FileClock}
+          />
+          <KpiCard
+            label={tc("kpi.collected", { fy: data.tds.fy })}
+            value={formatINR(data.tds.collectedThisYearPaise)}
+            icon={IndianRupee}
+            hint={tc("kpi.tds", { amount: formatINR(data.tds.tdsThisYearPaise) })}
+          />
+        </div>
+        {nav}
+        <CollectionsBoard data={data} />
       </>
     );
   }

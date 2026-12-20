@@ -566,7 +566,8 @@
       "bookings": "Bookings",
       "invoices": "Invoices",
       "rules": "Commission rules",
-      "payouts": "Partner payouts"
+      "payouts": "Partner payouts",
+      "collections": "Collections"
     },
     "kpi": {
       "bookings": "Bookings in FY {fy}",
@@ -798,7 +799,9 @@
       "settled": "Fully settled",
       "firmGstinMissing": "Add your firm's GSTIN in Settings → Firm before issuing a GST invoice.",
       "cancelledNote": "Cancelled: {reason}",
-      "backToLeases": "Back to leases"
+      "backToLeases": "Back to leases",
+      "tdsCertificate": "Form 16A received {date}",
+      "tdsCertificateAwaited": "Form 16A awaited"
     },
     "rules": {
       "title": "Commission rules",
@@ -1859,7 +1862,8 @@
       "rent_due": "Rent is due this month: check with the tenant",
       "message_failed": "A WhatsApp message didn't reach the buyer",
       "hold_request": "A partner firm asked to hold a flat",
-      "partner_payout": "A buyer you registered booked: payout due"
+      "partner_payout": "A buyer you registered booked: payout due",
+      "collection_followup": "Time to follow up on an invoice"
     }
   },
   "publicForm": {
@@ -3365,6 +3369,141 @@
       },
       "statement": "Payment statement (PDF)",
       "buyerStatement": "Download statement (PDF)"
+    }
+  },
+  "collections": {
+    "kpi": {
+      "outstanding": "Still to collect",
+      "overdue": "Overdue",
+      "unbilled": "Not billed yet",
+      "collected": "Collected in {fy}",
+      "tds": "TDS deducted {amount}"
+    },
+    "ageing": {
+      "notDue": "Not due yet",
+      "d1_30": "1–30 days late",
+      "d31_60": "31–60 days late",
+      "d61_90": "61–90 days late",
+      "d90plus": "Over 90 days late"
+    },
+    "notDue": "Not due",
+    "daysLate": "{n, plural, one {# day late} other {# days late}}",
+    "partiesTitle": "Who owes you",
+    "export": "Export for your CA (CSV)",
+    "allClear": "Nobody owes you anything right now.",
+    "col": {
+      "payer": "Payer",
+      "total": "Total",
+      "next": "Next follow-up"
+    },
+    "invoiceCount": "{n, plural, one {# open invoice} other {# open invoices}}",
+    "overdueAmount": "{amount} overdue",
+    "statement": "Statement (PDF)",
+    "statementFor": "Statement of account for {name} (PDF)",
+    "invoicesTitle": "Open invoices",
+    "noOpen": "No open invoices.",
+    "followupDue": "Follow up today",
+    "dueOn": "due {date}",
+    "promised": "Promised {date}",
+    "nextOn": "Next follow-up {date}",
+    "addFollowup": "Add follow-up",
+    "addFollowupFor": "Add follow-up on {number}",
+    "unbilledTitle": "Not billed yet",
+    "unbilledBody": "Brokerage you have earned on confirmed bookings and leases but not put on an invoice. Open the booking to raise one.",
+    "allBilled": "Everything you have earned is billed.",
+    "ofEarned": "of {amount}",
+    "lease": "Lease",
+    "leaseSide": {
+      "owner": "Owner's side",
+      "tenant": "Tenant's side"
+    },
+    "tdsTitle": "TDS certificates ({fy})",
+    "tdsBody": "TDS deducted this year: {amount}. Certificates (Form 16A) still awaited: {awaiting}. Mark each one when it comes in, so your CA can claim the credit.",
+    "tdsDone": "All TDS certificates are in.",
+    "paidOn": "paid {date}",
+    "markCertificate": "Form 16A received",
+    "markCertificateFor": "Form 16A received for {number}",
+    "followupTitle": "Follow-up on {number}",
+    "note": "What was said",
+    "notePlaceholder": "Spoke to their accounts team; payment is with the director for signing.",
+    "promisedOn": "They promised to pay by",
+    "nextOnLabel": "Follow up again on",
+    "nextOnHint": "On that day you get a reminder in the bell.",
+    "saveFollowup": "Save follow-up",
+    "followupsTitle": "Follow-ups",
+    "noFollowups": "No follow-ups yet.",
+    "byAt": "{name} · {at}",
+    "pdf": {
+      "title": "Statement of account",
+      "asOf": "As of {date}",
+      "to": "To",
+      "gstin": "GSTIN {n}",
+      "period": "Open invoices, and invoices and payments since {date}",
+      "invoiced": "Invoiced",
+      "received": "Received",
+      "tds": "TDS deducted",
+      "balance": "Balance due",
+      "ageing": {
+        "notDue": "Not due yet",
+        "d1_30": "1–30 days late",
+        "d31_60": "31–60 days late",
+        "d61_90": "61–90 days late",
+        "d90plus": "Over 90 days late"
+      },
+      "col": {
+        "invoice": "Invoice",
+        "date": "Date",
+        "due": "Due",
+        "total": "Total",
+        "balance": "Balance",
+        "age": "Age",
+        "reference": "Mode · reference",
+        "amount": "Amount",
+        "tds": "TDS"
+      },
+      "none": "No invoices in this period.",
+      "settled": "Paid",
+      "notDue": "Not due",
+      "days": "{n, plural, one {# day late} other {# days late}}",
+      "paymentsTitle": "Payments received",
+      "noPayments": "No payments in this period.",
+      "modes": {
+        "cheque": "Cheque",
+        "neft": "NEFT",
+        "rtgs": "RTGS",
+        "upi": "UPI",
+        "cash": "Cash",
+        "loan": "Bank loan",
+        "other": "Other"
+      },
+      "note": "Prepared by {firm} from its records. Please let us know of any payment or TDS not shown here.",
+      "footer": "Downloaded by {by} on {at}"
+    },
+    "exportCsv": {
+      "title": "Brokerage collections",
+      "open": "Open invoices",
+      "unbilled": "Not billed yet",
+      "tds": "TDS certificates awaited ({fy})",
+      "total": "Total",
+      "col": {
+        "invoice": "Invoice",
+        "billedTo": "Billed to",
+        "date": "Invoice date",
+        "due": "Due date",
+        "total": "Total",
+        "balance": "Balance",
+        "days": "Days late",
+        "ageing": "Age",
+        "promised": "Promised by",
+        "next": "Next follow-up",
+        "bookedOn": "Booked / started on",
+        "unit": "Unit",
+        "developer": "Developer / side",
+        "earned": "Brokerage",
+        "toBill": "Still to bill",
+        "received": "Paid on",
+        "tdsAmount": "TDS"
+      }
     }
   }
 }

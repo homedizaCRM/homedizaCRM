@@ -431,8 +431,11 @@ export function InvoicePayments({ d, today }: { d: InvoiceDetail; today: string 
                 {p.mode ? <span className="text-ink-muted"> · {tm(p.mode)}</span> : null}
               </span>
               {p.tdsPaise > 0n ? (
-                <span className="text-ink-muted text-[12px]">
-                  {t("tds")} {formatINRFull(p.tdsPaise, { paise: true })}
+                <span className="text-ink-muted order-last w-full text-[12px]">
+                  {t("tds")} {formatINRFull(p.tdsPaise, { paise: true })} ·{" "}
+                  {p.tdsCertificateOn
+                    ? t("tdsCertificate", { date: formatDate(p.tdsCertificateOn) })
+                    : t("tdsCertificateAwaited")}
                 </span>
               ) : null}
               <span className="text-price font-semibold">

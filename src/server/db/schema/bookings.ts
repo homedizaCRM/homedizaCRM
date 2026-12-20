@@ -226,8 +226,36 @@ export const invoicePayments = pgTable(
       .default(sql`0`),
     mode: paymentMode().notNull().default("neft"),
     reference: text(),
+    /** M22: the day the payer's TDS certificate (Form 16A) came in; null while it is awaited. */
+    tdsCertificateOn: date(),
     createdBy: uuid().notNull(),
     createdAt: createdAt(),
   },
   (t) => [index("invoice_payments_invoice_idx").on(t.tenantId, t.invoiceId), tenantIsolation()],
+);
+
+/**
+ * M22 brokerage collections: a note each time someone chases an open invoice, with the date the
+ * payer promised and when to follow up next. The latest note's dates drive the collections list
+ * and the follow-up reminder.
+ */
+export const invoiceFollowups = pgTable(
+  "invoice_followups",
+  {
+    id: pk(),
+    tenantId: tenantId(),
+    invoiceId: uuid().notNull(),
+    note: text().notNull(),
+    promisedOn: date(),
+    nextOn: date(),
+    /** Set when the follow-up reminder for nextOn went out, so it is sent once. */
+    remindedAt: timestamp({ withTimezone: true }),
+    createdBy: uuid().notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    index("invoice_followups_invoice_idx").on(t.tenantId, t.invoiceId, t.createdAt),
+    index("invoice_followups_next_idx").on(t.tenantId, t.nextOn),
+    tenantIsolation(),
+  ],
 );

@@ -8,31 +8,32 @@ changing anything.
 
 ## Status
 
-| Milestone                 | Scope                                                                                                                                                                                                                          | State    |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
-| **M1 Foundation**         | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI                                                                   | **Done** |
-| **M2 Leads**              | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                                                                                       | **Done** |
-| **M3 Capture**            | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                                                                                  | **Done** |
-| **M4 Follow-ups**         | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                                                                           | **Done** |
-| **M5 Inventory**          | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload                                                                        | **Done** |
-| **M6 Matching**           | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                                                                                         | **Done** |
-| **M7 Bookings**           | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                                                                                     | **Done** |
-| **M8 Reports**            | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                                                                              | **Done** |
-| **M9 Privacy**            | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                                                                                      | **Done** |
-| **M10 Billing**           | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view                                                                    | **Done** |
-| **Phase 1 gaps**          | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields                                                            | **Done** |
-| **Lead quick actions**    | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                                                                             | **Done** |
-| **M11 Rentals**           | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                                                                                | **Done** |
-| **M12 Rental money**      | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                                                                                    | **Done** |
-| **M13 Tower map**         | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF                                                              | **Done** |
-| **M14 Failed messages**   | WhatsApp messages that fail alert the sender and lead owner with a plain reason; Today lists them with Retry; Retry repeats the consent checks                                                                                 | **Done** |
-| **M15 Mandates**          | Developer mandates per project: dates, exclusive or not, targets with progress bars, commission slabs that set the booking rate, a block of units, ending reminders                                                            | **Done** |
-| **M16 Workflows**         | "When this happens, do that" rules without code: new lead, stage change, site visit done or missed, booking made; tasks, WhatsApp templates (consent checked) and reminders after a wait                                       | **Done** |
-| **M17 Workflow add-ons**  | Workflows that start when a lead goes quiet, a follow-up task runs late or a buyer instalment falls due; steps that hand the lead over or move its stage; **Test on a lead**                                                   | **Done** |
-| **M18 Shared inventory**  | Share a project's live flat availability with a partner firm through a secret link; partners see free flats right now and ask for a hold, which you approve or decline                                                         | **Done** |
-| **M19 Channel partners**  | Outside brokers register buyers and own them for a set time; a booking in that time creates their payout; partners get their own home with buyers and payouts; Accounts pays them                                              | **Done** |
-| **M20 Buyer portal**      | Each buyer who books gets a private page with their flat, payment schedule (paid and due), receipts and shared documents; they open it with a secret link and the last 4 mobile digits or an emailed code                      | **Done** |
-| **M21 Payment reminders** | Buyers get a WhatsApp or email reminder before each instalment falls due and while it is overdue, with the amount and their buyer page link; staff can send one by hand, pause a booking, and download a payment statement PDF | **Done** |
+| Milestone                     | Scope                                                                                                                                                                                                                                                                                | State    |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| **M1 Foundation**             | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI                                                                                                                         | **Done** |
+| **M2 Leads**                  | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                                                                                                                                             | **Done** |
+| **M3 Capture**                | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                                                                                                                                        | **Done** |
+| **M4 Follow-ups**             | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                                                                                                                                 | **Done** |
+| **M5 Inventory**              | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload                                                                                                                              | **Done** |
+| **M6 Matching**               | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                                                                                                                                               | **Done** |
+| **M7 Bookings**               | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                                                                                                                                           | **Done** |
+| **M8 Reports**                | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                                                                                                                                    | **Done** |
+| **M9 Privacy**                | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                                                                                                                                            | **Done** |
+| **M10 Billing**               | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view                                                                                                                          | **Done** |
+| **Phase 1 gaps**              | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields                                                                                                                  | **Done** |
+| **Lead quick actions**        | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                                                                                                                                   | **Done** |
+| **M11 Rentals**               | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                                                                                                                                      | **Done** |
+| **M12 Rental money**          | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                                                                                                                                          | **Done** |
+| **M13 Tower map**             | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF                                                                                                                    | **Done** |
+| **M14 Failed messages**       | WhatsApp messages that fail alert the sender and lead owner with a plain reason; Today lists them with Retry; Retry repeats the consent checks                                                                                                                                       | **Done** |
+| **M15 Mandates**              | Developer mandates per project: dates, exclusive or not, targets with progress bars, commission slabs that set the booking rate, a block of units, ending reminders                                                                                                                  | **Done** |
+| **M16 Workflows**             | "When this happens, do that" rules without code: new lead, stage change, site visit done or missed, booking made; tasks, WhatsApp templates (consent checked) and reminders after a wait                                                                                             | **Done** |
+| **M17 Workflow add-ons**      | Workflows that start when a lead goes quiet, a follow-up task runs late or a buyer instalment falls due; steps that hand the lead over or move its stage; **Test on a lead**                                                                                                         | **Done** |
+| **M18 Shared inventory**      | Share a project's live flat availability with a partner firm through a secret link; partners see free flats right now and ask for a hold, which you approve or decline                                                                                                               | **Done** |
+| **M19 Channel partners**      | Outside brokers register buyers and own them for a set time; a booking in that time creates their payout; partners get their own home with buyers and payouts; Accounts pays them                                                                                                    | **Done** |
+| **M20 Buyer portal**          | Each buyer who books gets a private page with their flat, payment schedule (paid and due), receipts and shared documents; they open it with a secret link and the last 4 mobile digits or an emailed code                                                                            | **Done** |
+| **M21 Payment reminders**     | Buyers get a WhatsApp or email reminder before each instalment falls due and while it is overdue, with the amount and their buyer page link; staff can send one by hand, pause a booking, and download a payment statement PDF                                                       | **Done** |
+| **M22 Brokerage collections** | One Collections tab: what each developer or client owes, by age (not due, 1–30, 31–60, 61–90, 90+ days late); follow-up notes with promised dates and a reminder; brokerage not billed yet; TDS certificates awaited; statement of account PDF per developer; CSV export for your CA | **Done** |
 
 ## Run it locally
 
@@ -501,6 +502,32 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M22 brokerage collections)
+
+**Open it** (Owner, Admin, Accounts): **Bookings → Collections**.
+
+- The top cards show **Still to collect**, **Overdue**, **Not billed yet** and **Collected** this
+  financial year (with TDS deducted).
+- The five tiles split what you are owed by age: not due yet, 1–30, 31–60, 61–90 and over 90 days
+  late.
+- **Who owes you** lists each developer (and lease client) with the same split and the next
+  follow-up date. **Statement (PDF)** makes a statement of account for that developer: their
+  invoices, payments received, TDS and balance. Send it to their accounts team when you chase.
+- **Open invoices** puts the most overdue first. Press **Add follow-up** to write what was said, the date
+  they promised to pay and when to call again. On that day you get a reminder in the bell. The
+  notes also show on the invoice page.
+- **Not billed yet** lists brokerage you earned on confirmed bookings and leases but have not put
+  on an invoice. Open the booking and press **Raise invoice**.
+- **TDS certificates** lists payments where the developer deducted TDS. When their Form 16A comes
+  in, press **Form 16A received** so your CA can claim the credit.
+- **Export for your CA (CSV)** downloads all of it with your name and the time on it. Buyer names
+  and notes are left out.
+
+**Try it.** Sign in as `accounts@sabarmati.example.com` and open **Bookings → Collections**. The
+sample invoice from Riverfront Developers is part paid, about 25 days late and has a follow-up
+note. The live demo was updated without re-seeding, so there record a payment on an issued invoice
+(with some TDS) and add a follow-up first.
 
 ## What to click (M21 payment reminders)
 

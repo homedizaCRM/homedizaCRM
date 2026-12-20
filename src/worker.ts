@@ -7,6 +7,7 @@ import { closePools } from "@/server/db/client";
 import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/boss";
 import { processInbound, sweepSla } from "@/server/domain/inbound";
 import { bookingNudges } from "@/server/domain/bookings";
+import { collectionNudges } from "@/server/domain/collections";
 import { sweepPaymentReminders } from "@/server/domain/payment-reminders";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
@@ -87,6 +88,9 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     const nudges = await bookingNudges(tenantId);
     if (nudges.payments || nudges.invoices)
       console.log(`[worker] booking nudges job=${job.id}`, nudges);
+    const collections = await collectionNudges(tenantId);
+    if (collections.followups)
+      console.log(`[worker] collection follow-ups job=${job.id}`, collections);
     const stale = await staleNudges(tenantId);
     if (stale.bookings || stale.visits) console.log(`[worker] stale nudges job=${job.id}`, stale);
     const lease = await leaseNudges(tenantId);

@@ -1,6 +1,7 @@
 import "server-only";
 import { billingSweep } from "@/server/billing";
 import { bookingNudges } from "@/server/domain/bookings";
+import { collectionNudges } from "@/server/domain/collections";
 import { sweepPaymentReminders } from "@/server/domain/payment-reminders";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
@@ -92,6 +93,8 @@ export async function runNightly(): Promise<NightlyReport> {
       report.holdsExpired += (await expireHolds(tenantId)).expired;
       const n = await bookingNudges(tenantId);
       report.bookingNudges += n.payments + n.invoices;
+      // M22: brokerage follow-up days that came round.
+      report.bookingNudges += (await collectionNudges(tenantId)).followups;
       const stale = await staleNudges(tenantId);
       report.staleNudges += stale.bookings + stale.visits;
       const lease = await leaseNudges(tenantId);

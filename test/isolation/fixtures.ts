@@ -7,6 +7,7 @@ import { authDb, withTenant } from "@/server/db/client";
 import {
   buyerPortalCodes,
   paymentReminders,
+  invoiceFollowups,
   buyerPortalLinks,
   buyerPortalSessions,
   inboundLeads,
@@ -694,6 +695,16 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       invoiceId,
       receivedOn: "2026-10-10",
       amountPaise: 1_000_000n,
+      tdsPaise: 50_000n,
+      createdBy: owner.userId,
+    });
+    // M22: a collection follow-up note on the issued invoice.
+    await tx.insert(invoiceFollowups).values({
+      tenantId,
+      invoiceId,
+      note: `${marker} promised next week`,
+      promisedOn: "2026-10-25",
+      nextOn: "2026-10-26",
       createdBy: owner.userId,
     });
     const customFieldId = uuidv7();

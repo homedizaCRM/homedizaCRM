@@ -21,6 +21,7 @@ import { PaymentStateChip } from "@/components/buyer/buyer-view";
 import { PayoutStatusChip, RegistrationChip } from "@/components/channel/channel-partners";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
+import { AgeChip, AgeingTiles } from "@/components/bookings/collections";
 import { ReportSamples } from "@/components/design/report-samples";
 import { MatchingSamples } from "@/components/design/matching-samples";
 import { RentalSamples } from "@/components/design/rental-samples";
@@ -601,6 +602,25 @@ export default async function DesignPage() {
               <BookingSamples />
             </CardBody>
           </Card>
+          <p className="text-ink-muted mt-4 mb-2 text-[12px]">
+            Brokerage collections (M22): ageing tiles for what payers owe, and the age chip on each
+            open invoice (sky = not due, amber = up to 30 days late, rose = later).
+          </p>
+          <AgeingTiles
+            totals={{
+              notDue: 47_20_000_00n,
+              d1_30: 4_72_000_00n,
+              d31_60: 0n,
+              d61_90: 1_18_000_00n,
+              d90plus: 0n,
+            }}
+          />
+          <div className="-mt-4 flex flex-wrap gap-2">
+            <AgeChip bucket="notDue" days={0} />
+            <AgeChip bucket="d1_30" days={12} />
+            <AgeChip bucket="d61_90" days={74} />
+            <StatusChip tone="amber">Follow up today</StatusChip>
+          </div>
         </Section>
 
         <Section title="Reports and custom fields" id="reports">

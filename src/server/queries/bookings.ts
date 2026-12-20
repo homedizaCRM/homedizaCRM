@@ -390,7 +390,10 @@ export const invoiceDetail = defineQuery({
   probe: (b) => ({ id: b.invoiceId }),
   handler: async ({ tx, ctx, input }) => {
     const d = await loadInvoice(tx, ctx, input.id);
-    return { ...d, can: { manage: can(ctx, "invoice.manage") } };
+    return {
+      ...d,
+      can: { manage: can(ctx, "invoice.manage"), collections: can(ctx, "invoice.read") },
+    };
   },
 });
 export type InvoiceDetail = Awaited<ReturnType<typeof invoiceDetail.run>>;

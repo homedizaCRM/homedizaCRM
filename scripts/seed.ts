@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -42,6 +42,7 @@ import {
   bookings,
   commissionRules,
   invoices,
+  invoiceFollowups,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -58,6 +59,7 @@ import { createWorkflow, setWorkflowEnabled } from "@/server/domain/workflows";
 import { addPartnerLink, createInventoryShare } from "@/server/domain/sharing";
 import { createBuyerLink } from "@/server/domain/buyer-portal";
 import { saveReminderSettings } from "@/server/domain/payment-reminders";
+import { addFollowup } from "@/server/domain/collections";
 import { registerBuyer } from "@/server/domain/channel-partners";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
@@ -68,6 +70,7 @@ import {
   createBooking,
   createInvoiceForBooking,
   issueInvoice,
+  recordInvoicePayment,
   saveCommissionRule,
   saveInvoiceDraft,
   savePayment,
@@ -897,7 +900,7 @@ async function seedBookings() {
       });
       const [firm] = await tx.select({ gstin: tenantSettings.gstin }).from(tenantSettings).limit(1);
       if (firm?.gstin)
-        await issueInvoice(tx, owner, actor, { invoiceId, invoiceDate: addDays(today, -10) });
+        await issueInvoice(tx, owner, actor, { invoiceId, invoiceDate: addDays(today, -40) });
     }
     return true;
   });
@@ -1048,6 +1051,56 @@ async function seedWorkflows() {
  * buyers: one protected, one who booked (a payout is due) and one whose protection ended.
  */
 /** M20: a buyer page link on Kiran Chauhan's booking, so staff can open and copy it. */
+/**
+ * M22: Kiran's brokerage invoice is part paid (with TDS, certificate awaited) and overdue, with a
+ * follow-up note: the Collections tab has something in every section.
+ */
+async function seedCollections() {
+  const accounts = SEED_USERS.find((u) => u.key === "accounts")!;
+  const userId = await ensureUser(accounts.email, accounts.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId }, async (tx) => {
+    const [has] = await tx.select({ id: invoiceFollowups.id }).from(invoiceFollowups).limit(1);
+    if (has) return false;
+    const [inv] = await tx
+      .select()
+      .from(invoices)
+      .where(eq(invoices.status, "issued"))
+      .orderBy(asc(invoices.invoiceDate))
+      .limit(1);
+    if (!inv) return false;
+    const ctx = {
+      userId,
+      role: "accounts" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("accounts", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId, kind: "system", requestId: "seed" };
+    const today = istDateKey(new Date());
+    // The developer paid half, less 2 % TDS on the brokerage.
+    const tds = ((inv.taxablePaise * 2n) / 100n / 100n) * 100n;
+    const half = (inv.totalPaise / 2n / 100n) * 100n;
+    await recordInvoicePayment(tx, ctx, actor, {
+      invoiceId: inv.id,
+      receivedOn: addDays(today, -6),
+      amount: half - tds,
+      tds,
+      mode: "neft",
+      reference: "UTR …7310",
+    });
+    await addFollowup(tx, ctx, actor, {
+      invoiceId: inv.id,
+      note: "Spoke to their accounts team. The balance is with the director for signing.",
+      promisedOn: addDays(today, 4),
+      nextOn: addDays(today, 2),
+    });
+    return true;
+  });
+  if (made)
+    console.log("Added a part payment with TDS and a follow-up note on Kiran Chauhan's invoice.");
+}
+
 async function seedBuyerPortal() {
   const ownerId = await ensureUser(
     SEED_USERS.find((u) => u.key === "owner")!.email,
@@ -2335,6 +2388,8 @@ async function main() {
     await seedSharing();
     await seedChannelPartners();
     await seedBuyerPortal();
+    await seedCollections();
+    await seedCollections();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2510,6 +2565,7 @@ async function main() {
   await seedSharing();
   await seedChannelPartners();
   await seedBuyerPortal();
+  await seedCollections();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

@@ -2,6 +2,7 @@ import "server-only";
 import { pruneSharing } from "@/server/domain/sharing";
 import { pruneBuyerPortal } from "@/server/domain/buyer-portal";
 import { prunePaymentReminders } from "@/server/domain/payment-reminders";
+import { pruneInvoiceFollowups } from "@/server/domain/collections";
 import { pruneWorkflowRuns } from "@/server/domain/workflows";
 import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { record } from "@/server/audit";
@@ -65,6 +66,7 @@ export type SweepResult = {
   buyerLinksDeleted: number;
   buyerSessionsDeleted: number;
   paymentRemindersDeleted: number;
+  invoiceFollowupsDeleted: number;
 };
 
 /**
@@ -276,6 +278,7 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
     const buyer = await pruneBuyerPortal(tx, now);
     // M21: reminder history (ids and dates) after two years.
     const reminders = await prunePaymentReminders(tx, now);
+    const followupsGone = await pruneInvoiceFollowups(tx, now);
 
     // Closed DPDP requests are the firm's record for three years, then go.
     const requestCutoff = new Date(now);
@@ -305,6 +308,7 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       buyerLinksDeleted: buyer.links,
       buyerSessionsDeleted: buyer.sessions + buyer.codes,
       paymentRemindersDeleted: reminders,
+      invoiceFollowupsDeleted: followupsGone,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(
