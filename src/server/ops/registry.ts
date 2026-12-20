@@ -49,6 +49,11 @@ export type IsolationFixture = {
   mandateId: string;
   /** M16: an enabled workflow with a waiting run on the lead. */
   workflowId: string;
+  /** M18: a live link to the project, a hold request through it, and a saved partner link. */
+  inventoryShareId: string;
+  inventoryShareToken: string;
+  holdRequestId: string;
+  partnerLinkId: string;
   priceSheetId: string;
   mediaId: string;
   shareId: string;

@@ -9,6 +9,7 @@ import { AddProjectButton, DeveloperTable, UnitBrowser } from "@/components/inve
 import { LeaseList } from "@/components/inventory/leases";
 import { MandateList } from "@/components/inventory/mandates";
 import { OwnerList } from "@/components/inventory/owners";
+import { PartnerLinkList } from "@/components/inventory/sharing";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
@@ -17,6 +18,7 @@ import { developerList, projectList, unitList } from "@/server/queries/inventory
 import { LEASE_VIEWS, leaseList } from "@/server/queries/leases";
 import { MANDATE_VIEWS, mandateList } from "@/server/queries/mandates";
 import { ownerList } from "@/server/queries/owners";
+import { partnerLinkList } from "@/server/queries/sharing";
 import { cn } from "@/lib/cn";
 import { formatBhk, formatDate } from "@/lib/format";
 import { UNIT_STATUSES } from "@/lib/inventory-options";
@@ -24,7 +26,15 @@ import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Inventory" };
 
-const TABS = ["projects", "units", "owners", "leases", "mandates", "developers"] as const;
+const TABS = [
+  "projects",
+  "units",
+  "owners",
+  "leases",
+  "mandates",
+  "partners",
+  "developers",
+] as const;
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
@@ -35,6 +45,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
     owners: canSeeOwners(ctx),
     leases: canSeeOwners(ctx),
     mandates: allowed(ctx, "mandate.read"),
+    partners: allowed(ctx, "inventory.hold"),
   };
   const shown = TABS.filter((k) => gate[k] ?? true);
   const tab = shown.find((x) => x === sp.tab) ?? "projects";
@@ -117,6 +128,22 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <PageHeader eyebrow={t("tabs.mandates")} title={t("title")} description={tm("subtitle")} />
         {tabs}
         <MandateList d={data} />
+      </>
+    );
+  }
+
+  if (tab === "partners") {
+    const rows = await load(() => partnerLinkList.run({}));
+    const ts = await getTranslations("sharing");
+    return (
+      <>
+        <PageHeader
+          eyebrow={t("tabs.partners")}
+          title={t("title")}
+          description={ts("partners.subtitle")}
+        />
+        {tabs}
+        <PartnerLinkList rows={rows} canAdd={allowed(ctx, "inventory.share")} />
       </>
     );
   }

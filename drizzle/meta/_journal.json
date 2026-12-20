@@ -225,6 +225,13 @@
       "when": 1797769207828,
       "tag": "0031_m17_workflow_enabled_at",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797770317435,
+      "tag": "0032_m18_shared_inventory",
+      "breakpoints": true
     }
   ]
 }

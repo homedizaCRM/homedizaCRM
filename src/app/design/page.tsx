@@ -16,6 +16,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples } from "@/components/design/followup-samples";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
+import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { ReportSamples } from "@/components/design/report-samples";
@@ -499,6 +500,27 @@ export default async function DesignPage() {
           <div className="flex flex-wrap gap-2">
             <RunStatusChip status="done" />
             <StatusChip tone="violet">Test</StatusChip>
+          </div>
+        </Section>
+
+        <Section title="Shared live inventory" id="sharing">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Flat status as a partner firm sees it on a live link (M18): holder names and notes never
+            leave the sharing firm
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PartnerStatusChip status="available" />
+            <PartnerStatusChip status="on_hold" />
+            <PartnerStatusChip status="booked" />
+            <PartnerStatusChip status="not_offered" />
+          </div>
+          <p className="text-ink-muted mt-3 mb-2 text-[12px]">
+            Hold requests from partner firms: waiting, approved (the flat is held) and declined
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <HoldRequestChip status="pending" />
+            <HoldRequestChip status="approved" />
+            <HoldRequestChip status="declined" />
           </div>
         </Section>
 

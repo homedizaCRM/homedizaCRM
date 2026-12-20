@@ -16,3 +16,4 @@ import "./platform";
 import "./leases";
 import "./mandates";
 import "./workflows";
+import "./sharing";

@@ -1024,6 +1024,7 @@
       "owners": "Owners",
       "leases": "Leases",
       "mandates": "Mandates",
+      "partners": "Partner inventory",
       "developers": "Developers"
     },
     "addProject": "Add project",
@@ -1049,7 +1050,8 @@
       "units": "Units",
       "details": "Details",
       "pricing": "Price sheet",
-      "media": "Brochures and photos"
+      "media": "Brochures and photos",
+      "partners": "Partners"
     },
     "form": {
       "name": "Project name",
@@ -1426,6 +1428,7 @@
     "owner_manage": "Add owners and their rental or resale listings",
     "mandate_read": "See developer mandates",
     "mandate_manage": "Add and change developer mandates",
+    "inventory_share": "Share live availability with partner firms and decide their hold requests",
     "workflow_manage": "Build and switch on automatic workflows",
     "booking_read": "See bookings",
     "booking_manage": "Manage bookings",
@@ -1848,7 +1851,8 @@
       "mandate_ended": "Developer mandate is over: extend it or close it",
       "workflow": "Workflow reminder",
       "rent_due": "Rent is due this month: check with the tenant",
-      "message_failed": "A WhatsApp message didn't reach the buyer"
+      "message_failed": "A WhatsApp message didn't reach the buyer",
+      "hold_request": "A partner firm asked to hold a flat"
     }
   },
   "publicForm": {
@@ -2921,5 +2925,119 @@
       "close": "Done"
     },
     "testChip": "Test"
+  },
+  "sharing": {
+    "status": {
+      "available": "Available",
+      "on_hold": "On hold",
+      "booked": "Booked",
+      "not_offered": "Not offered"
+    },
+    "request": {
+      "pending": "Waiting",
+      "approved": "Held for you",
+      "declined": "Declined"
+    },
+    "countsLabel": "Flats by status",
+    "otherFlats": "Other flats",
+    "bhk": "{n} BHK",
+    "floor": "Floor {n}",
+    "allIn": "all-in",
+    "askFor": "Ask to hold flat {unit}",
+    "rera": "RERA {n}",
+    "possession": "Possession {date}",
+    "updated": "Live · updated {at}",
+    "refresh": "Refresh now",
+    "cancel": "Cancel",
+    "done": "Done",
+    "project": {
+      "title": "Share live availability",
+      "intro": "Give a partner firm a secret link to this project's flats. They see which flats are free right now, with or without prices, and can ask you to hold one. Buyers' names, holders and notes are never shown.",
+      "add": "New live link",
+      "requests": "Hold requests waiting",
+      "noRequests": "No partner is waiting for an answer.",
+      "links": "Live links",
+      "emptyTitle": "No live links yet",
+      "emptyBody": "Make one for each partner firm. You can switch a link off at any time.",
+      "answered": "Answered in the last 30 days",
+      "asks": "{firm} asks to hold {unit}",
+      "askedBy": "{name} · for {hours} hours · {at}",
+      "reason": "Reason (optional, the partner sees it)",
+      "approve": "Hold for {hours} hours",
+      "decline": "Decline",
+      "until": "Works until {date}",
+      "offSince": "Switched off {date}",
+      "endedOn": "Ended {date}",
+      "seen": "{n, plural, one {Opened once, last {at}} other {Opened # times, last {at}}}",
+      "notSeen": "Not opened yet",
+      "state": {
+        "live": "Live",
+        "off": "Switched off",
+        "ended": "Ended"
+      },
+      "link": "Link",
+      "showPrices": "Show prices",
+      "allowHolds": "Take hold requests",
+      "showPricesFor": "Show prices to {name}",
+      "allowHoldsFor": "Take hold requests from {name}",
+      "switchOff": "Switch off",
+      "switchOffTitle": "Switch off the link for {name}?",
+      "switchOffBody": "The link stops working at once, for good. Requests still waiting are declined. Make a new link to share again."
+    },
+    "new": {
+      "title": "New live link",
+      "body": "One link per partner firm, so you can see who opens it and switch it off on its own.",
+      "partner": "Partner firm",
+      "partnerHint": "Who you are giving it to, e.g. Shreeji Realty.",
+      "days": "Works for",
+      "dayOption": "{n} days",
+      "showPrices": "Show prices (base and all-in from the active price sheet)",
+      "allowHolds": "Let them ask me to hold a flat",
+      "never": "Never shown: buyers, who holds a flat, notes, other projects.",
+      "create": "Make link",
+      "done": "Link ready. Send it to the partner firm; anyone with it can see this project's flats."
+    },
+    "partners": {
+      "subtitle": "Live flats that other firms share with you.",
+      "intro": "Firms that work with you can share a project's live availability. Add their link here and your team sees the flats as they change, and can ask the firm to hold one.",
+      "add": "Add a partner link",
+      "emptyTitle": "No partner links yet",
+      "emptyBody": "Ask a developer or partner firm for their live availability link and add it here.",
+      "emptyAsk": "Ask your owner or admin to add the links partner firms share with you.",
+      "added": "Added by {name} on {date}",
+      "addTitle": "Add a partner link",
+      "addBody": "Paste the live availability link the firm sent you.",
+      "link": "Link",
+      "label": "Name (optional)",
+      "labelHint": "We use the project and firm name if you leave it empty.",
+      "save": "Add link",
+      "back": "Partner inventory",
+      "gone": "This link no longer works. The firm may have switched it off or it has ended. Ask them for a new one.",
+      "pickHint": "Tap an available flat to ask the firm to hold it for you.",
+      "noHolds": "This firm does not take hold requests through this link. Call them to hold a flat.",
+      "requests": "Your hold requests",
+      "noRequests": "No requests in the last 30 days.",
+      "heldUntil": "Held until {at}",
+      "askedBy": "Asked by {name} · {at}",
+      "remove": "Remove link",
+      "removeTitle": "Remove this partner link?",
+      "removeBody": "Your team stops seeing these flats. The firm's link keeps working until they switch it off."
+    },
+    "ask": {
+      "title": "Ask to hold flat {unit}",
+      "body": "The firm gets your request with your name and firm, and decides. You see the answer on this page.",
+      "hours": "Hold for",
+      "hourOption": "{n} hours",
+      "note": "Note for the firm (optional)",
+      "noteHint": "For example when the buyer will visit. No phone numbers or ID numbers.",
+      "send": "Send request"
+    },
+    "public": {
+      "notFoundTitle": "This link doesn't work",
+      "notFound": "The firm may have switched it off or it has ended. Ask them for a new link.",
+      "for": "Shared with {partner}",
+      "footer": "Live availability, refreshed every 30 seconds. This link works until {date}. Prices and availability can change; confirm with the firm before you promise a flat."
+    },
+    "onlyAvailable": "Show only available flats"
   }
 }

@@ -19,6 +19,7 @@ import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { StatusChip } from "@/components/crm/status-chip";
 import { MandateNote } from "./mandates";
+import { ProjectSharingPanel } from "./sharing";
 import { useRun } from "@/components/leads/lead-panels";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
@@ -37,6 +38,7 @@ import {
   removeMediaAction,
   uploadMediaAction,
 } from "@/server/actions/inventory";
+import type { ProjectSharing } from "@/server/queries/sharing";
 import type { ProjectDetail } from "@/server/queries/inventory";
 import {
   formatBhk,
@@ -77,10 +79,15 @@ export function ProjectView({
   d,
   today,
   custom,
+  sharing,
+  tab,
 }: {
   d: ProjectDetail;
   today: string;
   custom?: CustomPanelData | null;
+  /** M18: live links and partner hold requests (only for those who may share). */
+  sharing?: ProjectSharing | null;
+  tab?: "partners";
 }) {
   const t = useTranslations("inventory");
   const tk = useTranslations("inventory.kpi");
@@ -185,12 +192,20 @@ export function ProjectView({
         </Card>
       </div>
 
-      <Tabs defaultValue="units">
+      <Tabs defaultValue={tab && sharing ? tab : "units"}>
         <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="units">{tt("units")}</TabsTrigger>
           <TabsTrigger value="details">{tt("details")}</TabsTrigger>
           <TabsTrigger value="pricing">{tt("pricing")}</TabsTrigger>
           <TabsTrigger value="media">{tt("media")}</TabsTrigger>
+          {sharing ? (
+            <TabsTrigger value="partners">
+              {tt("partners")}
+              {sharing.requests.some((r) => r.status === "pending") ? (
+                <span className="ml-1.5 inline-flex size-2 rounded-full bg-amber-500" aria-hidden />
+              ) : null}
+            </TabsTrigger>
+          ) : null}
         </TabsList>
         <TabsContent value="units" className="mt-4">
           <Card>
@@ -211,6 +226,11 @@ export function ProjectView({
         <TabsContent value="media" className="mt-4">
           <MediaPanel d={d} />
         </TabsContent>
+        {sharing ? (
+          <TabsContent value="partners" className="mt-4">
+            <ProjectSharingPanel projectId={p.id} d={sharing} />
+          </TabsContent>
+        ) : null}
       </Tabs>
 
       {edit ? (

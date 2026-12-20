@@ -23,6 +23,8 @@ import {
   mandates,
   workflowRuns,
   workflows,
+  inventoryShares,
+  partnerHoldRequests,
   invites,
   leadProjects,
   leads,
@@ -49,6 +51,7 @@ import {
 } from "@/server/domain/leads";
 import { createMandate, setMandateUnits } from "@/server/domain/mandates";
 import { createWorkflow, setWorkflowEnabled } from "@/server/domain/workflows";
+import { addPartnerLink, createInventoryShare } from "@/server/domain/sharing";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
 import { createDataRequest } from "@/server/domain/data-requests";
@@ -104,6 +107,8 @@ import {
   SEED_LEADS,
   SEED_PROJECTS,
   SEED_TENANT_ID,
+  PARTNER_OWNER,
+  PARTNER_TENANT_ID,
   SEED_TENANT_SLUG,
   SEED_DEV_PASSWORD,
   SEED_TOTP_SECRET,
@@ -1026,6 +1031,148 @@ async function seedWorkflows() {
  * ends within the month (so the reminder and amber chip show), with commission slabs and a block
  * of flats, and a non-exclusive Stadium View mandate starting next month. Added once.
  */
+/**
+ * M18: Shreeji Developers (a second fictional firm, owner owner@shreeji.example.com) shares Shreeji
+ * Skyview live with Sabarmati Realty, whose Partner inventory has the link; Sabarmati shares
+ * Sabarmati Skyline with Navrangpura Homes, who has asked to hold a flat.
+ */
+async function seedSharing() {
+  const ownerId = await ensureUser(PARTNER_OWNER.email, PARTNER_OWNER.name);
+  await maybeSetPassword(ownerId);
+  const [firm] = await withTenant({ tenantId: PARTNER_TENANT_ID }, (tx) =>
+    tx.select({ id: tenants.id }).from(tenants).limit(1),
+  );
+  if (!firm)
+    await createTenantWithOwner({
+      tenantId: PARTNER_TENANT_ID,
+      slug: "shreeji-developers",
+      name: "Shreeji Developers",
+      city: "Ahmedabad",
+      owner: { userId: ownerId, email: PARTNER_OWNER.email },
+      meta,
+    });
+  const asOwner = (tenantId: string, userId: string) => ({
+    userId,
+    role: "owner" as Role,
+    teamIds: [] as string[],
+    permissions: resolvePermissions("owner", [], []),
+    tenantId,
+  });
+  const seedActor = (tenantId: string): AuditActor => ({
+    tenantId,
+    userId: null,
+    kind: "system",
+    requestId: "seed",
+    userAgent: "seed",
+  });
+  const token = await withTenant({ tenantId: PARTNER_TENANT_ID, userId: ownerId }, async (tx) => {
+    const tenantId = PARTNER_TENANT_ID;
+    const [has] = await tx.select({ id: inventoryShares.id }).from(inventoryShares).limit(1);
+    if (has) return null;
+    const projectId = uuidv7();
+    await tx.insert(projects).values({
+      id: projectId,
+      tenantId,
+      name: "Shreeji Skyview",
+      locality: "Gota",
+      city: "Ahmedabad",
+      reraNumber: "PR/GJ/AHMEDABAD/AUDA/MAA09931/261126",
+      status: "under_construction",
+      bhkOptions: [2, 3],
+      possessionDate: "2028-06-30",
+      amenities: ["clubhouse", "gym", "kids_play_area"],
+    });
+    const towerId = uuidv7();
+    await tx
+      .insert(towers)
+      .values({ id: towerId, tenantId, projectId, name: "Tower A", totalFloors: 8 });
+    const hold = new Date(Date.now() + 2 * 86_400_000);
+    for (let f = 1; f <= 8; f++)
+      for (let n = 1; n <= 4; n++) {
+        const big = n > 2;
+        await tx.insert(units).values({
+          id: uuidv7(),
+          tenantId,
+          projectId,
+          towerId,
+          unitNumber: `A-${f}0${n}`,
+          floor: f,
+          bhk: big ? 3 : 2,
+          carpetSqft: big ? 1050 : 720,
+          superSqft: big ? 1640 : 1150,
+          pricePaise: BigInt((big ? 92_00_000 : 62_00_000) + f * 50_000) * 100n,
+          status: f <= 2 ? "booked" : f === 5 && n === 3 ? "hold" : "available",
+          holdUntil: f === 5 && n === 3 ? hold : null,
+          holdBy: f === 5 && n === 3 ? ownerId : null,
+          createdBy: ownerId,
+        });
+      }
+    await refreshProjectSummary(tx, projectId);
+    const { url } = await createInventoryShare(
+      tx,
+      asOwner(tenantId, ownerId),
+      seedActor(tenantId),
+      { projectId, partnerName: "Sabarmati Realty", days: 365, showPrices: true, allowHolds: true },
+      "https://crm.homediza.com",
+    );
+    return url.split("/live/")[1]!;
+  });
+
+  const sabarmatiOwner = await ensureUser(SEED_USERS[0].email, SEED_USERS[0].name);
+  const added = await withTenant(
+    { tenantId: SEED_TENANT_ID, userId: sabarmatiOwner },
+    async (tx) => {
+      const tenantId = SEED_TENANT_ID;
+      const ctx = asOwner(tenantId, sabarmatiOwner);
+      if (token)
+        await addPartnerLink(tx, ctx, seedActor(tenantId), {
+          link: token,
+          label: "Shreeji Skyview · Shreeji Developers",
+        });
+      const [has] = await tx.select({ id: inventoryShares.id }).from(inventoryShares).limit(1);
+      if (has) return Boolean(token);
+      const [skyline] = await tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.name, "Sabarmati Skyline"))
+        .limit(1);
+      if (!skyline) return Boolean(token);
+      const { id: shareId } = await createInventoryShare(
+        tx,
+        ctx,
+        seedActor(tenantId),
+        {
+          projectId: skyline.id,
+          partnerName: "Navrangpura Homes",
+          days: 90,
+          showPrices: false,
+          allowHolds: true,
+        },
+        "https://crm.homediza.com",
+      );
+      const [free] = await tx
+        .select({ id: units.id })
+        .from(units)
+        .where(and(eq(units.projectId, skyline.id), eq(units.status, "available")))
+        .orderBy(units.unitNumber)
+        .limit(1);
+      if (free)
+        await tx.insert(partnerHoldRequests).values({
+          id: uuidv7(),
+          tenantId,
+          shareId,
+          unitId: free.id,
+          requesterName: "Kiran Desai",
+          requesterFirm: "Navrangpura Homes",
+          hours: 48,
+          note: "Buyer visiting on Saturday morning",
+        });
+      return true;
+    },
+  );
+  if (added) console.log("Added shared live inventory: Shreeji Developers and partner links.");
+}
+
 async function seedMandates() {
   const ids = {} as Record<SeedUserKey, string>;
   for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
@@ -1955,6 +2102,7 @@ async function main() {
     await seedRentals();
     await seedMandates();
     await seedWorkflows();
+    await seedSharing();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2127,6 +2275,7 @@ async function main() {
   await seedRentals();
   await seedMandates();
   await seedWorkflows();
+  await seedSharing();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

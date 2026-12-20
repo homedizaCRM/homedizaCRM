@@ -638,7 +638,7 @@ export function MandateView({ d }: { d: MandateDetail }) {
           </dl>
         </Card>
         <Card className="p-5">
-          <dl className="divide-y divide-[var(--color-border)]">
+          <dl className="divide-line divide-y">
             {facts.map(([k, v]) => (
               <div key={k} className="grid grid-cols-[7rem_1fr] gap-3 py-2 text-[14px]">
                 <dt className="text-ink-muted">{k}</dt>
@@ -785,7 +785,7 @@ function BlockDialog({ d, onClose }: { d: MandateDetail; onClose: () => void }) 
                             "focus-within:ring-brand-600 inline-flex h-10 cursor-pointer items-center gap-2 rounded-xl border px-3 text-[13px] focus-within:ring-2",
                             picked.has(u.id)
                               ? "border-brand-600 bg-brand-50 text-brand-900"
-                              : "text-ink-soft border-[var(--color-border)] bg-white",
+                              : "text-ink-soft border-line bg-white",
                           )}
                         >
                           <input

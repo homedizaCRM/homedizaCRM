@@ -1,4 +1,5 @@
 import "server-only";
+import { pruneSharing } from "@/server/domain/sharing";
 import { pruneWorkflowRuns } from "@/server/domain/workflows";
 import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { record } from "@/server/audit";
@@ -57,6 +58,8 @@ export type SweepResult = {
   pickupAddressesCleared: number;
   shareLinksDeleted: number;
   workflowRunsDeleted: number;
+  holdRequestsDeleted: number;
+  liveLinksDeleted: number;
 };
 
 /**
@@ -261,6 +264,9 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
     // M16: finished workflow runs (lead id and step outcomes) are kept as history for 90 days.
     const oldRuns = await pruneWorkflowRuns(tx, days(WORKFLOW_RUN_DAYS));
 
+    // M18: answered partner hold requests (a partner staff name) after 180 days; ended links later.
+    const sharing = await pruneSharing(tx, now);
+
     // Closed DPDP requests are the firm's record for three years, then go.
     const requestCutoff = new Date(now);
     requestCutoff.setMonth(requestCutoff.getMonth() - DATA_REQUEST_KEEP_MONTHS);
@@ -284,6 +290,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       pickupAddressesCleared: pickups.length,
       shareLinksDeleted: shares.length,
       workflowRunsDeleted: oldRuns.length,
+      holdRequestsDeleted: sharing.requests,
+      liveLinksDeleted: sharing.links,
     };
     if (Object.values(r).some((n) => n > 0)) {
       await record(

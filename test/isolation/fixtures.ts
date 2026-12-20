@@ -20,6 +20,9 @@ import {
   mandates,
   workflowRuns,
   workflows,
+  inventoryShares,
+  partnerHoldRequests,
+  partnerLinks,
   priceSheets,
   projectMedia,
   smartLists,
@@ -59,6 +62,7 @@ import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
 import { MESSAGE_BODY, PICKUP_ADDRESS } from "@/server/domain/followups";
 import { newShareToken } from "@/server/domain/matching";
+import { PARTNER_TOKEN, SHARE_TOKEN, liveHash, partnerHash } from "@/server/domain/sharing";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
 import { uuidv7 } from "@/lib/uuid";
@@ -459,6 +463,39 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       leadId,
       nextAt: new Date(Date.now() + 86_400_000),
     });
+    // M18: a live link to the project, a hold request through it, and a saved partner link (to
+    // the firm's own link; real partner links name another firm).
+    const inventoryShareToken = `${tenantId}.${randomBytes(24).toString("base64url")}`;
+    const inventoryShareId = uuidv7();
+    await tx.insert(inventoryShares).values({
+      id: inventoryShareId,
+      tenantId,
+      projectId,
+      partnerName: `${marker} partner`,
+      tokenHash: liveHash(tenantId, inventoryShareToken),
+      tokenEnc: await encryptField(tx, tenantId, SHARE_TOKEN, inventoryShareToken),
+      expiresAt: new Date(Date.now() + 90 * 86_400_000),
+      createdBy: owner.userId,
+    });
+    const holdRequestId = uuidv7();
+    await tx.insert(partnerHoldRequests).values({
+      id: holdRequestId,
+      tenantId,
+      shareId: inventoryShareId,
+      unitId,
+      requesterName: `${marker} requester`,
+      requesterFirm: `${marker} partner firm`,
+      hours: 24,
+    });
+    const partnerLinkId = uuidv7();
+    await tx.insert(partnerLinks).values({
+      id: partnerLinkId,
+      tenantId,
+      label: `${marker} partner link`,
+      tokenEnc: await encryptField(tx, tenantId, PARTNER_TOKEN, inventoryShareToken),
+      tokenHash: partnerHash(tenantId, inventoryShareToken),
+      addedBy: owner.userId,
+    });
     const priceSheetId = uuidv7();
     await tx.insert(priceSheets).values({
       id: priceSheetId,
@@ -731,6 +768,10 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       leaseId,
       mandateId,
       workflowId,
+      inventoryShareId,
+      inventoryShareToken,
+      holdRequestId,
+      partnerLinkId,
       priceSheetId,
       mediaId,
       shareId,

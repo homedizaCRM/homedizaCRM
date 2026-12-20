@@ -602,7 +602,7 @@ function WorkflowDialog({ rule, o, onClose }: { rule: Rule; o: Options; onClose:
                       "focus-within:ring-brand-600 inline-flex h-10 cursor-pointer items-center gap-2 rounded-full border px-3 text-[13px] focus-within:ring-2",
                       sources.includes(s)
                         ? "border-brand-600 bg-brand-50 text-brand-900"
-                        : "text-ink-soft border-[var(--color-border)] bg-white",
+                        : "text-ink-soft border-line bg-white",
                     )}
                   >
                     <input

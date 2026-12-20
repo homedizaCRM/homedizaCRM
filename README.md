@@ -29,6 +29,7 @@ changing anything.
 | **M15 Mandates**         | Developer mandates per project: dates, exclusive or not, targets with progress bars, commission slabs that set the booking rate, a block of units, ending reminders                      | **Done** |
 | **M16 Workflows**        | "When this happens, do that" rules without code: new lead, stage change, site visit done or missed, booking made; tasks, WhatsApp templates (consent checked) and reminders after a wait | **Done** |
 | **M17 Workflow add-ons** | Workflows that start when a lead goes quiet, a follow-up task runs late or a buyer instalment falls due; steps that hand the lead over or move its stage; **Test on a lead**             | **Done** |
+| **M18 Shared inventory** | Share a project's live flat availability with a partner firm through a secret link; partners see free flats right now and ask for a hold, which you approve or decline                   | **Done** |
 
 ## Run it locally
 
@@ -468,6 +469,35 @@ payments and TDS recorded against each invoice.
    a note or the buyer messages a quiet lead (**Recent runs** says why).
 6. A hand-over or stage move by a workflow is in the lead's timeline and the audit log, and never
    starts other workflows, so two rules cannot feed each other.
+
+## What to click (M18 shared live inventory)
+
+**Share your flats with another firm** (Owner and Admin):
+
+1. Open **Inventory**, pick a project and open its **Partners** tab.
+2. Press **New live link**, type the partner firm's name, choose how long the link works and
+   whether it shows prices and takes hold requests. Copy the link and send it to the partner.
+3. Anyone with the link sees which flats are available, on hold, booked or not offered, live (the
+   page updates every 30 seconds). They never see who holds a flat, notes or your other projects.
+   **Show only available flats** shortens the list on a phone.
+4. When a partner asks to hold a flat, the bell rings and the request waits on the **Partners**
+   tab (an amber dot on the tab). **Hold for 48 hours** holds the flat for them; **Decline** asks
+   for a short reason. Every step is in the audit log.
+5. Change **Show prices** or **Take hold requests** at any time, or press **Switch off** to stop a
+   link at once. The page then says "This link doesn't work".
+
+**Use a link another firm sent you** (Owner, Admin, Sales manager and Sales agent):
+
+1. Open **Inventory → Partner inventory**, press **Add a partner link** and paste it.
+2. Open it to see that firm's flats live. Press a free flat to **ask to hold** it, with how long
+   and a note. Your requests and their answers are listed under the flats.
+3. Outside channel partners never see partner inventory.
+
+**Try both sides.** A freshly seeded copy has a second sample firm, **Shreeji Developers**
+(`owner@shreeji.example.com`, same sample password), that already shares **Shreeji Skyview** with
+Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
+was updated without re-seeding, so there: sign up a second firm with another email, make a link
+from one firm and add it in the other.
 
 ## Deploy a demo (Vercel + Supabase)
 

@@ -39,6 +39,7 @@ const DOT: Record<NotificationKind, string> = {
   workflow: "bg-brand-500",
   rent_due: "bg-amber-500",
   message_failed: "bg-rose-500",
+  hold_request: "bg-amber-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

@@ -41,6 +41,8 @@ export const PERMISSIONS = [
   // Developer mandates (M15)
   "mandate.read",
   "mandate.manage",
+  // Shared live inventory (M18)
+  "inventory.share",
   // Workflow builder (M16)
   "workflow.manage",
   // Bookings and brokerage (M7)
@@ -118,6 +120,7 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "owner.manage",
       "mandate.read",
       "mandate.manage",
+      "inventory.share",
     ],
   },
   {

@@ -13,3 +13,4 @@ export * from "./platform";
 export * from "./rentals";
 export * from "./mandates";
 export * from "./workflows";
+export * from "./sharing";
