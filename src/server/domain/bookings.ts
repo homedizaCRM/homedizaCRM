@@ -40,6 +40,7 @@ import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
 import { financialYear, formatINR, istDateKey, parseINR } from "@/lib/format";
 import { GST_STATE_CODES } from "@/lib/gst";
+import type { UnitStatus } from "@/lib/inventory-options";
 import { commissionFor, invoiceNumber, invoiceTotals } from "@/lib/invoice";
 import { parsePercent } from "@/lib/pricing";
 import { uuidv7 } from "@/lib/uuid";
@@ -296,8 +297,6 @@ async function markLeadWon(tx: Tx, ctx: Subject, actor: AuditActor, leadId: stri
     after: { stageId: won.id, via: "booking" },
   });
 }
-
-type UnitStatus = "available" | "hold" | "booked" | "sold" | "blocked";
 
 /**
  * Move a booked unit to `status` if it is in one of `from`. A tentative booking keeps the unit on

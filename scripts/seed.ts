@@ -60,7 +60,14 @@ import {
 } from "@/server/domain/bookings";
 import { financialYear, istDateKey } from "@/lib/format";
 import { parsePercent } from "@/lib/pricing";
-import { applyPriceSheet, refreshProjectSummary, savePriceSheet } from "@/server/domain/inventory";
+import {
+  applyPriceSheet,
+  refreshProjectSummary,
+  savePriceSheet,
+  saveUnit,
+  unitInput,
+} from "@/server/domain/inventory";
+import { createOwner } from "@/server/domain/owners";
 import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
 import {
@@ -863,6 +870,115 @@ async function seedBookings() {
 }
 
 /**
+ * M11 rentals and owner listings: two landlords (one also sells a resale flat) with rental homes in
+ * Ahmedabad. Added once (checked by the owner's name), so this runs safely on a seeded demo.
+ */
+async function seedRentals() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const added = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const ctx = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const owners = [
+      {
+        name: "Hemant Vyas",
+        phone: "+917000000301",
+        city: "Ahmedabad",
+        homes: [
+          {
+            listingKind: "rental" as const,
+            unitNumber: "B-604",
+            society: "Shilp Residency",
+            locality: "Prahlad Nagar",
+            bhk: "3",
+            carpetSqft: "1450",
+            rent: "38000",
+            deposit: "1.5 L",
+            maintenance: "3500",
+            furnishing: "semi_furnished" as const,
+          },
+          {
+            listingKind: "resale" as const,
+            unitNumber: "C-202",
+            society: "Shilp Residency",
+            locality: "Prahlad Nagar",
+            bhk: "2",
+            carpetSqft: "980",
+            price: "78 L",
+            ageYears: "6",
+          },
+        ],
+      },
+      {
+        name: "Sunita Mehta",
+        phone: "+917000000302",
+        city: "Ahmedabad",
+        homes: [
+          {
+            listingKind: "rental" as const,
+            unitNumber: "A-1102",
+            society: "Orchid Heights",
+            locality: "Bodakdev",
+            bhk: "2",
+            carpetSqft: "1050",
+            rent: "26000",
+            deposit: "80000",
+            maintenance: "2500",
+            furnishing: "furnished" as const,
+          },
+          {
+            listingKind: "rental" as const,
+            unitNumber: "12",
+            society: "Shyam Bungalows",
+            locality: "Thaltej",
+            bhk: "4",
+            carpetSqft: "2600",
+            rent: "75000",
+            deposit: "3 L",
+            furnishing: "unfurnished" as const,
+          },
+        ],
+      },
+    ];
+    const out: string[] = [];
+    for (const o of owners) {
+      const [exists] = await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.name, o.name), sql`${contacts.ownerSince} IS NOT NULL`))
+        .limit(1);
+      if (exists) continue;
+      const r = await createOwner(tx, ctx, actor, {
+        name: o.name,
+        phone: o.phone,
+        email: null,
+        city: o.city,
+        consent: { source: "call", confirmed: true },
+      });
+      for (const h of o.homes) {
+        const unit = unitInput.parse({
+          propertyType: h.bhk === "4" ? "villa" : "apartment",
+          city: "Ahmedabad",
+          ...h,
+          availableFrom: h.listingKind === "rental" ? istDateKey(new Date()) : "",
+        });
+        await saveUnit(tx, ctx, actor, null, { ...unit, ownerId: r.ownerId });
+      }
+      out.push(o.name);
+    }
+    return out;
+  });
+  if (added.length) console.log(`Owners and rentals: added ${added.join(", ")}.`);
+}
+
+/**
  * Phase 1 gap fixes: visit reminder and thank-you WhatsApp templates, a "Visit done, no feedback"
  * smart list with one such visit, home-loan details and a tentative booking, and a file field on
  * bookings. Each piece is added once (checked by name), so this runs safely on a seeded demo.
@@ -1507,6 +1623,7 @@ async function main() {
     await seedBookings();
     await seedReports();
     await seedPhase1Gaps();
+    await seedRentals();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -1676,6 +1793,7 @@ async function main() {
   await seedBookings();
   await seedReports();
   await seedPhase1Gaps();
+  await seedRentals();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

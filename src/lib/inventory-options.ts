@@ -16,8 +16,22 @@ export type PropertyType = (typeof PROPERTY_TYPES)[number];
 export const LISTING_KINDS = ["primary", "resale"] as const;
 export type ListingKind = (typeof LISTING_KINDS)[number];
 
-export const UNIT_STATUSES = ["available", "hold", "blocked", "booked", "sold"] as const;
+export const UNIT_STATUSES = [
+  "available",
+  "hold",
+  "blocked",
+  "booked",
+  "sold",
+  "rented",
+] as const;
 export type UnitStatus = (typeof UNIT_STATUSES)[number];
+
+/** Statuses an owner's (resale or rental) listing can be set to by hand. */
+export const LISTING_STATUSES = ["available", "blocked", "rented", "sold"] as const;
+
+/** M11 rentals. */
+export const FURNISHINGS = ["unfurnished", "semi_furnished", "furnished"] as const;
+export type Furnishing = (typeof FURNISHINGS)[number];
 
 export const FACINGS = [
   "east",

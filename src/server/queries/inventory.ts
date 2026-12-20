@@ -25,7 +25,7 @@ import {
 } from "@/server/db/schema";
 import { effectiveStatus, getProjectRow } from "@/server/domain/inventory";
 import { defineQuery } from "@/server/ops/define";
-import { can } from "@/server/policy";
+import { can, canSeeOwners } from "@/server/policy";
 import { storageEnabled } from "@/server/storage";
 import { UNIT_STATUSES } from "@/lib/inventory-options";
 
@@ -61,6 +61,12 @@ const unitColumns = {
   ageYears: units.ageYears,
   parkings: units.parkings,
   notes: units.notes,
+  rentPaise: units.rentPaise,
+  depositPaise: units.depositPaise,
+  maintenancePaise: units.maintenancePaise,
+  furnishing: units.furnishing,
+  availableFrom: units.availableFrom,
+  ownerId: units.ownerId,
 };
 
 /** Unit counts by status for each project, honouring expired holds. */
@@ -239,7 +245,7 @@ export const unitList = defineQuery({
   auth: "tenant",
   permission: "inventory.read",
   input: z.object({
-    kind: z.enum(["all", "primary", "resale"]).default("all"),
+    kind: z.enum(["all", "primary", "resale", "rental"]).default("all"),
     status: z.enum(UNIT_STATUSES).optional(),
     bhk: z.coerce.number().int().min(1).max(10).optional(),
     projectId: z.uuid().optional(),
@@ -297,7 +303,11 @@ export const unitList = defineQuery({
       hasMore: rows.length > UNIT_PAGE,
       page: input.page,
       projects: projectOptions,
-      can: { manage: can(ctx, "inventory.manage"), hold: can(ctx, "inventory.hold") },
+      can: {
+        manage: can(ctx, "inventory.manage"),
+        hold: can(ctx, "inventory.hold"),
+        owners: canSeeOwners(ctx),
+      },
     };
   },
 });

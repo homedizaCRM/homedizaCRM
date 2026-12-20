@@ -13,11 +13,12 @@ import {
   type PriceCharge,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
-import { can, type PolicySubject } from "@/server/policy";
+import { can, canSaveListing, ForbiddenError, type PolicySubject } from "@/server/policy";
 
 type Subject = PolicySubject & { tenantId: string };
 import { deleteObject, objectKey, putObject, storageEnabled } from "@/server/storage";
 import { parseSpreadsheet } from "./imports";
+import { getVisibleOwner } from "./owners";
 import { baseType, sniffType } from "@/lib/file-sniff";
 import { parseINR } from "@/lib/format";
 import { parseMapPin } from "@/lib/geo";
@@ -32,7 +33,9 @@ import {
   MEDIA_TYPES,
   PROJECT_STATUSES,
   PROPERTY_TYPES,
+  FURNISHINGS,
   type Facing,
+  type Furnishing,
   type UnitStatus,
 } from "@/lib/inventory-options";
 import { parsePercent, priceUnit, type SheetInput } from "@/lib/pricing";
@@ -516,7 +519,7 @@ export async function deleteTower(tx: Tx, actor: AuditActor, towerId: string) {
 
 export const unitInput = z
   .object({
-    listingKind: z.enum(["primary", "resale"]),
+    listingKind: z.enum(["primary", "resale", "rental"]),
     projectId: z
       .union([z.uuid(), z.literal("")])
       .transform((v) => v || null)
@@ -544,6 +547,22 @@ export const unitInput = z
     city: optText(60),
     ageYears: optInt(0, 100),
     parkings: optInt(0, 20),
+    /** M11 rentals: monthly rent, deposit and maintenance; furnishing; date it is free. */
+    rent: money.optional(),
+    deposit: money.optional(),
+    maintenance: money.optional(),
+    furnishing: z
+      .union([z.enum(FURNISHINGS), z.literal("")])
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
+    availableFrom: optDate,
+    /** M11: the owner (a contact marked as owner) of a resale or rental listing. */
+    ownerId: z
+      .union([z.uuid(), z.literal("")])
+      .transform((v) => v || null)
+      .nullable()
+      .optional(),
     notes: z
       .string()
       .trim()
@@ -556,11 +575,19 @@ export const unitInput = z
   .superRefine((v, c) => {
     if (v.listingKind === "primary" && !v.projectId)
       c.addIssue({ code: "custom", path: ["projectId"], message: "Pick the project." });
-    if (v.listingKind === "resale" && !v.projectId && !v.locality)
+    if (v.listingKind !== "primary" && !v.projectId && !v.locality)
       c.addIssue({
         code: "custom",
         path: ["locality"],
         message: "Add the locality, or pick a project.",
+      });
+    if (v.listingKind === "rental" && !v.rent)
+      c.addIssue({ code: "custom", path: ["rent"], message: "Add the monthly rent." });
+    if (v.listingKind === "primary" && v.ownerId)
+      c.addIssue({
+        code: "custom",
+        path: ["ownerId"],
+        message: "Project units have no individual owner.",
       });
     if (v.carpetSqft && v.superSqft && v.superSqft < v.carpetSqft)
       c.addIssue({
@@ -592,6 +619,12 @@ const auditableUnit = (u: {
   status: string;
   society: string | null;
   locality: string | null;
+  rentPaise?: bigint | null;
+  depositPaise?: bigint | null;
+  maintenancePaise?: bigint | null;
+  furnishing?: string | null;
+  availableFrom?: string | null;
+  ownerId?: string | null;
 }) => ({
   listingKind: u.listingKind,
   projectId: u.projectId,
@@ -607,6 +640,12 @@ const auditableUnit = (u: {
   status: u.status,
   society: u.society,
   locality: u.locality,
+  rent: str(u.rentPaise ?? null),
+  deposit: str(u.depositPaise ?? null),
+  maintenance: str(u.maintenancePaise ?? null),
+  furnishing: u.furnishing ?? null,
+  availableFrom: u.availableFrom ?? null,
+  ownerId: u.ownerId ?? null,
 });
 
 async function assertPlacement(
@@ -663,7 +702,15 @@ export async function saveUnit(
   };
   await assertPlacement(tx, { ...placement, floor: input.floor });
   await assertUniqueNumber(tx, { ...placement, unitNumber: input.unitNumber }, unitId);
-  const resale = input.listingKind === "resale";
+  const before = unitId ? await getUnitRow(tx, unitId) : null;
+  if (
+    !canSaveListing(ctx, input.listingKind) ||
+    (before && !canSaveListing(ctx, before.listingKind))
+  )
+    throw new ForbiddenError("owner.manage");
+  if (input.ownerId) await getVisibleOwner(tx, ctx, input.ownerId);
+  const resale = input.listingKind !== "primary";
+  const rental = input.listingKind === "rental";
   const values = {
     listingKind: input.listingKind,
     ...placement,
@@ -674,13 +721,24 @@ export async function saveUnit(
     carpetSqft: input.carpetSqft ?? null,
     superSqft: input.superSqft ?? null,
     facing: (input.facing ?? null) as Facing | null,
-    pricePaise: input.price ?? null,
+    pricePaise: rental ? null : (input.price ?? null),
     society: resale ? (input.society ?? null) : null,
     locality: resale ? (input.locality ?? null) : null,
     city: resale ? (input.city ?? null) : null,
     ageYears: resale ? (input.ageYears ?? null) : null,
     parkings: input.parkings ?? null,
     notes: input.notes ?? null,
+    rentPaise: rental ? (input.rent ?? null) : null,
+    depositPaise: rental ? (input.deposit ?? null) : null,
+    maintenancePaise: rental ? (input.maintenance ?? null) : null,
+    furnishing: rental ? ((input.furnishing ?? null) as Furnishing | null) : null,
+    availableFrom: rental ? (input.availableFrom ?? null) : null,
+    // Left as it was when the form does not carry an owner; project units never have one.
+    ownerId: !resale
+      ? null
+      : input.ownerId === undefined
+        ? (before?.ownerId ?? null)
+        : input.ownerId,
   };
   let id = unitId;
   if (!id) {
@@ -692,8 +750,7 @@ export async function saveUnit(
       entityId: id,
       after: auditableUnit({ ...values, status: "available" }),
     });
-  } else {
-    const before = await getUnitRow(tx, id);
+  } else if (before) {
     await tx.update(units).set(values).where(eq(units.id, id));
     await record(tx, actor, {
       action: "unit.update",
@@ -791,7 +848,7 @@ export async function releaseUnit(tx: Tx, ctx: Subject, actor: AuditActor, unitI
 
 export const statusInput = z.object({
   unitId: z.uuid(),
-  status: z.enum(["available", "blocked", "booked", "sold"]),
+  status: z.enum(["available", "blocked", "booked", "sold", "rented"]),
 });
 
 /** Inventory managers mark units blocked, booked or sold by hand (M7 bookings will do it too). */

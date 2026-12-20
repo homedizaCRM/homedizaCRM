@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, lt, notExists, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm";
 import { record } from "@/server/audit";
 import { verifyAuditChain } from "@/server/audit/verify";
 import { withTenant } from "@/server/db/client";
@@ -20,6 +20,7 @@ import {
   shareLinks,
   dataRequests,
   tenantSettings,
+  units,
 } from "@/server/db/schema";
 import { deleteObject } from "@/server/storage";
 import { DATA_REQUEST_KEEP_MONTHS } from "@/lib/data-requests";
@@ -122,7 +123,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
         .returning({ id: attachments.id })
     ).length;
 
-    // Contacts left with no lead at all (consents cascade).
+    // Contacts left with no lead at all (consents cascade). A property owner (M11) stays while they
+    // have a listing, and for as long as the firm keeps closed leads after their last change.
     const orphans = await tx
       .delete(contacts)
       .where(
@@ -133,6 +135,18 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
               .select({ one: sql`1` })
               .from(leads)
               .where(eq(leads.contactId, contacts.id)),
+          ),
+          or(
+            isNull(contacts.ownerSince),
+            and(
+              lt(contacts.updatedAt, closedCutoff),
+              notExists(
+                tx
+                  .select({ one: sql`1` })
+                  .from(units)
+                  .where(eq(units.ownerId, contacts.id)),
+              ),
+            ),
           ),
         ),
       )

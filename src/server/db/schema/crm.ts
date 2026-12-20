@@ -137,6 +137,8 @@ export const contacts = pgTable(
     createdBy: uuid(),
     /** Set when the contact was erased (DPDP) or swept by retention: PII columns are then null. */
     anonymizedAt: timestamp({ withTimezone: true }),
+    /** M11: set when this person lists a home with the firm (a landlord or a resale seller). */
+    ownerSince: timestamp({ withTimezone: true }),
     /** M8: custom field values keyed by custom_field_defs.key. */
     custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
     createdAt: createdAt(),

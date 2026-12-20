@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Select } from "@/components/ui/input";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import type { DeveloperListData, UnitListData } from "@/server/queries/inventory";
-import { formatArea, formatINR } from "@/lib/format";
+import { formatArea, formatINR, formatRent } from "@/lib/format";
 import { UNIT_STATUSES } from "@/lib/inventory-options";
 import { DeveloperDialog, emptyUnit, ProjectDialog, UnitDialog, type Option } from "./dialogs";
 import { UnitSheet } from "./stacking-plan";
@@ -36,6 +36,20 @@ export function AddProjectButton({ developers }: { developers: Option[] }) {
 }
 
 type Filters = { kind: string; status: string; bhk: string; projectId: string; q: string };
+
+/** Sale price, or monthly rent for a rental. */
+const listingPrice = (u: {
+  listingKind: string;
+  pricePaise: bigint | null;
+  rentPaise: bigint | null;
+}) =>
+  u.listingKind === "rental"
+    ? u.rentPaise !== null
+      ? formatRent(u.rentPaise)
+      : "—"
+    : u.pricePaise !== null
+      ? formatINR(u.pricePaise)
+      : "—";
 
 export function UnitBrowser({ data, filters }: { data: UnitListData; filters: Filters }) {
   const t = useTranslations("inventory");
@@ -85,6 +99,7 @@ export function UnitBrowser({ data, filters }: { data: UnitListData; filters: Fi
           <option value="all">{tu("anyKind")}</option>
           <option value="primary">{t("listing.primary")}</option>
           <option value="resale">{t("listing.resale")}</option>
+          <option value="rental">{t("listing.rental")}</option>
         </Select>
         <Select
           className="sm:w-auto sm:min-w-40"
@@ -160,7 +175,7 @@ export function UnitBrowser({ data, filters }: { data: UnitListData; filters: Fi
                         {u.unitNumber}
                       </button>
                       <div className="text-ink-muted text-[12px]">
-                        {t(`listing.${u.listingKind === "resale" ? "resale" : "primary"}`)}
+                        {t(`listing.${u.listingKind}`)}
                       </div>
                     </TD>
                     <TD>
@@ -185,8 +200,8 @@ export function UnitBrowser({ data, filters }: { data: UnitListData; filters: Fi
                       ) : null}
                     </TD>
                     <TD>{u.carpetSqft ? formatArea(u.carpetSqft) : "—"}</TD>
-                    <TD className="text-price font-semibold">
-                      {u.pricePaise !== null ? formatINR(u.pricePaise) : "—"}
+                    <TD className="text-price font-semibold whitespace-nowrap">
+                      {listingPrice(u)}
                     </TD>
                     <TD>
                       <StatusChip
@@ -224,9 +239,7 @@ export function UnitBrowser({ data, filters }: { data: UnitListData; filters: Fi
                       {u.bhk ? `${u.bhk} BHK` : ""}
                       {u.carpetSqft ? ` · ${formatArea(u.carpetSqft)}` : ""}
                     </span>
-                    <span className="text-price font-semibold">
-                      {u.pricePaise !== null ? formatINR(u.pricePaise) : ""}
-                    </span>
+                    <span className="text-price font-semibold">{listingPrice(u)}</span>
                   </span>
                 </button>
               </li>

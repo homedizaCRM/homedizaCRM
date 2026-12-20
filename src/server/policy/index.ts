@@ -153,7 +153,8 @@ export function leadScope(
 
 /**
  * Contacts are visible through a lead the subject can see. `contactId` is the contact id column of
- * the outer query.
+ * the outer query. Property owners have their own rule (`ownerContactScope`); a person who is both
+ * an owner and a buyer is reached through each rule separately.
  */
 export function contactScope(s: PolicySubject, contactId: AnyColumn | SQL): SQL {
   if (recordScope(s) === "all") return sql`true`;
@@ -163,6 +164,27 @@ export function contactScope(s: PolicySubject, contactId: AnyColumn | SQL): SQL 
     deletedAt: sql.raw("l.deleted_at"),
   });
   return sql`EXISTS (SELECT 1 FROM leads l WHERE l.contact_id = ${contactId} AND ${inner})`;
+}
+
+/**
+ * Property owners (landlords and resale sellers, M11): contacts marked with `owner_since`. Visible
+ * firm-wide to `owner.read`; nobody else sees an owner except through a lead of their own.
+ */
+export function ownerContactScope(s: PolicySubject, contactId: AnyColumn | SQL): SQL {
+  if (!can(s, "owner.read")) return sql`false`;
+  return sql`EXISTS (SELECT 1 FROM contacts oc WHERE oc.id = ${contactId} AND oc.owner_since IS NOT NULL)`;
+}
+
+/** Owner details on a listing (name, masked phone, link) need `owner.read`. */
+export const canSeeOwners = (s: PolicySubject) => can(s, "owner.read");
+
+/**
+ * Who may add or edit a listing: project (primary) units need `inventory.manage`; resale and
+ * rental listings also `owner.manage`, so agents can list homes they source from owners.
+ */
+export function canSaveListing(s: PolicySubject, kind: "primary" | "resale" | "rental"): boolean {
+  if (can(s, "inventory.manage")) return true;
+  return kind !== "primary" && can(s, "owner.manage");
 }
 
 /** Whether the subject can add leads (staff) or register buyers (channel partners). */

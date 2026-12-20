@@ -4,6 +4,7 @@ import "./firm";
 import "./followups";
 import "./inbound";
 import "./inventory";
+import "./owners";
 import "./leads";
 import "./matching";
 import "./bookings";

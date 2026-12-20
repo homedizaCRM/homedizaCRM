@@ -26,6 +26,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "visit.manage",
     "inventory.read",
     "inventory.hold",
+    "owner.read",
+    "owner.manage",
     "booking.read",
     "booking.manage",
     "report.read",
@@ -42,6 +44,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "visit.manage",
     "inventory.read",
     "inventory.hold",
+    "owner.read",
+    "owner.manage",
     "booking.read",
   ],
   // Telecallers work their own queue and call through the bridge; numbers stay masked.
@@ -54,6 +58,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "visit.read",
     "visit.manage",
     "inventory.read",
+    "owner.read",
   ],
   accounts: [
     "app.access",

@@ -1010,6 +1010,7 @@
     "tabs": {
       "projects": "Projects",
       "units": "Units",
+      "owners": "Owners",
       "developers": "Developers"
     },
     "addProject": "Add project",
@@ -1125,11 +1126,13 @@
       "hold": "On hold",
       "blocked": "Blocked",
       "booked": "Booked",
-      "sold": "Sold"
+      "sold": "Sold",
+      "rented": "Rented"
     },
     "listing": {
       "primary": "New (developer)",
-      "resale": "Resale"
+      "resale": "Resale",
+      "rental": "Rental"
     },
     "facing": {
       "east": "East",
@@ -1285,6 +1288,22 @@
       "save": "Save developer",
       "projects": "{n, plural, =0 {No projects} one {# project} other {# projects}}",
       "empty": "No developers yet."
+    },
+    "rental": {
+      "add": "Add a rental home",
+      "kind": "What is it?",
+      "rent": "Monthly rent",
+      "rentHint": "For example 25000 or 25k",
+      "deposit": "Security deposit",
+      "maintenance": "Maintenance a month",
+      "furnishing": "Furnishing",
+      "furnishings": {
+        "unfurnished": "Unfurnished",
+        "semi_furnished": "Semi-furnished",
+        "furnished": "Fully furnished"
+      },
+      "availableFrom": "Available from",
+      "ownerLink": "See the owner"
     }
   },
   "roles": {
@@ -1335,6 +1354,8 @@
     "inventory_read": "See inventory",
     "inventory_hold": "Hold and release units",
     "inventory_manage": "Edit inventory",
+    "owner_read": "See property owners",
+    "owner_manage": "Add owners and their rental or resale listings",
     "booking_read": "See bookings",
     "booking_manage": "Manage bookings",
     "invoice_read": "See invoices",
@@ -2282,5 +2303,56 @@
     "uncomp": "End free plan",
     "empty": "No firms yet.",
     "note": "Every change here is recorded in that firm's own audit log with your name."
+  },
+  "owners": {
+    "subtitle": "Landlords and sellers who list their homes with you.",
+    "search": "Name, city or phone",
+    "add": "Add owner",
+    "emptyTitle": "No owners yet",
+    "emptyBody": "Add a landlord or seller, then list their homes for rent or resale.",
+    "noResults": "No owner matches that.",
+    "cols": {
+      "name": "Owner",
+      "phone": "Phone",
+      "homes": "Homes",
+      "available": "Available",
+      "since": "Owner since"
+    },
+    "rentals": "{n, plural, one {# rental} other {# rentals}}",
+    "resale": "{n, plural, one {# resale} other {# resale}}",
+    "noHomes": "No homes listed",
+    "prev": "Previous",
+    "more": "More",
+    "back": "All owners",
+    "since": "Owner since {date}",
+    "call": "Call",
+    "whatsapp": "WhatsApp",
+    "edit": "Edit",
+    "maskedHint": "The full number is hidden for your role.",
+    "homes": "Homes",
+    "addHome": "List a home",
+    "noHomesTitle": "No homes listed yet",
+    "noHomesBody": "List a home for rent or resale to start matching buyers and tenants.",
+    "editHome": "Edit",
+    "matches": "Matching people",
+    "consents": "Consent",
+    "consentLine": "Agreed on {date} ({source})",
+    "withdrawn": "withdrawn",
+    "form": {
+      "title": "Add an owner",
+      "editTitle": "Edit owner",
+      "body": "A landlord or seller who lists a home with you. Their phone and email are stored encrypted.",
+      "name": "Name",
+      "phone": "Mobile",
+      "email": "Email",
+      "city": "City",
+      "keepBlank": "Leave blank to keep the saved one.",
+      "consentSource": "How did they agree?",
+      "consent": "They agreed to be contacted about listing their home.",
+      "duplicate": "This owner is already in your list.",
+      "openExisting": "Open their page",
+      "create": "Add owner",
+      "save": "Save"
+    }
   }
 }

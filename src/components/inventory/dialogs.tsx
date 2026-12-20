@@ -17,16 +17,19 @@ import {
   saveTowerAction,
   saveUnitAction,
 } from "@/server/actions/inventory";
+import { saveListingAction } from "@/server/actions/owners";
 import type { UnitImportResult } from "@/server/domain/inventory";
 import { cn } from "@/lib/cn";
 import { formatArea, formatINR, formatINRFull, formatPerSqft, parseINR } from "@/lib/format";
 import {
   AMENITIES,
   FACINGS,
+  FURNISHINGS,
   HOLD_HOURS,
   PROJECT_STATUSES,
   PROPERTY_TYPES,
   type Facing,
+  type Furnishing,
   type ProjectStatus,
   type PropertyType,
 } from "@/lib/inventory-options";
@@ -565,7 +568,7 @@ export function TowerDialog({
 
 export type UnitDraft = {
   id?: string;
-  listingKind: "primary" | "resale";
+  listingKind: "primary" | "resale" | "rental";
   projectId: string;
   towerId: string;
   unitNumber: string;
@@ -582,6 +585,11 @@ export type UnitDraft = {
   ageYears: string;
   parkings: string;
   notes: string;
+  rent: string;
+  deposit: string;
+  maintenance: string;
+  furnishing: Furnishing | "";
+  availableFrom: string;
 };
 
 export const emptyUnit = (over: Partial<UnitDraft> = {}): UnitDraft => ({
@@ -602,6 +610,11 @@ export const emptyUnit = (over: Partial<UnitDraft> = {}): UnitDraft => ({
   ageYears: "",
   parkings: "",
   notes: "",
+  rent: "",
+  deposit: "",
+  maintenance: "",
+  furnishing: "",
+  availableFrom: "",
   ...over,
 });
 
@@ -611,6 +624,7 @@ export function UnitDialog({
   initial,
   projects,
   towers,
+  ownerId,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -619,54 +633,86 @@ export function UnitDialog({
   projects?: Option[];
   /** Towers of the fixed project (primary units). */
   towers?: { id: string; name: string; totalFloors: number }[];
+  /** M11: an owner's listing (rental or resale), saved through `listings.save`. */
+  ownerId?: string;
 }) {
   const t = useTranslations("inventory");
   const tu = useTranslations("inventory.unit");
+  const tr = useTranslations("inventory.rental");
   const { run, pending, error, fieldErr } = useRun();
   const [d, setD] = useState<UnitDraft>(initial);
-  const resale = d.listingKind === "resale";
+  // "resale" here means any home outside a project's own stock: resale and rental listings.
+  const resale = d.listingKind !== "primary";
+  const rental = d.listingKind === "rental";
   const set = (k: keyof UnitDraft) => (e: { target: { value: string } }) =>
     setD({ ...d, [k]: e.target.value });
   const fe = (k: string) => fieldErr(`unit.${k}`) ?? fieldErr(k);
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        title={d.id ? tu("edit") : resale ? tu("addResale") : tu("add")}
+        title={d.id ? tu("edit") : rental ? tr("add") : resale ? tu("addResale") : tu("add")}
         className={wide}
       >
         <form
           className="space-y-4"
           onSubmit={(e) => {
             e.preventDefault();
+            const unit = {
+              listingKind: d.listingKind,
+              projectId: d.projectId,
+              towerId: d.towerId,
+              unitNumber: d.unitNumber,
+              floor: d.floor,
+              bhk: d.bhk,
+              propertyType: d.propertyType,
+              carpetSqft: d.carpetSqft,
+              superSqft: d.superSqft,
+              facing: d.facing,
+              price: rental ? "" : d.price,
+              society: d.society,
+              locality: d.locality,
+              city: d.city,
+              ageYears: d.ageYears,
+              parkings: d.parkings,
+              notes: d.notes,
+              rent: d.rent,
+              deposit: d.deposit,
+              maintenance: d.maintenance,
+              furnishing: d.furnishing,
+              availableFrom: d.availableFrom,
+            };
             run(
               () =>
-                saveUnitAction({
-                  unitId: d.id ?? null,
-                  unit: {
-                    listingKind: d.listingKind,
-                    projectId: d.projectId,
-                    towerId: d.towerId,
-                    unitNumber: d.unitNumber,
-                    floor: d.floor,
-                    bhk: d.bhk,
-                    propertyType: d.propertyType,
-                    carpetSqft: d.carpetSqft,
-                    superSqft: d.superSqft,
-                    facing: d.facing,
-                    price: d.price,
-                    society: d.society,
-                    locality: d.locality,
-                    city: d.city,
-                    ageYears: d.ageYears,
-                    parkings: d.parkings,
-                    notes: d.notes,
-                  },
-                }),
+                ownerId
+                  ? saveListingAction({ ownerId, unitId: d.id ?? null, unit })
+                  : saveUnitAction({ unitId: d.id ?? null, unit }),
               () => onOpenChange(false),
             );
           }}
         >
           {error ? <Alert tone="error">{error}</Alert> : null}
+          {ownerId && !d.id ? (
+            <fieldset>
+              <legend className="text-ink-soft mb-1.5 text-[13px] font-medium">{tr("kind")}</legend>
+              <div className="glass-inset inline-flex rounded-full p-1">
+                {(["rental", "resale"] as const).map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    aria-pressed={d.listingKind === k}
+                    onClick={() => setD({ ...d, listingKind: k })}
+                    className={
+                      d.listingKind === k
+                        ? "bg-brand-900 inline-flex h-10 items-center rounded-full px-4 text-[13px] font-medium text-white"
+                        : "text-ink-soft hover:text-brand-900 inline-flex h-10 items-center rounded-full px-4 text-[13px] font-medium"
+                    }
+                  >
+                    {t(`listing.${k}`)}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
+          ) : null}
           {resale && projects ? (
             <Field label={tu("project")} htmlFor="u-project" error={fe("projectId")}>
               <Select id="u-project" value={d.projectId} onChange={set("projectId")}>
@@ -781,10 +827,71 @@ export function UnitDialog({
               </Select>
             </Field>
           </div>
+          {rental ? (
+            <div className="grid gap-3 sm:grid-cols-3">
+              <Field label={tr("rent")} htmlFor="u-rent" hint={tr("rentHint")} error={fe("rent")}>
+                <Input
+                  id="u-rent"
+                  required
+                  inputMode="decimal"
+                  placeholder="25000"
+                  value={d.rent}
+                  onChange={set("rent")}
+                />
+              </Field>
+              <Field label={tr("deposit")} htmlFor="u-dep" error={fe("deposit")}>
+                <Input
+                  id="u-dep"
+                  inputMode="decimal"
+                  placeholder="1 L"
+                  value={d.deposit}
+                  onChange={set("deposit")}
+                />
+              </Field>
+              <Field label={tr("maintenance")} htmlFor="u-maint" error={fe("maintenance")}>
+                <Input
+                  id="u-maint"
+                  inputMode="decimal"
+                  placeholder="2500"
+                  value={d.maintenance}
+                  onChange={set("maintenance")}
+                />
+              </Field>
+              <Field label={tr("furnishing")} htmlFor="u-furn">
+                <Select
+                  id="u-furn"
+                  value={d.furnishing}
+                  onChange={(e) => setD({ ...d, furnishing: e.target.value as Furnishing | "" })}
+                >
+                  <option value="">—</option>
+                  {FURNISHINGS.map((f) => (
+                    <option key={f} value={f}>
+                      {tr(`furnishings.${f}`)}
+                    </option>
+                  ))}
+                </Select>
+              </Field>
+              <Field label={tr("availableFrom")} htmlFor="u-avail" error={fe("availableFrom")}>
+                <Input
+                  id="u-avail"
+                  type="date"
+                  value={d.availableFrom}
+                  onChange={set("availableFrom")}
+                />
+              </Field>
+            </div>
+          ) : null}
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label={tu("price")} htmlFor="u-price" hint={tu("priceHint")} error={fe("price")}>
-              <Input id="u-price" placeholder="62 L" value={d.price} onChange={set("price")} />
-            </Field>
+            {!rental ? (
+              <Field
+                label={tu("price")}
+                htmlFor="u-price"
+                hint={tu("priceHint")}
+                error={fe("price")}
+              >
+                <Input id="u-price" placeholder="62 L" value={d.price} onChange={set("price")} />
+              </Field>
+            ) : null}
             {resale ? (
               <Field label={tu("age")} htmlFor="u-age" error={fe("ageYears")}>
                 <Input

@@ -12,6 +12,7 @@ import "./members";
 import "./pipelines";
 import "./roles";
 import "./search";
+import "./owners";
 import "./lead-quick";
 import "./settings";
 import "./teams";

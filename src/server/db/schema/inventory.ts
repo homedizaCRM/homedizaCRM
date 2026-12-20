@@ -19,6 +19,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import { FURNISHINGS, UNIT_STATUSES } from "@/lib/inventory-options";
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
 
 export const projectStatus = pgEnum("project_status", [
@@ -99,7 +100,7 @@ export const projects = pgTable(
 // ---- M5 ------------------------------------------------------------------------------------------
 
 export const listingKind = pgEnum("listing_kind", ["primary", "resale", "rental"]);
-export const unitStatus = pgEnum("unit_status", ["available", "hold", "blocked", "booked", "sold"]);
+export const unitStatus = pgEnum("unit_status", UNIT_STATUSES);
 export const facing = pgEnum("facing", [
   "east",
   "west",
@@ -110,7 +111,7 @@ export const facing = pgEnum("facing", [
   "south_east",
   "south_west",
 ]);
-export const furnishing = pgEnum("furnishing", ["unfurnished", "semi_furnished", "furnished"]);
+export const furnishing = pgEnum("furnishing", FURNISHINGS);
 export const priceBasis = pgEnum("price_basis", ["carpet", "super"]);
 export const mediaKind = pgEnum("media_kind", [
   "photo",
@@ -171,7 +172,7 @@ export const units = pgTable(
     ageYears: integer(),
     parkings: integer(),
     notes: text(),
-    /** Phase 2 (rentals and owner listings): nullable, no screens. */
+    /** M11 rentals and owner listings: monthly rent, deposit and maintenance in paise; owner is a contact. */
     rentPaise: bigint({ mode: "bigint" }),
     depositPaise: bigint({ mode: "bigint" }),
     maintenancePaise: bigint({ mode: "bigint" }),

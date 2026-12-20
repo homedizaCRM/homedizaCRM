@@ -35,6 +35,9 @@ export const PERMISSIONS = [
   "inventory.read",
   "inventory.hold",
   "inventory.manage",
+  // Owners and their listings (M11)
+  "owner.read",
+  "owner.manage",
   // Bookings and brokerage (M7)
   "booking.read",
   "booking.manage",
@@ -99,7 +102,16 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
     ],
   },
   { key: "followups", permissions: ["task.manage", "visit.read", "visit.manage"] },
-  { key: "inventory", permissions: ["inventory.read", "inventory.hold", "inventory.manage"] },
+  {
+    key: "inventory",
+    permissions: [
+      "inventory.read",
+      "inventory.hold",
+      "inventory.manage",
+      "owner.read",
+      "owner.manage",
+    ],
+  },
   {
     key: "bookings",
     permissions: ["booking.read", "booking.manage", "invoice.read", "invoice.manage"],

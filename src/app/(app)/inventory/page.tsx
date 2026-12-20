@@ -6,9 +6,13 @@ import { PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip } from "@/components/crm/status-chip";
 import { AddProjectButton, DeveloperTable, UnitBrowser } from "@/components/inventory/lists";
+import { OwnerList } from "@/components/inventory/owners";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
+import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
+import { canSeeOwners } from "@/server/policy";
 import { developerList, projectList, unitList } from "@/server/queries/inventory";
+import { ownerList } from "@/server/queries/owners";
 import { cn } from "@/lib/cn";
 import { formatBhk, formatDate } from "@/lib/format";
 import { UNIT_STATUSES } from "@/lib/inventory-options";
@@ -16,17 +20,22 @@ import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Inventory" };
 
-const TABS = ["projects", "units", "developers"] as const;
+const TABS = ["projects", "units", "owners", "developers"] as const;
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
-  const tab = TABS.find((x) => x === sp.tab) ?? "projects";
+  const ctx = await load(() => getTenantContext());
+  const shown = TABS.filter((k) => k !== "owners" || canSeeOwners(ctx));
+  const tab = shown.find((x) => x === sp.tab) ?? "projects";
   const t = await getTranslations("inventory");
   const tabs = (
-    <nav aria-label={t("title")} className="glass-inset mb-5 inline-flex rounded-full p-1">
-      {TABS.map((k) => (
+    <nav
+      aria-label={t("title")}
+      className="glass-inset mb-5 inline-flex max-w-full overflow-x-auto rounded-full p-1"
+    >
+      {shown.map((k) => (
         <Link
           key={k}
           href={k === "projects" ? "/inventory" : `/inventory?tab=${k}`}
@@ -44,7 +53,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
 
   if (tab === "units") {
     const status = UNIT_STATUSES.find((s) => s === sp.status);
-    const kind = (["primary", "resale"] as const).find((k) => k === sp.kind) ?? "all";
+    const kind = (["primary", "resale", "rental"] as const).find((k) => k === sp.kind) ?? "all";
     const bhk = /^[1-9]$/.test(one(sp.bhk)) ? Number(one(sp.bhk)) : undefined;
     const projectId = isUuid(one(sp.projectId)) ? one(sp.projectId) : undefined;
     const q = one(sp.q).slice(0, 60);
@@ -72,6 +81,26 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             projectId: projectId ?? "",
             q,
           }}
+        />
+      </>
+    );
+  }
+
+  if (tab === "owners") {
+    const q = one(sp.q).slice(0, 60);
+    const page = /^\d{1,3}$/.test(one(sp.page)) ? Math.max(1, Number(one(sp.page))) : 1;
+    const data = await load(() => ownerList.run({ page, ...(q ? { q } : {}) }));
+    const to = await getTranslations("owners");
+    return (
+      <>
+        <PageHeader eyebrow={t("tabs.owners")} title={t("title")} description={to("subtitle")} />
+        {tabs}
+        <OwnerList
+          items={data.items}
+          q={q}
+          canManage={data.can.manage}
+          hasMore={data.hasMore}
+          page={data.page}
         />
       </>
     );

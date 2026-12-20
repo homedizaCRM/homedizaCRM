@@ -41,6 +41,9 @@ export type IsolationFixture = {
   smartListId: string;
   towerId: string;
   unitId: string;
+  /** M11: a property owner (contact with owner_since) and their rental listing. */
+  ownerContactId: string;
+  rentalUnitId: string;
   priceSheetId: string;
   mediaId: string;
   shareId: string;

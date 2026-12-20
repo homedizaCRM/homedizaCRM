@@ -22,6 +22,7 @@ import {
   shareLinks,
   siteVisits,
   tasks,
+  units,
 } from "@/server/db/schema";
 import { ConflictError, NotFoundError, ValidationError } from "@/server/ops/errors";
 import { F } from "./leads";
@@ -372,6 +373,21 @@ export async function accessReport(tx: Tx, ctx: Ctx, requestId: string) {
         .where(inArray(messages.leadId, ids))
         .orderBy(asc(messages.createdAt))
     : [];
+  // M11: homes the person lists with the firm as an owner.
+  const listingRows = await tx
+    .select({
+      kind: units.listingKind,
+      status: units.status,
+      society: units.society,
+      locality: units.locality,
+      bhk: units.bhk,
+      rentPaise: units.rentPaise,
+      pricePaise: units.pricePaise,
+      createdAt: units.createdAt,
+    })
+    .from(units)
+    .where(eq(units.ownerId, c.id))
+    .orderBy(asc(units.createdAt));
   const noteCount = ids.length
     ? ((
         await tx
@@ -412,5 +428,15 @@ export async function accessReport(tx: Tx, ctx: Ctx, requestId: string) {
     siteVisits: visitRows.map((v) => ({ ...v, scheduledAt: v.scheduledAt.toISOString() })),
     messages: messageRows.map((m) => ({ ...m, createdAt: m.createdAt.toISOString() })),
     staffNotes: noteCount,
+    listedHomes: listingRows.map((u) => ({
+      kind: u.kind,
+      status: u.status,
+      society: u.society,
+      locality: u.locality,
+      bhk: u.bhk,
+      rentRupees: u.rentPaise === null ? null : Number(u.rentPaise / 100n),
+      priceRupees: u.pricePaise === null ? null : Number(u.pricePaise / 100n),
+      listedAt: u.createdAt.toISOString(),
+    })),
   };
 }

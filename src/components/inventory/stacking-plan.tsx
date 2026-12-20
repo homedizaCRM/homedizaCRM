@@ -1,5 +1,5 @@
 "use client";
-import { Clock, Pencil, Plus, Trash2, Upload, Users } from "lucide-react";
+import { Clock, Pencil, Plus, Trash2, Upload, UserRound, Users } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
@@ -16,7 +16,16 @@ import {
 } from "@/server/actions/inventory";
 import type { ProjectDetail } from "@/server/queries/inventory";
 import { cn } from "@/lib/cn";
-import { formatArea, formatDateTime, formatINR, formatPerSqft, perSqft } from "@/lib/format";
+import {
+  formatArea,
+  formatDate,
+  formatDateTime,
+  formatINR,
+  formatINRFull,
+  formatPerSqft,
+  formatRent,
+  perSqft,
+} from "@/lib/format";
 import { UNIT_STATUSES, type UnitStatus } from "@/lib/inventory-options";
 import type { SheetInput } from "@/lib/pricing";
 import {
@@ -50,7 +59,7 @@ export const cellTone = (s: UnitStatus) =>
 export function unitDraft(u: Unit, projectId: string): UnitDraft {
   return emptyUnit({
     id: u.id,
-    listingKind: u.listingKind === "resale" ? "resale" : "primary",
+    listingKind: u.listingKind,
     projectId: u.projectId ?? projectId,
     towerId: u.towerId ?? "",
     unitNumber: u.unitNumber,
@@ -67,6 +76,11 @@ export function unitDraft(u: Unit, projectId: string): UnitDraft {
     ageYears: u.ageYears?.toString() ?? "",
     parkings: u.parkings?.toString() ?? "",
     notes: u.notes ?? "",
+    rent: typedAmount(u.rentPaise),
+    deposit: typedAmount(u.depositPaise),
+    maintenance: typedAmount(u.maintenancePaise),
+    furnishing: u.furnishing ?? "",
+    availableFrom: u.availableFrom ?? "",
   });
 }
 
@@ -297,7 +311,7 @@ export function UnitSheet({
 }: {
   u: Unit;
   d: {
-    can: ProjectDetail["can"];
+    can: ProjectDetail["can"] & { owners?: boolean };
     towers: ProjectDetail["towers"];
     project: { id: string; name: string };
     projects?: { id: string; name: string }[];
@@ -307,10 +321,17 @@ export function UnitSheet({
 }) {
   const t = useTranslations("inventory");
   const tu = useTranslations("inventory.unit");
+  const tr = useTranslations("inventory.rental");
   const tm = useTranslations("matching.buyers");
   const tp = useTranslations("inventory.plan");
   const { run, pending, error } = useRun();
   const [sub, setSub] = useState<"hold" | "edit" | null>(null);
+  const rental = u.listingKind === "rental";
+  const statuses = (
+    rental
+      ? (["available", "blocked", "rented"] as const)
+      : (["available", "blocked", "booked", "sold"] as const)
+  ).filter((s) => s !== u.status);
   const tower = d.towers.find((x) => x.id === u.towerId);
   const area = sheet?.basis === "super" ? u.superSqft : u.carpetSqft;
   const rows: [string, React.ReactNode][] = [
@@ -322,6 +343,14 @@ export function UnitSheet({
     [tu("super"), u.superSqft ? formatArea(u.superSqft) : "—"],
     [tu("facing"), u.facing ? t(`facing.${u.facing}`) : "—"],
     [tu("parkings"), u.parkings ?? "—"],
+    ...(rental
+      ? ([
+          [tr("deposit"), u.depositPaise !== null ? formatINRFull(u.depositPaise) : "—"],
+          [tr("maintenance"), u.maintenancePaise !== null ? formatRent(u.maintenancePaise) : "—"],
+          [tr("furnishing"), u.furnishing ? tr(`furnishings.${u.furnishing}`) : "—"],
+          [tr("availableFrom"), u.availableFrom ? formatDate(u.availableFrom) : "—"],
+        ] as [string, React.ReactNode][])
+      : []),
   ];
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
@@ -335,12 +364,17 @@ export function UnitSheet({
             <StatusChip tone={u.status === "blocked" ? "neutral" : undefined} status={u.status}>
               {t(`unitStatus.${u.status}`)}
             </StatusChip>
-            {u.pricePaise !== null ? (
+            {rental && u.rentPaise !== null ? (
+              <span className="text-price text-kpi font-semibold tracking-tight">
+                {formatRent(u.rentPaise)}
+              </span>
+            ) : null}
+            {!rental && u.pricePaise !== null ? (
               <span className="text-price text-kpi font-semibold tracking-tight">
                 {formatINR(u.pricePaise)}
               </span>
             ) : null}
-            {u.pricePaise !== null && u.carpetSqft ? (
+            {!rental && u.pricePaise !== null && u.carpetSqft ? (
               <span className="text-ink-muted text-[12px]">
                 {tu("rate", { rate: formatPerSqft(perSqft(u.pricePaise, u.carpetSqft)) })}
               </span>
@@ -365,8 +399,16 @@ export function UnitSheet({
             ))}
           </dl>
           {u.notes ? <p className="text-ink-soft text-[13px]">{u.notes}</p> : null}
-          {/* Resale prices are the owner's asking price, not a developer price sheet. */}
-          {u.listingKind === "resale" ? null : (
+          {u.ownerId && d.can.owners ? (
+            <Link
+              href={`/inventory/owners/${u.ownerId}`}
+              className="text-brand-700 inline-flex items-center gap-1.5 text-[14px] font-medium hover:underline"
+            >
+              <UserRound className="size-4" aria-hidden /> {tr("ownerLink")}
+            </Link>
+          ) : null}
+          {/* Resale and rental prices are the owner's, not a developer price sheet. */}
+          {u.listingKind !== "primary" ? null : (
             <div className="glass-inset rounded-2xl p-4">
               <p className="text-ink mb-2 text-[13px] font-medium">{tu("breakdown")}</p>
               {!sheet ? (
@@ -404,23 +446,21 @@ export function UnitSheet({
                   value=""
                   disabled={pending}
                   onChange={(e) => {
-                    const status = e.target.value as "available" | "blocked" | "booked" | "sold";
+                    const status = statuses.find((s) => s === e.target.value);
                     if (status) run(() => setUnitStatusAction({ unitId: u.id, status }));
                   }}
                 >
                   <option value="">{tu("markAs")}…</option>
-                  {(["available", "blocked", "booked", "sold"] as const)
-                    .filter((s) => s !== u.status)
-                    .map((s) => (
-                      <option key={s} value={s}>
-                        {t(`unitStatus.${s}`)}
-                      </option>
-                    ))}
+                  {statuses.map((s) => (
+                    <option key={s} value={s}>
+                      {t(`unitStatus.${s}`)}
+                    </option>
+                  ))}
                 </select>
                 <Button variant="ghost" onClick={() => setSub("edit")}>
                   <Pencil aria-hidden /> {tu("edit")}
                 </Button>
-                {u.status !== "booked" && u.status !== "sold" ? (
+                {u.status !== "booked" && u.status !== "sold" && u.status !== "rented" ? (
                   <Button
                     variant="ghost"
                     className="text-rose-700"
@@ -457,6 +497,7 @@ export function UnitSheet({
             open
             onOpenChange={(o) => !o && setSub(null)}
             towers={d.towers}
+            projects={u.listingKind === "primary" ? undefined : d.projects}
             initial={unitDraft(u, d.project.id)}
           />
         ) : null}

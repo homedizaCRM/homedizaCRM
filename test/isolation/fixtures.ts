@@ -389,6 +389,24 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       carpetSqft: 800,
       pricePaise: 5_000_000_00n,
     });
+    // M11: a property owner (a contact marked as owner) and their rental listing.
+    const ownerContactId = await mkContact(`${marker} Landlord`, phone.replace(/\d$/, "7"));
+    await tx
+      .update(contacts)
+      .set({ ownerSince: new Date() })
+      .where(eq(contacts.id, ownerContactId));
+    const rentalUnitId = uuidv7();
+    await tx.insert(units).values({
+      id: rentalUnitId,
+      tenantId,
+      listingKind: "rental",
+      unitNumber: `${marker}-R1`,
+      bhk: 2,
+      locality: `${marker}nagar`,
+      rentPaise: 25_000_00n,
+      depositPaise: 1_00_000_00n,
+      ownerId: ownerContactId,
+    });
     const priceSheetId = uuidv7();
     await tx.insert(priceSheets).values({
       id: priceSheetId,
@@ -656,6 +674,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       smartListId,
       towerId,
       unitId,
+      ownerContactId,
+      rentalUnitId,
       priceSheetId,
       mediaId,
       shareId,

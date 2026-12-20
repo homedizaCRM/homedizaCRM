@@ -66,6 +66,11 @@ export function formatPriceRange(
   return `${formatINR(min)} – ${formatINR(max).replace("₹", "")}`;
 }
 
+/** Monthly rent with Indian grouping: "₹25,000 / month". */
+export function formatRent(p: Paise): string {
+  return `${formatINRFull(p)} / month`;
+}
+
 /** "₹5,993 / sq ft" */
 export function formatPerSqft(p: Paise): string {
   return `₹${groupIN.format(Math.round(rupees(p)))} / sq ft`;
