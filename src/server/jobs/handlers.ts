@@ -18,6 +18,7 @@ import {
   bookings,
   leads,
   leases,
+  invoices,
   shareLinks,
   dataRequests,
   tenantSettings,
@@ -93,6 +94,13 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
         and(
           ne(leases.status, "active"),
           sql`coalesce(${leases.endedOn}, ${leases.endOn}) < ${istDateKey(closedCutoff)}`,
+          // A lease billed on a GST invoice stays with the invoice (statutory record).
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(invoices)
+              .where(eq(invoices.leaseId, leases.id)),
+          ),
         ),
       )
       .returning({ id: leases.id });

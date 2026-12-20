@@ -32,6 +32,7 @@ const DOT: Record<NotificationKind, string> = {
   visit_feedback: "bg-violet-500",
   lease_renewal: "bg-amber-500",
   lease_ended: "bg-rose-500",
+  rent_due: "bg-amber-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

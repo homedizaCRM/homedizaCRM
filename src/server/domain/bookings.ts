@@ -27,6 +27,7 @@ import {
   invoices,
   LOAN_STATUSES,
   leads,
+  leases,
   notifications,
   pipelineStages,
   projects,
@@ -38,6 +39,7 @@ import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { bookingScope, can, type PolicySubject } from "@/server/policy";
 import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
+import { getVisibleOwner } from "./owners";
 import { financialYear, formatINR, istDateKey, parseINR } from "@/lib/format";
 import { GST_STATE_CODES } from "@/lib/gst";
 import type { UnitStatus } from "@/lib/inventory-options";
@@ -819,13 +821,40 @@ export async function removeReceipt(tx: Tx, ctx: Subject, actor: AuditActor, att
 
 // ---- Invoices ------------------------------------------------------------------------------------
 
-async function firmBilling(tx: Tx) {
+export async function firmBilling(tx: Tx) {
   const [s] = await tx.select().from(tenantSettings).limit(1);
   return {
     gstin: s?.gstin ?? null,
     stateCode: s?.stateCode ?? "24",
     prefix: s?.invoicePrefix ?? "INV",
   };
+}
+
+/** Brokerage already invoiced (not cancelled) on one side of a lease. */
+/** Which lease column caps each side's brokerage invoice. */
+export const LEASE_SIDE_CAP = {
+  owner: "brokerageOwnerPaise",
+  tenant: "brokerageTenantPaise",
+} as const;
+
+export async function invoicedForLease(
+  tx: Tx,
+  leaseId: string,
+  side: "owner" | "tenant",
+  except?: string,
+) {
+  const [r] = await tx
+    .select({ n: sql<string>`coalesce(sum(${invoices.taxablePaise}), 0)::text` })
+    .from(invoices)
+    .where(
+      and(
+        eq(invoices.leaseId, leaseId),
+        eq(invoices.leaseSide, side),
+        ne(invoices.status, "cancelled"),
+        except ? ne(invoices.id, except) : undefined,
+      ),
+    );
+  return BigInt(r?.n ?? "0");
 }
 
 async function invoicedSoFar(tx: Tx, bookingId: string, except?: string) {
@@ -910,10 +939,17 @@ export async function createInvoiceForBooking(
 export async function getInvoice(tx: Tx, ctx: Subject, invoiceId: string) {
   const [inv] = await tx.select().from(invoices).where(eq(invoices.id, invoiceId)).limit(1);
   if (!inv) throw new NotFoundError();
-  // Invoice staff see every invoice; others only through a booking they can see.
+  // Invoice staff see every invoice; others only through a booking or lease they can see.
   if (!can(ctx, "invoice.read")) {
-    if (!inv.bookingId) throw new NotFoundError();
-    await getVisibleBooking(tx, ctx, inv.bookingId);
+    if (inv.bookingId) await getVisibleBooking(tx, ctx, inv.bookingId);
+    else if (inv.leaseId) {
+      const [l] = await tx
+        .select({ ownerId: leases.ownerId })
+        .from(leases)
+        .where(eq(leases.id, inv.leaseId));
+      if (!l) throw new NotFoundError();
+      await getVisibleOwner(tx, ctx, l.ownerId);
+    } else throw new NotFoundError();
   }
   return inv;
 }
@@ -951,6 +987,15 @@ export async function saveInvoiceDraft(
   if (inv.status !== "draft") throw new ValidationError("Only drafts can be edited.");
   const lines = input.lines.map((l) => ({ description: l.description, amountPaise: l.amount }));
   const taxable = lines.reduce((s, l) => s + l.amountPaise, 0n);
+  if (inv.leaseId && inv.leaseSide) {
+    const [l] = await tx.select().from(leases).where(eq(leases.id, inv.leaseId));
+    const cap = l?.[LEASE_SIDE_CAP[inv.leaseSide]];
+    const billed = await invoicedForLease(tx, inv.leaseId, inv.leaseSide, inv.id);
+    if (cap !== undefined && billed + taxable > cap)
+      throw new ValidationError(
+        `That is more than the brokerage left to bill (${formatINR(cap - billed)}).`,
+      );
+  }
   if (inv.bookingId) {
     const [b] = await tx.select().from(bookings).where(eq(bookings.id, inv.bookingId));
     const billed = await invoicedSoFar(tx, inv.bookingId, inv.id);

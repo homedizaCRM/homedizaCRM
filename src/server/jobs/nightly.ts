@@ -71,7 +71,7 @@ export async function runNightly(): Promise<NightlyReport> {
       const stale = await staleNudges(tenantId);
       report.staleNudges += stale.bookings + stale.visits;
       const lease = await leaseNudges(tenantId);
-      report.leaseNudges += lease.renewals + lease.ended;
+      report.leaseNudges += lease.renewals + lease.ended + lease.rent;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
       const bill = await billingSweep(tenantId);
       report.billingRenewed += bill.renewed;

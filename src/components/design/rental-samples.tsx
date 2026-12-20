@@ -45,6 +45,8 @@ const RENTED: OwnerListing = {
     rentPaise: 38_000_00n,
     depositPaise: 1_50_000_00n,
     escalationBps: 500,
+    rentReminders: true,
+    rentDueDay: 20,
     brokerageOwnerPaise: 19_000_00n,
     brokerageTenantPaise: 19_000_00n,
     renewedFromId: null,
@@ -60,6 +62,8 @@ const RENTED: OwnerListing = {
     leadId: null,
     tenantName: "Arjun Nair",
     agentName: "Arjun Desai",
+    billedOwnerPaise: "0",
+    billedTenantPaise: "0",
   },
 };
 

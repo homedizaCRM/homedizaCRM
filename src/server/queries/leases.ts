@@ -3,9 +3,10 @@ import { and, asc, desc, eq, isNull, lte, ne, sql, type SQL } from "drizzle-orm"
 import { alias } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import type { Tx } from "@/server/db/client";
-import { contacts, leases, leads, units, users } from "@/server/db/schema";
+import { contacts, leases, leads, tenantSettings, tenants, units, users } from "@/server/db/schema";
 import { leadVisible } from "@/server/domain/leads";
 import { defineQuery } from "@/server/ops/define";
+import { NotFoundError } from "@/server/ops/errors";
 import { can, canSaveListing, ownerContactScope, type PolicySubject } from "@/server/policy";
 import { financialYear, istDateKey } from "@/lib/format";
 import { LEASE_RENEWAL_DAYS } from "@/lib/inventory-options";
@@ -30,6 +31,8 @@ function leaseRows(tx: Tx, ctx: PolicySubject, where: SQL | undefined) {
       rentPaise: leases.rentPaise,
       depositPaise: leases.depositPaise,
       escalationBps: leases.escalationBps,
+      rentReminders: leases.rentReminders,
+      rentDueDay: leases.rentDueDay,
       brokerageOwnerPaise: leases.brokerageOwnerPaise,
       brokerageTenantPaise: leases.brokerageTenantPaise,
       renewedFromId: leases.renewedFromId,
@@ -45,6 +48,9 @@ function leaseRows(tx: Tx, ctx: PolicySubject, where: SQL | undefined) {
       leadId: sql<string | null>`case when ${leadVisible(ctx)} then ${leads.id} end`,
       tenantName: sql<string | null>`case when ${leadVisible(ctx)} then ${tenantContact.name} end`,
       agentName: users.name,
+      /** Brokerage already on a (not cancelled) invoice, per side. */
+      billedOwnerPaise: sql<string>`(select coalesce(sum(i.taxable_paise), 0)::text from invoices i where i.lease_id = ${leases.id} and i.lease_side = 'owner' and i.status <> 'cancelled')`,
+      billedTenantPaise: sql<string>`(select coalesce(sum(i.taxable_paise), 0)::text from invoices i where i.lease_id = ${leases.id} and i.lease_side = 'tenant' and i.status <> 'cancelled')`,
     })
     .from(leases)
     .innerJoin(units, eq(units.id, leases.unitId))
@@ -118,7 +124,10 @@ export const leaseList = defineQuery({
         rentPaise: BigInt(sum?.rentPaise ?? "0"),
         brokeragePaise: BigInt(sum?.brokeragePaise ?? "0"),
       },
-      can: { manage: can(ctx, "owner.manage") && canSaveListing(ctx, "rental") },
+      can: {
+        manage: can(ctx, "owner.manage") && canSaveListing(ctx, "rental"),
+        invoice: can(ctx, "invoice.manage"),
+      },
     };
   },
 });
@@ -133,4 +142,29 @@ export function latestByUnit(rows: LeaseRow[]) {
       out.set(r.unitId, r);
   }
   return out;
+}
+
+/** One lease for the summary PDF: the owner must be visible; not found otherwise. */
+export async function leaseForPdf(tx: Tx, ctx: PolicySubject, leaseId: string) {
+  const [l] = await leaseRows(tx, ctx, eq(leases.id, leaseId)).limit(1);
+  if (!l) throw new NotFoundError();
+  const [firm] = await tx
+    .select({
+      name: tenants.name,
+      legalName: tenantSettings.legalName,
+      address: tenantSettings.address,
+      city: tenantSettings.city,
+    })
+    .from(tenants)
+    .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
+    .limit(1);
+  return {
+    lease: {
+      ...l,
+      home: [[l.society, l.unitNumber].filter(Boolean).join(" · "), l.locality]
+        .filter(Boolean)
+        .join(", "),
+    },
+    firm: firm ?? { name: "", legalName: null, address: null, city: null },
+  };
 }

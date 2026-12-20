@@ -41,3 +41,26 @@ test("owners and leases: record a lease on a rental home, see it under Leases, t
   await expect(page.getByTestId("lease-row").filter({ hasText: "A-1102" })).toBeVisible();
   expect(problems).toEqual([]);
 });
+
+test("rental money: bill the owner's brokerage for a lease and download the lease summary", async ({
+  page,
+}) => {
+  const problems = watchConsole(page);
+  await signInToToday(page, "admin@sabarmati.example.com");
+
+  await page.goto("/inventory?tab=leases");
+  const row = page.getByTestId("lease-row").filter({ hasText: "B-604" });
+  const pdf = row.getByRole("link", { name: /Lease summary PDF for/ });
+  const href = await pdf.getAttribute("href");
+  expect(href).toMatch(/^\/api\/leases\/[0-9a-f-]+\/pdf$/);
+  const res = await page.request.get(href!);
+  expect(res.status()).toBe(200);
+  expect(res.headers()["content-type"]).toContain("application/pdf");
+
+  await row.getByRole("button", { name: /Bill brokerage to the owner of/ }).click();
+  await expect(page).toHaveURL(/\/bookings\/invoices\/[0-9a-f-]+$/);
+  await expect(page.getByLabel("Description").first()).toHaveValue(/Brokerage for letting .*B-604/);
+  await expect(page.getByLabel("Amount").first()).toHaveValue("19000");
+  await expect(page.getByRole("link", { name: "Back to leases" }).first()).toBeVisible();
+  expect(problems).toEqual([]);
+});

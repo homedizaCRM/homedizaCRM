@@ -87,7 +87,8 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     const stale = await staleNudges(tenantId);
     if (stale.bookings || stale.visits) console.log(`[worker] stale nudges job=${job.id}`, stale);
     const lease = await leaseNudges(tenantId);
-    if (lease.renewals || lease.ended) console.log(`[worker] lease nudges job=${job.id}`, lease);
+    if (lease.renewals || lease.ended || lease.rent)
+      console.log(`[worker] lease nudges job=${job.id}`, lease);
   }
 });
 

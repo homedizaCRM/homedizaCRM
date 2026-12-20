@@ -370,10 +370,10 @@ describe("rent enquiries", () => {
     expect(r.can.owners).toBe(true);
     const sale = await call<ForUnit>("matches.forUnit", agent, { unitId: resaleId });
     expect(sale.leads.map((l) => l.id)).not.toContain(rentLeadId);
-    const asAccounts = await call<ForUnit>("matches.forUnit", as(owner, "accounts"), {
+    const asPartner = await call<ForUnit>("matches.forUnit", as(owner, "channel_partner"), {
       unitId: rentalId,
     }).catch(() => null);
-    expect(asAccounts?.can.owners ?? false).toBe(false);
+    expect(asPartner?.can.owners ?? false).toBe(false);
   });
 
   it("a shared rental shows monthly rent, deposit and furnishing, and no sale price", async () => {

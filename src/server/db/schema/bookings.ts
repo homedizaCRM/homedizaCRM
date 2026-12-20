@@ -150,6 +150,9 @@ export const invoices = pgTable(
     status: invoiceStatus().notNull().default("draft"),
     bookingId: uuid(),
     developerId: uuid(),
+    /** M12: brokerage on a lease, billed to its owner or its tenant. */
+    leaseId: uuid(),
+    leaseSide: text().$type<"owner" | "tenant">(),
     billedName: text().notNull(),
     billedGstin: text(),
     billedStateCode: text().notNull(),
@@ -189,6 +192,7 @@ export const invoices = pgTable(
     uniqueIndex("invoices_number_uq").on(t.tenantId, t.number),
     index("invoices_tenant_status_idx").on(t.tenantId, t.status),
     index("invoices_booking_idx").on(t.tenantId, t.bookingId),
+    index("invoices_lease_idx").on(t.tenantId, t.leaseId),
     tenantIsolation(),
   ],
 );

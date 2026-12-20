@@ -169,6 +169,20 @@
       "when": 1797750772767,
       "tag": "0023_m11_leases",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797752104299,
+      "tag": "0024_m12_lease_invoices",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797752218287,
+      "tag": "0025_m12_rent_reminders",
+      "breakpoints": true
     }
   ]
 }

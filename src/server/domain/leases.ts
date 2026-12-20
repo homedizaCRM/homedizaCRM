@@ -1,21 +1,32 @@
 import "server-only";
-import { and, eq, gte, isNull, lt, lte } from "drizzle-orm";
+import { and, eq, gte, isNull, lt, lte, or } from "drizzle-orm";
 import { z } from "zod";
 import { record, type AuditActor } from "@/server/audit";
 import { withTenant, type Tx } from "@/server/db/client";
-import { leases, notifications, units } from "@/server/db/schema";
+import { alias } from "drizzle-orm/pg-core";
+import {
+  contacts,
+  invoiceLines,
+  invoices,
+  leads,
+  leases,
+  notifications,
+  units,
+} from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { canSaveListing, ForbiddenError, type PolicySubject } from "@/server/policy";
-import { istDateKey } from "@/lib/format";
+import { formatDate, formatRent, istDateKey } from "@/lib/format";
+import { invoiceTotals } from "@/lib/invoice";
 import { LEASE_RENEWAL_DAYS } from "@/lib/inventory-options";
 import { escalatedRent, leaseEnd, nextDay } from "@/lib/leases";
 import { uuidv7 } from "@/lib/uuid";
-import { markLeadWon } from "./bookings";
+import { firmBilling, invoicedForLease, LEASE_SIDE_CAP, markLeadWon } from "./bookings";
 import { getUnitRow, money, optText, requiredMoney } from "./inventory";
 import { addActivity, getVisibleLead } from "./leads";
 import { getVisibleOwner } from "./owners";
 
 type Subject = PolicySubject & { tenantId: string };
+const ownerContact = alias(contacts, "lease_owner");
 
 /**
  * Leases (M11): a rental home let to the tenant of a lead. Signing marks the home rented and the
@@ -35,6 +46,9 @@ const termFields = {
   brokerageOwner: money.optional(),
   brokerageTenant: money.optional(),
   notes: optText(1000),
+  /** M12: nudge the agent each month on the rent day. */
+  rentReminders: z.boolean().default(false),
+  rentDueDay: z.coerce.number().int().min(1).max(28).optional(),
 };
 const checkTerm = (v: { months: number; lockInMonths: number }, c: z.RefinementCtx) => {
   if (v.lockInMonths > v.months)
@@ -118,7 +132,12 @@ const auditTerm = (l: typeof leases.$inferSelect) => ({
   escalationBps: l.escalationBps,
   brokerageOwnerRupees: rupees(l.brokerageOwnerPaise),
   brokerageTenantRupees: rupees(l.brokerageTenantPaise),
+  rentReminders: l.rentReminders,
+  rentDueDay: l.rentDueDay,
 });
+
+/** Rent falls due on the start day each month, capped at the 28th so every month has it. */
+const dueDayOf = (startOn: string) => Math.min(Number(startOn.slice(8, 10)), 28);
 
 export async function createLease(tx: Tx, ctx: Subject, actor: AuditActor, input: LeaseInput) {
   const u = await getUnitRow(tx, input.unitId);
@@ -155,6 +174,8 @@ export async function createLease(tx: Tx, ctx: Subject, actor: AuditActor, input
       brokerageOwnerPaise: input.brokerageOwner ?? 0n,
       brokerageTenantPaise: input.brokerageTenant ?? 0n,
       notes: input.notes ?? null,
+      rentReminders: input.rentReminders,
+      rentDueDay: input.rentDueDay ?? dueDayOf(input.startOn),
       createdBy: ctx.userId,
     })
     .returning();
@@ -254,6 +275,8 @@ export async function renewLease(
       brokerageTenantPaise: input.brokerageTenant ?? 0n,
       renewedFromId: old.id,
       notes: input.notes ?? null,
+      rentReminders: input.rentReminders,
+      rentDueDay: input.rentDueDay ?? old.rentDueDay,
       createdBy: ctx.userId,
     })
     .returning();
@@ -298,7 +321,7 @@ export async function leaseNudges(tenantId: string, now = new Date()) {
         .where(where);
     const notify = async (
       r: Awaited<ReturnType<typeof rows>>[number],
-      kind: "lease_renewal" | "lease_ended",
+      kind: "lease_renewal" | "lease_ended" | "rent_due",
     ) => {
       if (!r.agentId) return false;
       await tx.insert(notifications).values({
@@ -311,7 +334,13 @@ export async function leaseNudges(tenantId: string, now = new Date()) {
       });
       await tx
         .update(leases)
-        .set(kind === "lease_renewal" ? { renewalNudgedAt: now } : { endNudgedAt: now })
+        .set(
+          kind === "lease_renewal"
+            ? { renewalNudgedAt: now }
+            : kind === "rent_due"
+              ? { rentNudgedOn: today }
+              : { endNudgedAt: now },
+        )
         .where(eq(leases.id, r.id));
       return true;
     };
@@ -330,6 +359,134 @@ export async function leaseNudges(tenantId: string, now = new Date()) {
       and(eq(leases.status, "active"), isNull(leases.endNudgedAt), lt(leases.endOn, today)),
     ))
       if (await notify(r, "lease_ended")) ended++;
-    return { renewals, ended };
+    // Rent day: once a month from the due day on (a missed day still nudges later that month),
+    // never in the month the lease starts (the first rent is paid at signing).
+    const monthStart = `${today.slice(0, 8)}01`;
+    let rent = 0;
+    for (const r of await rows(
+      and(
+        eq(leases.status, "active"),
+        eq(leases.rentReminders, true),
+        lte(leases.rentDueDay, Number(today.slice(8, 10))),
+        lt(leases.startOn, monthStart),
+        gte(leases.endOn, today),
+        or(isNull(leases.rentNudgedOn), lt(leases.rentNudgedOn, monthStart)),
+      ),
+    ))
+      if (await notify(r, "rent_due")) rent++;
+    return { renewals, ended, rent };
   });
+}
+
+export const remindersInput = z.object({
+  leaseId: z.uuid(),
+  rentReminders: z.boolean(),
+  rentDueDay: z.coerce.number().int().min(1).max(28),
+});
+
+export async function setRentReminders(
+  tx: Tx,
+  ctx: Subject,
+  actor: AuditActor,
+  input: z.output<typeof remindersInput>,
+) {
+  const l = await manageableLease(tx, ctx, input.leaseId);
+  if (l.status !== "active") throw new ValidationError("This lease has already ended.");
+  await tx
+    .update(leases)
+    .set({
+      rentReminders: input.rentReminders,
+      rentDueDay: input.rentDueDay,
+      updatedAt: new Date(),
+    })
+    .where(eq(leases.id, l.id));
+  await record(tx, actor, {
+    action: "lease.update",
+    entityType: "lease",
+    entityId: l.id,
+    before: { rentReminders: l.rentReminders, rentDueDay: l.rentDueDay },
+    after: { rentReminders: input.rentReminders, rentDueDay: input.rentDueDay },
+  });
+  return { id: l.id };
+}
+
+// ---- Brokerage invoices (M12) ------------------------------------------------------------------
+
+export const leaseInvoiceInput = z.object({
+  leaseId: z.uuid(),
+  side: z.enum(["owner", "tenant"]),
+});
+
+/**
+ * A draft GST invoice for the brokerage still to bill on one side of a lease: to the owner, or to
+ * the tenant. Same numbering, PDF and payments as booking invoices; place of supply defaults to the
+ * firm's state (a person renting locally), editable on the draft.
+ */
+export async function createInvoiceForLease(
+  tx: Tx,
+  ctx: Subject,
+  actor: AuditActor,
+  input: z.output<typeof leaseInvoiceInput>,
+) {
+  const l = await getVisibleLease(tx, ctx, input.leaseId);
+  if (l.status === "cancelled") throw new ValidationError("This lease was cancelled.");
+  const agreed = l[LEASE_SIDE_CAP[input.side]];
+  if (agreed <= 0n)
+    throw new ValidationError("No brokerage was agreed from this side. Renew or edit the lease.");
+  const left = agreed - (await invoicedForLease(tx, l.id, input.side));
+  if (left <= 0n) throw new ValidationError("This brokerage is already invoiced.");
+
+  const [names] = await tx
+    .select({
+      owner: ownerContact.name,
+      tenant: contacts.name,
+      society: units.society,
+      unitNumber: units.unitNumber,
+      locality: units.locality,
+    })
+    .from(leases)
+    .innerJoin(units, eq(units.id, leases.unitId))
+    .innerJoin(ownerContact, eq(ownerContact.id, leases.ownerId))
+    .innerJoin(leads, eq(leads.id, leases.leadId))
+    .innerJoin(contacts, eq(contacts.id, leads.contactId))
+    .where(eq(leases.id, l.id));
+  const home = [
+    unitLabel({ society: names?.society ?? null, unitNumber: names?.unitNumber ?? "" }),
+    names?.locality,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const description = `Brokerage for letting ${home} (${l.months} months from ${formatDate(l.startOn)}, rent ${formatRent(l.rentPaise)})`;
+  const firm = await firmBilling(tx);
+  const id = uuidv7();
+  const totals = invoiceTotals([{ amountPaise: left }], 1800, firm.stateCode, firm.stateCode);
+  const billedName = names?.[input.side] ?? "—";
+  await tx.insert(invoices).values({
+    id,
+    tenantId: ctx.tenantId,
+    leaseId: l.id,
+    leaseSide: input.side,
+    billedName,
+    billedStateCode: firm.stateCode,
+    supplierGstin: firm.gstin,
+    supplierStateCode: firm.stateCode,
+    placeOfSupply: firm.stateCode,
+    gstBps: 1800,
+    ...totals,
+    createdBy: ctx.userId,
+  });
+  await tx.insert(invoiceLines).values({
+    id: uuidv7(),
+    tenantId: ctx.tenantId,
+    invoiceId: id,
+    description,
+    amountPaise: left,
+  });
+  await record(tx, actor, {
+    action: "invoice.create",
+    entityType: "invoice",
+    entityId: id,
+    after: { leaseId: l.id, side: input.side, taxablePaise: left.toString() },
+  });
+  return { id };
 }

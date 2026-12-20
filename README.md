@@ -23,6 +23,7 @@ changing anything.
 | **Phase 1 gaps**       | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
 | **Lead quick actions** | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                  | **Done** |
 | **M11 Rentals**        | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                     | **Done** |
+| **M12 Rental money**   | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                         | **Done** |
 
 ## Run it locally
 
@@ -351,6 +352,23 @@ notice there.
 7. Owners are visible firm-wide to roles with **See property owners**; a tenant's name on a lease shows only
    to people who can see that tenant's lead. Every change is in the audit log, and leases are part
    of data requests and the retention sweep.
+
+## What to click (M12 rental money)
+
+1. Sign in as **accounts@sabarmati.example.com** (Accounts) and open **Inventory → Leases**. Accounts
+   can now see owners and leases. A tenant's name shows only to people who can see that tenant's lead.
+2. On the **B-604** row press **Bill owner** (or **Bill tenant**). A draft GST invoice opens, made out
+   to that side for the brokerage agreed on the lease: CGST + SGST at 18 %, with the home, term and
+   rent in the description. Check it and **Issue** it. You cannot bill more than was agreed; once a
+   side is fully billed the row shows **Brokerage billed**.
+3. **Lease summary** downloads a one-page PDF (owner, term, rent, deposit, brokerage) to print or send
+   on WhatsApp. It is a summary of what the firm recorded, **not** the legal agreement: the signed
+   leave and licence agreement remains the legal document.
+4. Open the owner **Hemant Vyas**. The lease shows **Rent reminder on the 20th**; press it to turn the
+   reminder off or on. With it on, the agent who closed the lease gets a bell notification each
+   month on that day to remind the tenant. New leases have a **Monthly rent reminder** box and a
+   rent day (1–28).
+5. Every invoice, reminder change and PDF download is in the audit log.
 
 ## Deploy a demo (Vercel + Supabase)
 

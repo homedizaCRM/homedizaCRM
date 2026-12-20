@@ -7,6 +7,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   date,
   index,
   integer,
@@ -57,6 +58,10 @@ export const leases = pgTable(
     endedOn: date(),
     endReason: text(),
     notes: text(),
+    /** M12: remind the agent each month on the rent day (1–28), when the firm follows up rent. */
+    rentReminders: boolean().notNull().default(false),
+    rentDueDay: integer().notNull().default(1),
+    rentNudgedOn: date(),
     renewalNudgedAt: timestamp({ withTimezone: true }),
     endNudgedAt: timestamp({ withTimezone: true }),
     createdBy: uuid().notNull(),

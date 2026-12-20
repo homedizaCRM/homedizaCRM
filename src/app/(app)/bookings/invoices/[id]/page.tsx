@@ -30,14 +30,19 @@ export default async function InvoicePage({ params }: { params: Promise<{ id: st
   const overdue =
     (inv.status === "issued" || inv.status === "part_paid") && !!inv.dueDate && inv.dueDate < today;
   const state = (c: string) => `${GST_STATE_CODES[c] ?? c} (${c})`;
-  const back = inv.bookingId ? `/bookings/${inv.bookingId}` : "/bookings?tab=invoices";
+  const back = inv.bookingId
+    ? `/bookings/${inv.bookingId}`
+    : inv.leaseId
+      ? "/inventory?tab=leases"
+      : "/bookings?tab=invoices";
   return (
     <>
       <Link
         href={back}
         className="text-ink-soft hover:text-brand-900 mb-4 inline-flex items-center gap-1.5 text-[14px]"
       >
-        <ArrowLeft className="size-4" aria-hidden /> {t("backToBooking")}
+        <ArrowLeft className="size-4" aria-hidden />{" "}
+        {inv.leaseId ? t("backToLeases") : t("backToBooking")}
       </Link>
       <PageHeader
         eyebrow={t("eyebrow")}

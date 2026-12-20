@@ -1,6 +1,17 @@
 "use client";
-import { CalendarClock, FileSignature, KeyRound, RefreshCw, LogOut } from "lucide-react";
+import {
+  BellOff,
+  BellRing,
+  CalendarClock,
+  FileSignature,
+  FileText,
+  KeyRound,
+  LogOut,
+  Receipt,
+  RefreshCw,
+} from "lucide-react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { EmptyState } from "@/components/crm/blocks";
@@ -16,9 +27,17 @@ import { cn } from "@/lib/cn";
 import { formatDate, formatINR, formatINRFull, formatRent, istDateKey } from "@/lib/format";
 import { LEASE_RENEWAL_DAYS } from "@/lib/inventory-options";
 import { daysUntil, escalatedRent, leaseEnd, nextDay } from "@/lib/leases";
-import { createLeaseAction, endLeaseAction, renewLeaseAction } from "@/server/actions/leases";
+import {
+  createLeaseAction,
+  createLeaseInvoiceAction,
+  endLeaseAction,
+  leaseRemindersAction,
+  renewLeaseAction,
+} from "@/server/actions/leases";
 import type { LeaseList as LeaseListData, LeaseRow } from "@/server/queries/leases";
 import { typedAmount } from "./dialogs";
+
+const SIDE_LABEL = { owner: "labelOwner", tenant: "labelTenant" } as const;
 
 export type TenantLead = { id: string; name: string; purpose: string };
 type LeaseView = Pick<
@@ -35,6 +54,8 @@ type LeaseView = Pick<
   | "escalationBps"
   | "tenantName"
   | "leadId"
+  | "rentReminders"
+  | "rentDueDay"
 >;
 
 /** How soon an active lease ends: amber inside the renewal window, rose once it is over. */
@@ -78,6 +99,7 @@ export function LeaseSummary({ lease, canManage }: { lease: LeaseView; canManage
       </div>
       {canManage ? (
         <div className="mt-2 flex flex-wrap gap-2">
+          <RentReminderToggle lease={lease} />
           <Button size="sm" variant="secondary" onClick={() => setOpen("renew")}>
             <RefreshCw aria-hidden /> {t("renew")}
           </Button>
@@ -92,6 +114,35 @@ export function LeaseSummary({ lease, canManage }: { lease: LeaseView; canManage
         <EndLeaseDialog lease={lease} onClose={() => setOpen(null)} />
       ) : null}
     </div>
+  );
+}
+
+/** Turn the monthly rent-due nudge on or off for a running lease. */
+function RentReminderToggle({ lease }: { lease: LeaseView }) {
+  const t = useTranslations("leases");
+  const { run, pending, error } = useRun();
+  return (
+    <>
+      <Button
+        size="sm"
+        variant="ghost"
+        aria-pressed={lease.rentReminders}
+        disabled={pending}
+        onClick={() =>
+          run(() =>
+            leaseRemindersAction({
+              leaseId: lease.id,
+              rentReminders: !lease.rentReminders,
+              rentDueDay: lease.rentDueDay,
+            }),
+          )
+        }
+      >
+        {lease.rentReminders ? <BellRing aria-hidden /> : <BellOff aria-hidden />}
+        {lease.rentReminders ? t("remindersOn", { day: lease.rentDueDay }) : t("remindersOff")}
+      </Button>
+      {error ? <span className="text-[12px] text-rose-700">{error}</span> : null}
+    </>
   );
 }
 
@@ -202,6 +253,32 @@ function TermFields({
         </Field>
         <p className="text-ink-muted -mt-2 text-[12px] sm:col-span-2">{t("brokerageHint")}</p>
       </fieldset>
+      <div className="grid gap-3 sm:grid-cols-2 sm:items-end">
+        <label className="text-ink flex min-h-10 items-center gap-2 text-[14px]">
+          <input
+            type="checkbox"
+            className="accent-brand-700 size-5"
+            checked={d.rentReminders}
+            onChange={(e) => set({ rentReminders: e.target.checked })}
+          />
+          {t("rentReminders")}
+        </label>
+        {d.rentReminders ? (
+          <Field
+            label={t("rentDueDay")}
+            htmlFor="lz-due"
+            error={err("rentDueDay")}
+            hint={t("rentDueDayHint")}
+          >
+            <Input
+              id="lz-due"
+              inputMode="numeric"
+              value={d.rentDueDay}
+              onChange={(e) => set({ rentDueDay: e.target.value })}
+            />
+          </Field>
+        ) : null}
+      </div>
       <Field label={t("notes")} htmlFor="lz-notes" error={err("notes")}>
         <Textarea
           id="lz-notes"
@@ -226,6 +303,8 @@ type Term = {
   brokerageOwner: string;
   brokerageTenant: string;
   notes: string;
+  rentReminders: boolean;
+  rentDueDay: string;
 };
 const termPayload = (d: Term) => ({
   months: d.months,
@@ -237,6 +316,8 @@ const termPayload = (d: Term) => ({
   brokerageOwner: d.brokerageOwner,
   brokerageTenant: d.brokerageTenant,
   notes: d.notes,
+  rentReminders: d.rentReminders,
+  ...(d.rentDueDay ? { rentDueDay: d.rentDueDay } : {}),
 });
 
 /** Sign a lease for a rental home with the tenant's enquiry. */
@@ -263,6 +344,8 @@ export function NewLeaseDialog({
     brokerageOwner: "",
     brokerageTenant: "",
     notes: "",
+    rentReminders: false,
+    rentDueDay: String(Math.min(new Date().getDate(), 28)),
   });
   const set = (p: Partial<Term>) => setD((x) => ({ ...x, ...p }));
   return (
@@ -329,6 +412,8 @@ function RenewLeaseDialog({ lease, onClose }: { lease: LeaseView; onClose: () =>
     brokerageOwner: "",
     brokerageTenant: "",
     notes: "",
+    rentReminders: lease.rentReminders,
+    rentDueDay: String(lease.rentDueDay),
   });
   const set = (p: Partial<Term>) => setD((x) => ({ ...x, ...p }));
   return (
@@ -451,21 +536,34 @@ export function LeaseList({ d }: { d: LeaseListData }) {
         {t(`status.${l.status}`)}
       </StatusChip>
     );
-  const actions = (l: LeaseRow) =>
-    d.can.manage && l.status === "active" ? (
-      <span className="flex gap-1">
-        <Button
-          size="sm"
-          variant="secondary"
-          onClick={() => setActing({ lease: l, mode: "renew" })}
-        >
-          <RefreshCw aria-hidden /> {t("renew")}
-        </Button>
-        <Button size="sm" variant="ghost" onClick={() => setActing({ lease: l, mode: "end" })}>
-          <LogOut aria-hidden /> {t("end")}
-        </Button>
-      </span>
-    ) : null;
+  const actions = (l: LeaseRow) => (
+    <span className="flex flex-wrap gap-1">
+      {d.can.manage && l.status === "active" ? (
+        <>
+          <Button
+            size="sm"
+            variant="secondary"
+            onClick={() => setActing({ lease: l, mode: "renew" })}
+          >
+            <RefreshCw aria-hidden /> {t("renew")}
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => setActing({ lease: l, mode: "end" })}>
+            <LogOut aria-hidden /> {t("end")}
+          </Button>
+        </>
+      ) : null}
+      {d.can.invoice && l.status !== "cancelled" ? <BillButtons l={l} home={home(l)} /> : null}
+      <a
+        href={`/api/leases/${l.id}/pdf`}
+        target="_blank"
+        rel="noopener"
+        aria-label={t("summaryPdfLabel", { home: home(l) })}
+        className="text-ink-soft hover:bg-brand-50 hover:text-brand-900 focus-visible:ring-brand-600 inline-flex h-9 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium focus-visible:ring-2 focus-visible:outline-none"
+      >
+        <FileText className="size-4" aria-hidden /> {t("summaryPdf")}
+      </a>
+    </span>
+  );
 
   return (
     <div className="space-y-5">
@@ -573,5 +671,48 @@ export function LeaseList({ d }: { d: LeaseListData }) {
         <EndLeaseDialog lease={acting.lease} onClose={() => setActing(null)} />
       ) : null}
     </div>
+  );
+}
+
+/** Raise a draft brokerage invoice to the owner or the tenant, for what is left to bill. */
+function BillButtons({ l, home }: { l: LeaseRow; home: string }) {
+  const t = useTranslations("leases.bill");
+  const router = useRouter();
+  const { run, pending, error } = useRun();
+  const sides = (
+    [
+      ["owner", l.brokerageOwnerPaise, BigInt(l.billedOwnerPaise)],
+      ["tenant", l.brokerageTenantPaise, BigInt(l.billedTenantPaise)],
+    ] as const
+  ).filter(([, agreed, billed]) => agreed > billed);
+  const agreedAny = l.brokerageOwnerPaise + l.brokerageTenantPaise > 0n;
+  if (!sides.length)
+    return agreedAny ? (
+      <StatusChip tone="emerald" dot={false}>
+        <Receipt className="size-3.5" aria-hidden /> {t("billed")}
+      </StatusChip>
+    ) : null;
+  return (
+    <>
+      {sides.map(([side]) => (
+        <Button
+          key={side}
+          size="sm"
+          variant="ghost"
+          disabled={pending}
+          aria-label={t(SIDE_LABEL[side], { home })}
+          onClick={() =>
+            run(async () => {
+              const r = await createLeaseInvoiceAction({ leaseId: l.id, side });
+              if (r.ok) router.push(`/bookings/invoices/${r.data.id}`);
+              return r;
+            })
+          }
+        >
+          <Receipt aria-hidden /> {t(side)}
+        </Button>
+      ))}
+      {error ? <span className="text-[12px] text-rose-700">{error}</span> : null}
+    </>
   );
 }

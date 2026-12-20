@@ -214,7 +214,7 @@ describe("seeing leases", () => {
     const hidden = theirs.leases.find((x) => x.id === leaseId);
     expect(hidden?.tenantName ?? null).toBeNull();
     expect(hidden?.leadId ?? null).toBeNull();
-    expect(await err(call("leases.list", as(owner, "accounts"), {}))).toBe("forbidden");
+    expect(await err(call("leases.list", as(owner, "channel_partner"), {}))).toBe("forbidden");
   });
 
   it("shows the lease on the owner's page", async () => {

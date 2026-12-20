@@ -1,9 +1,13 @@
 "use server";
 import {
+  createInvoiceForLease,
   createLease,
   endInput,
   endLease,
   leaseInput,
+  leaseInvoiceInput,
+  remindersInput,
+  setRentReminders,
   renewInput,
   renewLease,
 } from "@/server/domain/leases";
@@ -42,4 +46,22 @@ export const renewLeaseAction = defineAction({
   input: renewInput,
   probe: (b) => ({ leaseId: b.leaseId, months: 11, rent: "26000" }),
   handler: ({ tx, ctx, input, actor }) => renewLease(tx, ctx, actor, input),
+});
+
+export const createLeaseInvoiceAction = defineAction({
+  name: "invoices.createForLease",
+  auth: "tenant",
+  permission: "invoice.manage",
+  input: leaseInvoiceInput,
+  probe: (b) => ({ leaseId: b.leaseId, side: "owner" }),
+  handler: ({ tx, ctx, input, actor }) => createInvoiceForLease(tx, ctx, actor, input),
+});
+
+export const leaseRemindersAction = defineAction({
+  name: "leases.reminders",
+  auth: "tenant",
+  permission: "owner.manage",
+  input: remindersInput,
+  probe: (b) => ({ leaseId: b.leaseId, rentReminders: true, rentDueDay: 5 }),
+  handler: ({ tx, ctx, input, actor }) => setRentReminders(tx, ctx, actor, input),
 });

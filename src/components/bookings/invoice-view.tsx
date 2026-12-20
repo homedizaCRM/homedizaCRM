@@ -321,7 +321,11 @@ export function InvoiceDraftEditor({ d, today }: { d: InvoiceDetail; today: stri
                 () => deleteInvoiceDraftAction({ invoiceId: inv.id }),
                 () =>
                   router.push(
-                    inv.bookingId ? `/bookings/${inv.bookingId}` : "/bookings?tab=invoices",
+                    inv.bookingId
+                      ? `/bookings/${inv.bookingId}`
+                      : inv.leaseId
+                        ? "/inventory?tab=leases"
+                        : "/bookings?tab=invoices",
                   ),
               );
           }}

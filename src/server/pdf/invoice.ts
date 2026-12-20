@@ -42,22 +42,22 @@ export type InvoicePdfData = {
   };
 };
 
-const BRAND = rgb(0x0b / 255, 0x3d / 255, 0x35 / 255);
-const MINT = rgb(0xef / 255, 0xf6 / 255, 0xf2 / 255);
-const INK = rgb(0x1f / 255, 0x29 / 255, 0x37 / 255);
-const MUTED = rgb(0x6b / 255, 0x72 / 255, 0x80 / 255);
-const LINE = rgb(0xe5 / 255, 0xe7 / 255, 0xeb / 255);
+export const BRAND = rgb(0x0b / 255, 0x3d / 255, 0x35 / 255);
+export const MINT = rgb(0xef / 255, 0xf6 / 255, 0xf2 / 255);
+export const INK = rgb(0x1f / 255, 0x29 / 255, 0x37 / 255);
+export const MUTED = rgb(0x6b / 255, 0x72 / 255, 0x80 / 255);
+export const LINE = rgb(0xe5 / 255, 0xe7 / 255, 0xeb / 255);
 
 const FONT_DIR = path.join(process.cwd(), "src/server/pdf/fonts");
 let fontCache: Promise<[Buffer, Buffer]> | null = null;
-const fonts = () =>
+export const fonts = () =>
   (fontCache ??= Promise.all([
     readFile(path.join(FONT_DIR, "Poppins-Regular.ttf")),
     readFile(path.join(FONT_DIR, "Poppins-SemiBold.ttf")),
   ]));
 
 /** Split text into lines that fit `width` at `size`. */
-function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
+export function wrap(text: string, font: PDFFont, size: number, width: number): string[] {
   const out: string[] = [];
   for (const para of text.split(/\r?\n/)) {
     let line = "";

@@ -66,6 +66,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "export.run",
     "billing.manage",
     "inventory.read",
+    // M12: accounts bills lease brokerage, so it sees owners and leases (not manage).
+    "owner.read",
     "booking.read",
     "booking.manage",
     "invoice.read",

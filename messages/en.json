@@ -789,7 +789,8 @@
       "balance": "Balance {amount}",
       "settled": "Fully settled",
       "firmGstinMissing": "Add your firm's GSTIN in Settings → Firm before issuing a GST invoice.",
-      "cancelledNote": "Cancelled: {reason}"
+      "cancelledNote": "Cancelled: {reason}",
+      "backToLeases": "Back to leases"
     },
     "rules": {
       "title": "Commission rules",
@@ -1776,7 +1777,8 @@
       "booking_tentative": "Tentative booking waiting 3+ days: confirm or cancel",
       "visit_feedback": "Site visit 3+ days ago has no outcome",
       "lease_renewal": "Lease ends within 60 days: talk renewal",
-      "lease_ended": "Lease term is over: renew it or record the move-out"
+      "lease_ended": "Lease term is over: renew it or record the move-out",
+      "rent_due": "Rent is due this month: check with the tenant"
     }
   },
   "publicForm": {
@@ -2452,7 +2454,56 @@
       "outcomeCancelled": "Lease cancelled",
       "endedOn": "Move-out date",
       "reason": "Reason (optional)",
-      "endSave": "End lease"
+      "endSave": "End lease",
+      "rentReminders": "Remind me each month when rent is due",
+      "rentDueDay": "Rent day of the month",
+      "rentDueDayHint": "1 to 28"
+    },
+    "bill": {
+      "owner": "Bill owner",
+      "tenant": "Bill tenant",
+      "billed": "Brokerage billed",
+      "labelOwner": "Bill brokerage to the owner of {home}",
+      "labelTenant": "Bill brokerage to the tenant of {home}"
+    },
+    "remindersOn": "Rent reminder on the {day, selectordinal, one {#st} two {#nd} few {#rd} other {#th}}",
+    "remindersOff": "Rent reminders off",
+    "summaryPdf": "Lease summary",
+    "summaryPdfLabel": "Lease summary PDF for {home}",
+    "pdf": {
+      "title": "Lease summary",
+      "bhk": "{n} BHK",
+      "parties": "Owner and tenant",
+      "owner": "Owner",
+      "tenant": "Tenant",
+      "tenantHidden": "Shown to the agent handling the tenant",
+      "term": "Term",
+      "starts": "Starts",
+      "ends": "Ends",
+      "endedOn": "Ended on",
+      "months": "Length",
+      "monthsValue": "{n, plural, one {# month} other {# months}}",
+      "lockIn": "Lock-in",
+      "notice": "Notice",
+      "none": "None",
+      "status": "Status",
+      "statuses": {
+        "active": "Active",
+        "renewed": "Renewed",
+        "ended": "Moved out",
+        "cancelled": "Cancelled"
+      },
+      "money": "Rent and deposit",
+      "rent": "Monthly rent",
+      "rentDay": "Rent due",
+      "rentDayValue": "Day {n} of each month",
+      "deposit": "Security deposit",
+      "increase": "Yearly increase",
+      "brokerage": "Brokerage",
+      "fromOwner": "From the owner",
+      "fromTenant": "From the tenant",
+      "disclaimer": "This is a summary of the lease as recorded by the firm. The signed leave and licence agreement is the legal document.",
+      "footer": "Downloaded by {by} on {at} IST. Confidential."
     }
   }
 }

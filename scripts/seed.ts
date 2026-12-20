@@ -1075,6 +1075,7 @@ async function seedRentals() {
           brokerageOwner: 19_000_00n,
           brokerageTenant: 19_000_00n,
           notes: null,
+          rentReminders: true,
         });
         out.push("a lease on B-604");
       }
