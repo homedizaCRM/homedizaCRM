@@ -22,6 +22,7 @@ changing anything.
 | **M10 Billing**        | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view         | **Done** |
 | **Phase 1 gaps**       | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
 | **Lead quick actions** | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                  | **Done** |
+| **M11 Rentals**        | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                     | **Done** |
 
 ## Run it locally
 
@@ -328,6 +329,28 @@ notice there.
    to the lead page for everything else.
 5. The panel shows only leads you can already see, and every change in it is in the audit log, the
    same as on the lead page.
+
+## What to click (M11 rentals and owners)
+
+1. Open **Inventory → Owners**. The sample firm has two owners: **Hemant Vyas** and **Sunita Mehta**.
+   **Add owner** records a landlord or seller (phone or email, and their consent).
+2. Open **Hemant Vyas**. His flat **B-604** is **Rented** and shows "Let to Arjun Nair until …" with
+   an amber **Ends in … days** chip. **Renew** suggests the next term with a 5 % higher rent;
+   **End lease** puts the home back on the market.
+3. Open **Sunita Mehta** and press **Record a lease** on **Orchid Heights A-1102**. Pick the tenant
+   (people looking to rent come first), check rent, deposit, months (11 is usual), lock-in, notice
+   and brokerage from each side, then **Record lease**. The home turns **Rented** and the tenant's
+   lead turns **Won**.
+4. Open **Inventory → Leases**: active leases, those ending in 60 days, monthly rent let and lease
+   brokerage this financial year. **Past** lists renewed and ended leases.
+5. Open the lead **Kavya Trivedi** (looking to rent, ₹25,000 – 40,000 / month). **Matches** shows
+   rental homes ranked on monthly rent and move-in date; buyers never see rentals. Share a few, and
+   the share page shows rent, deposit and furnishing.
+6. Agents get a bell notification 60 days before a lease ends, and again if its term runs out with
+   nobody renewing or ending it.
+7. Owners are visible firm-wide to roles with **See property owners**; a tenant's name on a lease shows only
+   to people who can see that tenant's lead. Every change is in the audit log, and leases are part
+   of data requests and the retention sweep.
 
 ## Deploy a demo (Vercel + Supabase)
 

@@ -18,6 +18,7 @@ import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { ReportSamples } from "@/components/design/report-samples";
 import { MatchingSamples } from "@/components/design/matching-samples";
+import { RentalSamples } from "@/components/design/rental-samples";
 import { InboundSamples } from "@/components/design/inbound-samples";
 import { InteractiveSamples } from "@/components/design/interactive";
 import { LeadSamples } from "@/components/design/lead-samples";
@@ -465,6 +466,14 @@ export default async function DesignPage() {
           <Card>
             <CardBody>
               <MatchingSamples />
+            </CardBody>
+          </Card>
+        </Section>
+
+        <Section title="Owners, rentals and leases" id="rentals">
+          <Card>
+            <CardBody>
+              <RentalSamples />
             </CardBody>
           </Card>
         </Section>

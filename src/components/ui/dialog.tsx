@@ -25,7 +25,7 @@ export function DialogContent({
       <D.Overlay className="bg-brand-950/40 data-[state=open]:animate-in fixed inset-0 z-50 backdrop-blur-[2px]" />
       <D.Content
         className={cn(
-          "glass-shine fixed top-1/2 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-card)] p-6 focus:outline-none",
+          "glass-shine fixed top-1/2 left-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100vw-2rem)] max-w-lg -translate-x-1/2 -translate-y-1/2 overflow-y-auto overscroll-contain rounded-[var(--radius-card)] p-6 focus:outline-none",
           className,
         )}
         {...props}

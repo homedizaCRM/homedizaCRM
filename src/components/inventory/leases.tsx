@@ -528,7 +528,7 @@ export function LeaseList({ d }: { d: LeaseListData }) {
                         {t("ownerLine", { name: l.ownerName })}
                       </p>
                     </TD>
-                    <TD>{tenant(l)}</TD>
+                    <TD className="whitespace-nowrap">{tenant(l)}</TD>
                     <TD className="text-brand-900 font-semibold whitespace-nowrap">
                       {formatINRFull(l.rentPaise)}
                     </TD>

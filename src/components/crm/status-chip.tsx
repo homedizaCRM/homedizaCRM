@@ -38,7 +38,7 @@ export const STATUS_TONE: Record<string, ChipTone> = {
   overdue: "rose",
   disabled: "rose",
   sold: "rose",
-  rented: "rose",
+  rented: "violet",
   new: "sky",
   pre_launch: "sky",
   pending: "sky",
