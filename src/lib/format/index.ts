@@ -71,6 +71,26 @@ export function formatRent(p: Paise): string {
   return `${formatINRFull(p)} / month`;
 }
 
+/** A monthly-rent range: "₹25,000 – 40,000 / month", "Up to ₹40,000 / month". */
+export function formatRentRange(
+  min: Paise | null | undefined,
+  max: Paise | null | undefined,
+): string {
+  if (min == null && max == null) return "Rent on request";
+  if (min == null) return `Up to ${formatRent(max!)}`;
+  if (max == null || Number(min) === Number(max)) return formatRent(min);
+  return `${formatINRFull(min)} – ${formatINRFull(max).replace("₹", "")} / month`;
+}
+
+/** A lead's budget: a monthly-rent range for people looking to rent, a price range otherwise. */
+export function formatBudget(
+  min: Paise | null | undefined,
+  max: Paise | null | undefined,
+  purpose: string | null | undefined,
+): string {
+  return purpose === "rent" ? formatRentRange(min, max) : formatPriceRange(min, max);
+}
+
 /** "₹5,993 / sq ft" */
 export function formatPerSqft(p: Paise): string {
   return `₹${groupIN.format(Math.round(rupees(p)))} / sq ft`;

@@ -973,6 +973,69 @@ async function seedRentals() {
       }
       out.push(o.name);
     }
+    // A family looking to rent, so "Homes that fit" shows rental homes with monthly rent.
+    const tenantLead = "Kavya Trivedi";
+    const [hasTenantLead] = await tx
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(eq(contacts.name, tenantLead))
+      .limit(1);
+    if (!hasTenantLead) {
+      const by = ids.agent;
+      const pipeline = await ensureDefaultPipeline(tx, tenantId);
+      const stage = pipeline.stages.find((x) => x.category === "open")!;
+      const phone = normalizePhone("+917000000311")!;
+      const contactId = await insertContact(tx, tenantId, by, {
+        name: tenantLead,
+        phone,
+        altPhone: null,
+        email: null,
+        pan: null,
+        aadhaarLast4: null,
+        language: null,
+        city: "Ahmedabad",
+      });
+      await recordConsents(
+        tx,
+        tenantId,
+        contactId,
+        by,
+        { source: "walk_in", purposes: ["servicing"] },
+        { via: "seed" },
+      );
+      const leadId = uuidv7();
+      await tx.insert(leads).values({
+        id: leadId,
+        tenantId,
+        contactId,
+        pipelineId: pipeline.id,
+        stageId: stage.id,
+        ownerId: by,
+        createdBy: by,
+        source: "walk_in",
+        purpose: "rent",
+        budgetMinPaise: 25_000_00n,
+        budgetMaxPaise: 40_000_00n,
+        bhk: [2, 3],
+        propertyTypes: ["apartment"],
+        localities: ["Bodakdev", "Prahlad Nagar"],
+        possessionTimeline: "immediate",
+      });
+      const seedActor: AuditActor = { tenantId, userId: by, kind: "user", requestId: "seed" };
+      await record(tx, seedActor, {
+        action: "contact.create",
+        entityType: "contact",
+        entityId: contactId,
+        after: { name: tenantLead, phone: maskPhone(phone) },
+      });
+      await record(tx, seedActor, {
+        action: "lead.create",
+        entityType: "lead",
+        entityId: leadId,
+        after: { purpose: "rent", source: "walk_in" },
+      });
+      out.push(tenantLead);
+    }
     return out;
   });
   if (added.length) console.log(`Owners and rentals: added ${added.join(", ")}.`);

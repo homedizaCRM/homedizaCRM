@@ -73,6 +73,10 @@ const unitColumns = {
   superSqft: units.superSqft,
   facing: units.facing,
   pricePaise: units.pricePaise,
+  rentPaise: units.rentPaise,
+  depositPaise: units.depositPaise,
+  furnishing: units.furnishing,
+  availableFrom: units.availableFrom,
   projectStatus: projects.status,
   possessionDate: sql<
     string | null
@@ -95,11 +99,31 @@ type UnitRow = {
   superSqft: number | null;
   facing: string | null;
   pricePaise: bigint | null;
+  rentPaise: bigint | null;
+  depositPaise: bigint | null;
+  furnishing: string | null;
+  availableFrom: string | null;
   projectStatus: string | null;
   possessionDate: string | null;
 };
 
+/**
+ * What the scorer compares. A rental (M11) is matched on its monthly rent against a rent lead's
+ * budget, and on the date it is free against their move-in timeline; the scoring rules are shared.
+ */
 function toMatchUnit(u: UnitRow, today: string): MatchUnit {
+  if (u.listingKind === "rental") {
+    const free = u.availableFrom && u.availableFrom > today ? u.availableFrom : null;
+    return {
+      pricePaise: u.rentPaise,
+      bhk: u.bhk,
+      propertyType: u.propertyType,
+      locality: u.locality,
+      projectId: u.projectId,
+      ready: free === null,
+      possessionDate: free,
+    };
+  }
   const possession = u.possessionDate;
   return {
     pricePaise: u.pricePaise,
@@ -142,19 +166,18 @@ export async function matchesForLead(tx: Tx, ctx: Subject, leadId: string, now =
   const lead = await getVisibleLead(tx, ctx, leadId);
   const criteria = await criteriaOf(tx, lead);
   const empty = { criteria, needsCriteria: false, rental: false, units: [] as UnitMatch[] };
-  if (!can(ctx, "inventory.read")) return empty;
-  // Rentals are Phase 2: no rental listings to match yet.
-  if (lead.purpose === "rent") return { ...empty, rental: true };
-  if (!hasCriteria(criteria)) return { ...empty, needsCriteria: true };
+  const rental = lead.purpose === "rent";
+  if (!can(ctx, "inventory.read")) return { ...empty, rental };
+  if (!hasCriteria(criteria)) return { ...empty, rental, needsCriteria: true };
 
-  const filters = [sellable, inArray(units.listingKind, ["primary", "resale"])];
+  // Tenants see rental homes (budget = monthly rent); buyers and investors see homes for sale.
+  const amount = rental ? units.rentPaise : units.pricePaise;
+  const filters = [
+    sellable,
+    rental ? eq(units.listingKind, "rental") : inArray(units.listingKind, ["primary", "resale"]),
+  ];
   if (criteria.budgetMaxPaise !== null)
-    filters.push(
-      or(
-        isNull(units.pricePaise),
-        sql`${units.pricePaise} <= ${stretched(criteria.budgetMaxPaise)}`,
-      )!,
-    );
+    filters.push(or(isNull(amount), sql`${amount} <= ${stretched(criteria.budgetMaxPaise)}`)!);
   if (criteria.bhk.length) {
     const lo = Math.min(...criteria.bhk) - 1;
     const hi = Math.max(...criteria.bhk) + 1;
@@ -166,7 +189,7 @@ export async function matchesForLead(tx: Tx, ctx: Subject, leadId: string, now =
     .leftJoin(projects, eq(projects.id, units.projectId))
     .leftJoin(towers, eq(towers.id, units.towerId))
     .where(and(...filters))
-    .orderBy(asc(units.pricePaise))
+    .orderBy(asc(amount))
     .limit(MAX_CANDIDATES);
 
   const today = istDateKey(now);
@@ -177,7 +200,10 @@ export async function matchesForLead(tx: Tx, ctx: Subject, leadId: string, now =
     .sort(
       (a, b) =>
         b.score - a.score ||
-        Number((a.pricePaise ?? 0n) - (b.pricePaise ?? 0n)) ||
+        Number(
+          ((rental ? a.rentPaise : a.pricePaise) ?? 0n) -
+            ((rental ? b.rentPaise : b.pricePaise) ?? 0n),
+        ) ||
         a.unitNumber.localeCompare(b.unitNumber),
     );
   // Variety: at most 6 units per project, so one big project does not fill the list.
@@ -191,7 +217,7 @@ export async function matchesForLead(tx: Tx, ctx: Subject, leadId: string, now =
     picked.push({ ...u, sharedAt: shared.get(u.id) ?? null });
     if (picked.length >= MAX_RESULTS) break;
   }
-  return { ...empty, units: picked };
+  return { ...empty, rental, units: picked };
 }
 
 async function sharedUnits(tx: Tx, leadId: string) {
@@ -222,7 +248,7 @@ export type LeadMatch = {
 
 export async function matchesForUnit(tx: Tx, ctx: Subject, unitId: string, now = new Date()) {
   const [u] = await tx
-    .select({ ...unitColumns, status: effectiveStatus })
+    .select({ ...unitColumns, ownerId: units.ownerId, status: effectiveStatus })
     .from(units)
     .leftJoin(projects, eq(projects.id, units.projectId))
     .leftJoin(towers, eq(towers.id, units.towerId))
@@ -231,17 +257,20 @@ export async function matchesForUnit(tx: Tx, ctx: Subject, unitId: string, now =
   if (!u) throw new NotFoundError();
   if (!can(ctx, "lead.read")) return { unit: u, leads: [] as LeadMatch[] };
 
+  // A rental home is for people looking to rent; a home for sale is for buyers and investors.
+  const rental = u.listingKind === "rental";
+  const amount = rental ? u.rentPaise : u.pricePaise;
   const filters = [
     leadVisible(ctx),
     isNull(leads.closedAt),
-    inArray(leads.purpose, ["buy", "invest"]),
+    rental ? eq(leads.purpose, "rent") : inArray(leads.purpose, ["buy", "invest"]),
     eq(pipelineStages.category, "open"),
   ];
-  if (u.pricePaise !== null)
+  if (amount !== null)
     filters.push(
       sql`(${leads.budgetMaxPaise} is null or ${leads.budgetMaxPaise} * ${Math.round(
         BUDGET_STRETCH * 100,
-      )} >= ${u.pricePaise}::bigint * 100)`,
+      )} >= ${amount}::bigint * 100)`,
     );
   if (u.bhk !== null)
     filters.push(
@@ -458,8 +487,13 @@ export type SharedUnit = {
   carpetSqft: number | null;
   superSqft: number | null;
   facing: string | null;
+  listingKind: "primary" | "resale" | "rental";
   pricePaise: bigint | null;
   allInPaise: bigint | null;
+  rentPaise: bigint | null;
+  depositPaise: bigint | null;
+  furnishing: string | null;
+  availableFrom: string | null;
   possessionDate: string | null;
   ready: boolean;
   available: boolean;
@@ -584,9 +618,14 @@ export async function openSharePage(
           carpetSqft: r.carpetSqft,
           superSqft: r.superSqft,
           facing: r.facing,
-          pricePaise: r.pricePaise,
+          listingKind: r.listingKind,
+          pricePaise: r.listingKind === "rental" ? null : r.pricePaise,
           allInPaise: priced?.totalPaise ?? null,
-          possessionDate: r.possessionDate,
+          rentPaise: r.listingKind === "rental" ? r.rentPaise : null,
+          depositPaise: r.listingKind === "rental" ? r.depositPaise : null,
+          furnishing: r.listingKind === "rental" ? r.furnishing : null,
+          availableFrom: r.listingKind === "rental" ? r.availableFrom : null,
+          possessionDate: r.listingKind === "rental" ? null : r.possessionDate,
           ready: mu.ready,
           available: r.status === "available",
           amenities: r.amenities ?? [],

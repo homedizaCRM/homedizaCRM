@@ -9,7 +9,14 @@ import { ReasonChips, ScoreRing } from "@/components/matching/lead-matches";
 import { load } from "@/server/ops/page";
 import { customPanel } from "@/server/queries/custom-fields";
 import { unitMatches } from "@/server/queries/matching";
-import { formatArea, formatBhk, formatINR, formatPriceRange } from "@/lib/format";
+import {
+  formatArea,
+  formatBhk,
+  formatINR,
+  formatPriceRange,
+  formatRent,
+  formatRentRange,
+} from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Matching buyers" };
@@ -24,6 +31,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
   const t = await getTranslations("matching");
   const ti = await getTranslations("inventory");
   const u = d.unit;
+  const rental = u.listingKind === "rental";
   const title = [
     u.projectName ?? u.society,
     u.towerName ? `${u.towerName} · ${u.unitNumber}` : u.unitNumber,
@@ -40,13 +48,31 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
           <ArrowLeft className="size-4" aria-hidden /> {t("buyers.back")}
         </Link>
       ) : null}
-      <PageHeader eyebrow={t("buyers.title")} title={title} description={t("buyers.subtitle")} />
+      {u.ownerId && d.can.owners ? (
+        <Link
+          href={`/inventory/owners/${u.ownerId}`}
+          className="text-ink-soft hover:text-brand-900 mb-4 inline-flex items-center gap-1.5 text-[14px]"
+        >
+          <ArrowLeft className="size-4" aria-hidden /> {ti("rental.ownerLink")}
+        </Link>
+      ) : null}
+      <PageHeader
+        eyebrow={rental ? t("buyers.titleRental") : t("buyers.title")}
+        title={title}
+        description={rental ? t("buyers.subtitleRental") : t("buyers.subtitle")}
+      />
       <div className="glass-shine mb-6 flex flex-wrap items-center gap-x-5 gap-y-2 rounded-[var(--radius-card)] p-5 text-[14px]">
         <StatusChip status={u.status} tone={u.status === "blocked" ? "neutral" : undefined}>
           {ti(`unitStatus.${u.status}`)}
         </StatusChip>
         <span className="text-price text-[22px] font-semibold">
-          {u.pricePaise !== null ? formatINR(u.pricePaise) : "—"}
+          {rental
+            ? u.rentPaise !== null
+              ? formatRent(u.rentPaise)
+              : "—"
+            : u.pricePaise !== null
+              ? formatINR(u.pricePaise)
+              : "—"}
         </span>
         <span className="text-ink-soft">
           {[
@@ -84,7 +110,9 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
                     {[
                       l.budgetMinPaise !== null || l.budgetMaxPaise !== null
                         ? t("buyers.budget", {
-                            range: formatPriceRange(l.budgetMinPaise, l.budgetMaxPaise),
+                            range: rental
+                              ? formatRentRange(l.budgetMinPaise, l.budgetMaxPaise)
+                              : formatPriceRange(l.budgetMinPaise, l.budgetMaxPaise),
                           })
                         : null,
                       l.bhk.length ? formatBhk(l.bhk) : null,
@@ -96,7 +124,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
                 </div>
                 <StatusChip tone={l.stageTone as ChipTone}>{l.stageName}</StatusChip>
               </div>
-              <ReasonChips reasons={l.reasons} bhk={u.bhk} locality={u.locality} />
+              <ReasonChips reasons={l.reasons} bhk={u.bhk} locality={u.locality} rental={rental} />
             </li>
           ))}
         </ul>

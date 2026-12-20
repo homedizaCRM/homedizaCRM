@@ -7,7 +7,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { inputClass } from "@/components/ui/input";
 import { Avatar } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
-import { formatBhk, formatDate, formatPriceRange, formatTime } from "@/lib/format";
+import { formatBhk, formatBudget, formatDate, formatTime } from "@/lib/format";
 import { minutesUntil } from "@/lib/sla";
 
 /** A pipeline stage, in the stage's own tone. */
@@ -131,6 +131,8 @@ export type LeadCardData = {
   ownerName: string | null;
   budgetMinPaise: bigint | null;
   budgetMaxPaise: bigint | null;
+  /** "rent" shows the budget as monthly rent. */
+  purpose?: string | null;
   bhk: number[];
   localities: string[];
   lastActivityAt: Date;
@@ -185,7 +187,9 @@ export function LeadCard({
             <p className="text-ink-soft mt-0.5 text-[13px] tabular-nums">{lead.phone.display}</p>
           ) : null}
           <p className="text-brand-900 mt-2 text-[15px] font-semibold">
-            {hasBudget ? formatPriceRange(lead.budgetMinPaise, lead.budgetMaxPaise) : t("noBudget")}
+            {hasBudget
+              ? formatBudget(lead.budgetMinPaise, lead.budgetMaxPaise, lead.purpose)
+              : t("noBudget")}
           </p>
           {need ? <p className="text-ink-soft text-[13px]">{need}</p> : null}
           <div className="text-ink-muted mt-3 flex items-center justify-between text-[12px]">

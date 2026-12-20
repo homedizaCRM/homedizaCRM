@@ -14,6 +14,7 @@ import { resolvePermissions, type Role } from "@/server/policy";
 import { asAdmin } from "../helpers";
 import { buildTenant, type TenantWorld } from "../isolation/fixtures";
 import { istDateKey } from "@/lib/format";
+import { openSharePage } from "@/server/domain/matching";
 
 const call = <T = unknown>(name: string, ctx: TenantContext, input: unknown) =>
   registry.get(name)!.invoke(ctx, input) as Promise<T>;
@@ -287,6 +288,118 @@ describe("rental listings", () => {
   });
 });
 
+describe("rent enquiries", () => {
+  type Matches = {
+    rental: boolean;
+    units: { id: string; listingKind: string; rentPaise: bigint | null; score: number }[];
+  };
+  type ForUnit = {
+    unit: { id: string; ownerId: string | null };
+    leads: { id: string; budgetMaxPaise: bigint | null }[];
+    can: { owners: boolean };
+  };
+  let rentalId: string;
+  let resaleId: string;
+  let rentLeadId: string;
+  let buyLeadId: string;
+
+  beforeAll(async () => {
+    const save = async (unit: Record<string, unknown>) =>
+      (await call<{ id: string }>("listings.save", agent, { ownerId, unit })).id;
+    rentalId = await save({
+      listingKind: "rental",
+      unitNumber: "E-402",
+      propertyType: "apartment",
+      society: "Sky Villa",
+      locality: "Satellite",
+      bhk: "2",
+      rent: "30000",
+      deposit: "90000",
+      furnishing: "furnished",
+      availableFrom: istDateKey(new Date()),
+    });
+    resaleId = await save({
+      listingKind: "resale",
+      unitNumber: "E-403",
+      propertyType: "apartment",
+      society: "Sky Villa",
+      locality: "Satellite",
+      bhk: "2",
+      price: "32000",
+    });
+    const lead = async (name: string, phone: string, purpose: string) =>
+      (
+        await call<{ leadId: string }>("leads.create", agent, {
+          contact: { name, phone },
+          lead: {
+            purpose,
+            budgetMin: "25k",
+            budgetMax: "35k",
+            bhk: [2],
+            localities: ["Satellite"],
+          },
+          consent: { source: "walk_in", purposes: ["servicing"], confirmed: true },
+        })
+      ).leadId;
+    rentLeadId = await lead("Rent Seeker", "98250 41101", "rent");
+    buyLeadId = await lead("Tiny Budget Buyer", "98250 41102", "buy");
+  });
+
+  it("a rent enquiry is matched to rental homes on monthly rent", async () => {
+    const m = await call<Matches>("matches.forLead", agent, { leadId: rentLeadId });
+    expect(m.rental).toBe(true);
+    const hit = m.units.find((u) => u.id === rentalId);
+    expect(hit?.rentPaise).toBe(30_000_00n);
+    expect(hit!.score).toBeGreaterThanOrEqual(80);
+    expect(m.units.every((u) => u.listingKind === "rental")).toBe(true);
+  });
+
+  it("a buyer never sees rentals, even at a rent-sized budget", async () => {
+    const m = await call<Matches>("matches.forLead", agent, { leadId: buyLeadId });
+    expect(m.rental).toBe(false);
+    expect(m.units.map((u) => u.id)).not.toContain(rentalId);
+    expect(m.units.map((u) => u.id)).toContain(resaleId);
+  });
+
+  it("a rental home lists tenants who fit, not buyers", async () => {
+    const r = await call<ForUnit>("matches.forUnit", agent, { unitId: rentalId });
+    const ids = r.leads.map((l) => l.id);
+    expect(ids).toContain(rentLeadId);
+    expect(ids).not.toContain(buyLeadId);
+    expect(r.unit.ownerId).toBe(ownerId);
+    expect(r.can.owners).toBe(true);
+    const sale = await call<ForUnit>("matches.forUnit", agent, { unitId: resaleId });
+    expect(sale.leads.map((l) => l.id)).not.toContain(rentLeadId);
+    const asAccounts = await call<ForUnit>("matches.forUnit", as(owner, "accounts"), {
+      unitId: rentalId,
+    }).catch(() => null);
+    expect(asAccounts?.can.owners ?? false).toBe(false);
+  });
+
+  it("a shared rental shows monthly rent, deposit and furnishing, and no sale price", async () => {
+    const r = await call<{ url: string }>("shares.create", agent, {
+      leadId: rentLeadId,
+      unitIds: [rentalId],
+      days: 7,
+    });
+    const page = await openSharePage(r.url.split("/s/")[1]!, {
+      ip: "127.0.0.1",
+      userAgent: "vitest",
+      requestId: "owners-test",
+    });
+    const u = page!.units[0]!;
+    expect(u.listingKind).toBe("rental");
+    expect(u.rentPaise).toBe(30_000_00n);
+    expect(u.depositPaise).toBe(90_000_00n);
+    expect(u.furnishing).toBe("furnished");
+    expect(u.pricePaise).toBeNull();
+    expect(u.ready).toBe(true);
+    expect(JSON.stringify(page, (_k, v) => (typeof v === "bigint" ? String(v) : v))).not.toMatch(
+      /Kokila|98250/,
+    );
+  });
+});
+
 describe("privacy", () => {
   it("retention keeps owners with a listing and sweeps old owners with none", async () => {
     const bare = await call<Created>("owners.create", agent, {
@@ -315,8 +428,9 @@ describe("privacy", () => {
       listedHomes: { kind: string; rentRupees: number | null }[];
     };
     expect(data.person.name).toBe("Kokila Raval");
-    expect(data.listedHomes).toEqual([
-      expect.objectContaining({ kind: "rental", rentRupees: 28000 }),
-    ]);
+    expect(data.listedHomes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ kind: "rental", rentRupees: 28000 })]),
+    );
+    expect(data.listedHomes).toHaveLength(3);
   });
 });

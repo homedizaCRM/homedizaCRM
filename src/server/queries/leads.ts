@@ -220,6 +220,7 @@ export const listLeads = defineQuery({
         ownerId: leads.ownerId,
         ownerName: users.name,
         source: leads.source,
+        purpose: leads.purpose,
         budgetMinPaise: leads.budgetMinPaise,
         budgetMaxPaise: leads.budgetMaxPaise,
         bhk: leads.bhk,

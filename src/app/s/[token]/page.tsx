@@ -2,7 +2,7 @@ import { Building2, CalendarClock, MapPin, ShieldCheck } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { StatusChip } from "@/components/crm/status-chip";
 import { sharePage } from "@/server/queries/matching";
-import { formatArea, formatDate, formatINR } from "@/lib/format";
+import { formatArea, formatDate, formatINR, formatRent } from "@/lib/format";
 import { AMENITIES } from "@/lib/inventory-options";
 
 export const dynamic = "force-dynamic";
@@ -80,11 +80,15 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
                     <span className="relative flex flex-wrap gap-2">
                       {u.available ? (
                         <StatusChip tone="emerald">
-                          {u.ready
-                            ? t("readyToMove")
-                            : u.possessionDate
-                              ? t("possession", { date: formatDate(u.possessionDate) })
-                              : ti("unitStatus.available")}
+                          {u.listingKind === "rental"
+                            ? u.ready || !u.availableFrom
+                              ? t("availableNow")
+                              : t("availableFrom", { date: formatDate(u.availableFrom) })
+                            : u.ready
+                              ? t("readyToMove")
+                              : u.possessionDate
+                                ? t("possession", { date: formatDate(u.possessionDate) })
+                                : ti("unitStatus.available")}
                         </StatusChip>
                       ) : (
                         <StatusChip tone="rose">{t("unavailable")}</StatusChip>
@@ -119,8 +123,24 @@ export default async function SharePage({ params }: { params: Promise<{ token: s
                     </p>
                     <div className="mt-3">
                       <p className="text-price text-[22px] font-semibold">
-                        {u.pricePaise !== null ? formatINR(u.pricePaise) : "—"}
+                        {u.rentPaise !== null
+                          ? formatRent(u.rentPaise)
+                          : u.pricePaise !== null
+                            ? formatINR(u.pricePaise)
+                            : "—"}
                       </p>
+                      {u.depositPaise !== null || u.furnishing ? (
+                        <p className="text-ink-soft text-[13px]">
+                          {[
+                            u.depositPaise !== null
+                              ? t("deposit", { amount: formatINR(u.depositPaise) })
+                              : null,
+                            u.furnishing ? ti(`rental.furnishings.${u.furnishing}`) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      ) : null}
                       {u.allInPaise !== null ? (
                         <p className="text-ink-soft text-[13px]">
                           {t("allIn", { price: formatINR(u.allInPaise) })}

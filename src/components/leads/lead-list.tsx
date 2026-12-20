@@ -12,7 +12,7 @@ import { Alert, Avatar } from "@/components/ui/misc";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { reassignLeadsAction } from "@/server/actions/leads";
 import type { LeadCapabilities, LeadListItem } from "@/server/queries/leads";
-import { formatBhk, formatDate, formatPriceRange } from "@/lib/format";
+import { formatBhk, formatBudget, formatDate } from "@/lib/format";
 import { LEAD_SOURCES } from "@/lib/lead-options";
 import { LeadCard, OverdueChip, SlaChip, StageChip } from "./bits";
 import { LeadRowActions } from "./lead-row-actions";
@@ -393,7 +393,7 @@ export function LeadList({
                     </TD>
                     <TD className="text-brand-900 font-semibold whitespace-nowrap">
                       {l.budgetMinPaise !== null || l.budgetMaxPaise !== null
-                        ? formatPriceRange(l.budgetMinPaise, l.budgetMaxPaise)
+                        ? formatBudget(l.budgetMinPaise, l.budgetMaxPaise, l.purpose)
                         : "—"}
                     </TD>
                     <TD className="text-ink-soft text-[13px]">

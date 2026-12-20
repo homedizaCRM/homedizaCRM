@@ -12,7 +12,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { cn } from "@/lib/cn";
-import { formatArea, formatDate, formatINR } from "@/lib/format";
+import { formatArea, formatDate, formatINR, formatRent } from "@/lib/format";
 import { MAX_SHARE_UNITS, SHARE_DAYS, type MatchReason } from "@/lib/matching";
 import { createShareAction, revokeShareAction } from "@/server/actions/matching";
 import type { LeadFollowups } from "@/server/queries/followups";
@@ -54,10 +54,13 @@ export function ReasonChips({
   reasons,
   bhk,
   locality,
+  rental = false,
 }: {
   reasons: MatchReason[];
   bhk: number | null;
   locality: string | null;
+  /** Rental homes talk about move-in, not possession. */
+  rental?: boolean;
 }) {
   const t = useTranslations("matching.reason");
   const text = (r: MatchReason) => {
@@ -67,7 +70,8 @@ export function ReasonChips({
           ? "good"
           : `${r.fit}_${r.detail ?? "over"}`
         : r.fit;
-    return t(`${r.criterion}.${key}`, { bhk: bhk ?? "", locality: locality ?? "" });
+    const criterion = rental && r.criterion === "possession" ? "moveIn" : r.criterion;
+    return t(`${criterion}.${key}`, { bhk: bhk ?? "", locality: locality ?? "" });
   };
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -112,7 +116,6 @@ export function LeadMatches({
       p.includes(id) ? p.filter((x) => x !== id) : p.length >= MAX_SHARE_UNITS ? p : [...p, id],
     );
 
-  if (m.rental) return <EmptyState icon={Sparkles} title={t("emptyTitle")} body={t("rental")} />;
   if (m.needsCriteria)
     return <EmptyState icon={Sparkles} title={t("needsCriteriaTitle")} body={t("needsCriteria")} />;
 
@@ -120,10 +123,16 @@ export function LeadMatches({
     <div className="space-y-5">
       <div>
         <h2 className="text-brand-900 text-xl font-semibold tracking-tight">{t("title")}</h2>
-        <p className="text-ink-muted text-[13px]">{t("subtitle")}</p>
+        <p className="text-ink-muted text-[13px]">
+          {m.rental ? t("subtitleRental") : t("subtitle")}
+        </p>
       </div>
       {m.units.length === 0 ? (
-        <EmptyState icon={Sparkles} title={t("emptyTitle")} body={t("empty")} />
+        <EmptyState
+          icon={Sparkles}
+          title={t("emptyTitle")}
+          body={m.rental ? t("emptyRental") : t("empty")}
+        />
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2" data-testid="match-list">
           {m.units.map((u) => (
@@ -181,6 +190,7 @@ function MatchCard({
   onToggle: () => void;
 }) {
   const t = useTranslations("matching");
+  const ti = useTranslations("inventory");
   const where = [u.towerName ? `${u.towerName} · ${u.unitNumber}` : u.unitNumber, u.locality]
     .filter(Boolean)
     .join(" · ");
@@ -204,6 +214,9 @@ function MatchCard({
               .filter(Boolean)
               .join(" · ")}
             {u.listingKind === "resale" ? ` · ${t("resale")}` : ""}
+            {u.listingKind === "rental" && u.furnishing
+              ? ` · ${ti(`rental.furnishings.${u.furnishing}`)}`
+              : ""}
           </p>
         </div>
         {canPick ? (
@@ -218,10 +231,21 @@ function MatchCard({
           </label>
         ) : null}
       </div>
-      <ReasonChips reasons={u.reasons} bhk={u.bhk} locality={u.locality} />
+      <ReasonChips
+        reasons={u.reasons}
+        bhk={u.bhk}
+        locality={u.locality}
+        rental={u.listingKind === "rental"}
+      />
       <div className="mt-auto flex items-end justify-between gap-2">
         <span className="text-price text-[18px] font-semibold">
-          {u.pricePaise !== null ? formatINR(u.pricePaise) : "—"}
+          {u.listingKind === "rental"
+            ? u.rentPaise !== null
+              ? formatRent(u.rentPaise)
+              : "—"
+            : u.pricePaise !== null
+              ? formatINR(u.pricePaise)
+              : "—"}
         </span>
         <span className="flex items-center gap-2">
           {u.sharedAt ? (

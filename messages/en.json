@@ -303,7 +303,7 @@
       "subSource": "Campaign or portal name",
       "budgetMin": "Budget from",
       "budgetMax": "Budget up to",
-      "budgetHint": "Like 85 L or 1.2 Cr",
+      "budgetHint": "Like 85 L or 1.2 Cr. For rent, the monthly amount, like 30k",
       "purpose": "Purpose",
       "bhk": "BHK",
       "propertyTypes": "Property type",
@@ -2003,8 +2003,9 @@
     "score": "{score}% fit",
     "needsCriteria": "Add a budget, BHK or locality in Details to see homes that fit.",
     "needsCriteriaTitle": "Tell us what they want",
-    "rental": "Rentals come later. For now matching covers homes to buy.",
+    "subtitleRental": "Rental homes ranked by monthly rent, BHK, locality, type and move-in date. Pick a few to share.",
     "empty": "No available home fits yet. Try widening the budget or localities.",
+    "emptyRental": "No rental home fits yet. Try a higher monthly rent or more localities.",
     "emptyTitle": "Nothing fits right now",
     "noInventory": "You don't have access to inventory.",
     "select": "Pick {unit}",
@@ -2040,6 +2041,11 @@
         "good": "Possession on time",
         "near": "Possession a little later",
         "off": "Possession too late"
+      },
+      "moveIn": {
+        "good": "Free to move in on time",
+        "near": "Free a little later",
+        "off": "Free too late"
       },
       "project": {
         "good": "Project they asked about"
@@ -2087,7 +2093,9 @@
       "action": "Matching buyers",
       "budget": "Budget {range}",
       "owner": "Owner {name}",
-      "back": "Back to project"
+      "back": "Back to project",
+      "titleRental": "Tenants who fit",
+      "subtitleRental": "Open rent enquiries you can see, ranked by how well this home fits."
     }
   },
   "sharePage": {
@@ -2109,6 +2117,9 @@
     "unavailable": "No longer available",
     "readyToMove": "Ready to move",
     "possession": "Possession {date}",
+    "availableNow": "Available now",
+    "availableFrom": "Available from {date}",
+    "deposit": "Deposit {amount}",
     "amenities": "Amenities",
     "poweredBy": "Shared with HomedizaCRM · Find It, Make It Yours"
   },

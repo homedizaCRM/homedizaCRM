@@ -28,7 +28,7 @@ import {
   type CallOutcome,
   type VisitStatus,
 } from "@/lib/followup-options";
-import { formatBhk, formatDate, formatDateTime, formatINR, formatPriceRange } from "@/lib/format";
+import { formatBhk, formatBudget, formatDate, formatDateTime, formatINR } from "@/lib/format";
 import {
   BHK_OPTIONS,
   CONSENT_PURPOSES,
@@ -275,7 +275,7 @@ export function RequirementPanel({
         <Row label={td("budget")}>
           {l.budgetMinPaise !== null || l.budgetMaxPaise !== null ? (
             <span className="text-brand-900 text-kpi font-semibold">
-              {formatPriceRange(l.budgetMinPaise, l.budgetMaxPaise)}
+              {formatBudget(l.budgetMinPaise, l.budgetMaxPaise, l.purpose)}
             </span>
           ) : (
             notSet

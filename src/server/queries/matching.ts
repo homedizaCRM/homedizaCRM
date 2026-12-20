@@ -7,7 +7,7 @@ import {
   openSharePage,
 } from "@/server/domain/matching";
 import { defineQuery } from "@/server/ops/define";
-import { can } from "@/server/policy";
+import { can, canSeeOwners } from "@/server/policy";
 
 /** Units that fit a lead, with reasons, plus the links already shared with them. */
 export const leadMatches = defineQuery({
@@ -36,7 +36,7 @@ export const unitMatches = defineQuery({
   probe: (b) => ({ unitId: b.unitId }),
   handler: async ({ tx, ctx, input }) => {
     const m = await matchesForUnit(tx, ctx, input.unitId);
-    return { ...m, can: { leads: can(ctx, "lead.read") } };
+    return { ...m, can: { leads: can(ctx, "lead.read"), owners: canSeeOwners(ctx) } };
   },
 });
 export type UnitMatchData = Awaited<ReturnType<typeof unitMatches.run>>;
