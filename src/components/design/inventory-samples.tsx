@@ -1,7 +1,7 @@
 "use client";
 import { useTranslations } from "next-intl";
 import { PriceBreakdownList } from "@/components/inventory/dialogs";
-import { cellTone } from "@/components/inventory/stacking-plan";
+import { cellTone, PlanCell } from "@/components/inventory/stacking-plan";
 import { StatusChip } from "@/components/crm/status-chip";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format";
@@ -19,6 +19,15 @@ const SHEET: SheetInput = {
   ],
   gstBps: 500,
   stampDutyBps: 490,
+};
+
+const SAMPLE = {
+  unitNumber: "A-1401",
+  bhk: 3,
+  status: "available" as const,
+  pricePaise: 1_90_00_000_00n,
+  rentPaise: null,
+  listingKind: "primary" as const,
 };
 
 /** Inventory components (M5) for the /design page. Sample data is fictional. */
@@ -44,6 +53,20 @@ export function InventorySamples() {
               </span>
             </span>
           ))}
+        </div>
+        <p className="text-ink-muted text-[12px]">
+          Tower map (M13): fits a lead with a score, dimmed by a filter, selected to share, held
+          with time left, and the compact all-towers cell
+        </p>
+        <div className="flex flex-wrap gap-2">
+          <PlanCell u={{ ...SAMPLE, unitNumber: "A-1401" }} score={92} />
+          <PlanCell u={{ ...SAMPLE, unitNumber: "A-1402" }} dim />
+          <PlanCell u={{ ...SAMPLE, unitNumber: "A-1301" }} score={88} selecting selected />
+          <PlanCell
+            u={{ ...SAMPLE, unitNumber: "A-702", status: "hold" }}
+            left={{ unit: "h", n: 3 }}
+          />
+          <PlanCell u={{ ...SAMPLE, unitNumber: "B-702", status: "hold" }} compact />
         </div>
         <div className="flex flex-wrap gap-2">
           {UNIT_STATUSES.map((s) => (

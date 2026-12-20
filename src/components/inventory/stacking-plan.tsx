@@ -1,10 +1,25 @@
 "use client";
-import { Clock, Pencil, Plus, Trash2, Upload, UserRound, Users } from "lucide-react";
+import {
+  Check,
+  Clock,
+  FileText,
+  Handshake,
+  Pencil,
+  Plus,
+  Sparkles,
+  SquareCheck,
+  Trash2,
+  Upload,
+  UserRound,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { StatusChip, STATUS_TONE } from "@/components/crm/status-chip";
 import { useRun } from "@/components/leads/lead-panels";
+import { ShareDialog } from "@/components/matching/lead-matches";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Alert } from "@/components/ui/misc";
@@ -14,6 +29,7 @@ import {
   releaseUnitAction,
   setUnitStatusAction,
 } from "@/server/actions/inventory";
+import type { LeadFit } from "@/server/actions/plan";
 import type { ProjectDetail } from "@/server/queries/inventory";
 import { cn } from "@/lib/cn";
 import {
@@ -38,6 +54,17 @@ import {
   emptyUnit,
   type UnitDraft,
 } from "./dialogs";
+import {
+  FitBanner,
+  holdLeft,
+  LeadFitDialog,
+  MapFiltersBar,
+  NO_FILTERS,
+  filtersOn,
+  passesFilters,
+  SelectionBar,
+  type MapFilters,
+} from "./tower-map";
 
 export type Unit = Omit<ProjectDetail["units"][number], "listingKind"> & {
   listingKind: "primary" | "resale" | "rental";
@@ -84,13 +111,45 @@ export function unitDraft(u: Unit, projectId: string): UnitDraft {
   });
 }
 
+type Group = { key: string; tower: Tower | null; units: Unit[] };
+
+/** Units of one group by floor, top floor first; a tower lists every floor, loose units only used ones. */
+function floorRows(group: Group, top?: number, bottom?: number) {
+  const byFloor = new Map<number, Unit[]>();
+  for (const u of group.units) {
+    const f = u.floor ?? 0;
+    byFloor.set(f, [...(byFloor.get(f) ?? []), u]);
+  }
+  const hi = top ?? Math.max(group.tower?.totalFloors ?? 0, ...byFloor.keys());
+  // Ground floors are usually parking, so a tower starts at floor 1 unless a unit sits lower.
+  const lo = bottom ?? Math.min(1, ...byFloor.keys());
+  const rows: { floor: number; units: Unit[] }[] = [];
+  for (let f = hi; f >= lo; f--) {
+    const us = (byFloor.get(f) ?? []).sort((a, b) =>
+      a.unitNumber.localeCompare(b.unitNumber, "en", { numeric: true }),
+    );
+    if (us.length || group.tower || top !== undefined) rows.push({ floor: f, units: us });
+  }
+  return rows;
+}
+
+const REFRESH_MS = 30_000;
+const subscribeMinute = (cb: () => void) => {
+  const id = setInterval(cb, 60_000);
+  return () => clearInterval(id);
+};
+/** The current minute: stable between ticks, as useSyncExternalStore needs. */
+const minuteNow = () => Math.floor(Date.now() / 60_000) * 60_000;
+
 export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput | null }) {
   const t = useTranslations("inventory");
   const tt = useTranslations("inventory.towers");
   const tp = useTranslations("inventory.plan");
+  const tm = useTranslations("inventory.map");
+  const router = useRouter();
   const { run, error } = useRun();
   const groups = useMemo(() => {
-    const list: { key: string; tower: Tower | null; units: Unit[] }[] = d.towers.map((tw) => ({
+    const list: Group[] = d.towers.map((tw) => ({
       key: tw.id,
       tower: tw,
       units: d.units.filter((u) => u.towerId === tw.id),
@@ -100,31 +159,84 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
     return list;
   }, [d.towers, d.units]);
   const [active, setActive] = useState(groups[0]?.key ?? "");
-  const group = groups.find((g) => g.key === active) ?? groups[0];
+  const all = active === "all" && groups.length > 1;
+  const group = all ? undefined : (groups.find((g) => g.key === active) ?? groups[0]);
   const [open, setOpen] = useState<Unit | null>(null);
   const [dialog, setDialog] = useState<"tower" | "editTower" | "unit" | "import" | null>(null);
+  const [filters, setFilters] = useState<MapFilters>(NO_FILTERS);
+  const [fit, setFit] = useState<LeadFit | null>(null);
+  const [picking, setPicking] = useState<"fit" | "share" | null>(null);
+  const [selecting, setSelecting] = useState(false);
+  const [selected, setSelected] = useState<string[]>([]);
+  const [sharing, setSharing] = useState(false);
   const manage = d.can.manage;
+  const busy = Boolean(open || dialog || picking || sharing);
 
-  const floors = useMemo(() => {
-    if (!group) return [];
-    const byFloor = new Map<number, Unit[]>();
-    for (const u of group.units) {
-      const f = u.floor ?? 0;
-      byFloor.set(f, [...(byFloor.get(f) ?? []), u]);
-    }
-    const top = Math.max(group.tower?.totalFloors ?? 0, ...byFloor.keys());
-    // Ground floors are usually parking, so a tower starts at floor 1 unless a unit sits lower.
-    const bottom = Math.min(1, ...byFloor.keys());
-    const rows: { floor: number; units: Unit[] }[] = [];
-    for (let f = top; f >= bottom; f--) {
-      const us = (byFloor.get(f) ?? []).sort((a, b) =>
-        a.unitNumber.localeCompare(b.unitNumber, "en", { numeric: true }),
-      );
-      // A tower shows every floor; the loose group shows only floors with units.
-      if (us.length || group.tower) rows.push({ floor: f, units: us });
-    }
+  // Holds count down on the map; the server renders no clock, so server and browser agree.
+  const now = useSyncExternalStore(subscribeMinute, minuteNow, () => null);
+  // Other agents hold and book flats too: refresh while the page is in view and nothing is open.
+  useEffect(() => {
+    if (busy) return;
+    const tick = () => {
+      if (document.visibilityState === "visible") router.refresh();
+    };
+    const id = setInterval(tick, REFRESH_MS);
+    document.addEventListener("visibilitychange", tick);
+    return () => {
+      clearInterval(id);
+      document.removeEventListener("visibilitychange", tick);
+    };
+  }, [busy, router]);
+
+  const fitScore = useMemo(
+    () => new Map((fit?.fits ?? []).map((f) => [f.id, f.score] as const)),
+    [fit],
+  );
+  const fitOn = Boolean(fit && !fit.needsCriteria);
+  const dimmed = (u: Unit) =>
+    (filtersOn(filters) && !passesFilters(u, filters)) || (fitOn && !fitScore.has(u.id));
+  const shown = d.units.filter((u) => fitScore.has(u.id) && !dimmed(u)).length;
+
+  const floors = useMemo(() => (group ? floorRows(group) : []), [group]);
+  const allRows = useMemo(() => {
+    if (!all) return [];
+    const per = groups.map((g) => floorRows(g));
+    const top = Math.max(...per.flatMap((r) => r.map((x) => x.floor)));
+    const bottom = Math.min(...per.flatMap((r) => r.map((x) => x.floor)));
+    const cols = groups.map(
+      (g) => new Map(floorRows(g, top, bottom).map((r) => [r.floor, r.units])),
+    );
+    const rows: { floor: number; cols: Unit[][] }[] = [];
+    for (let f = top; f >= bottom; f--)
+      rows.push({ floor: f, cols: cols.map((c) => c.get(f) ?? []) });
     return rows;
-  }, [group]);
+  }, [all, groups]);
+
+  const toggle = (u: Unit) =>
+    setSelected((s) => (s.includes(u.id) ? s.filter((x) => x !== u.id) : [...s, u.id]));
+  const onCell = (u: Unit) => {
+    if (!selecting) return setOpen(u);
+    if (u.status === "available") toggle(u);
+  };
+  const stopSelecting = () => {
+    setSelecting(false);
+    setSelected([]);
+  };
+  const share = () => (fit?.share ? setSharing(true) : setPicking("share"));
+
+  const cell = (u: Unit, compact = false) => (
+    <PlanCell
+      key={u.id}
+      u={u}
+      compact={compact}
+      dim={dimmed(u)}
+      score={fitScore.get(u.id) ?? null}
+      selecting={selecting}
+      selected={selected.includes(u.id)}
+      left={holdLeft(u.holdUntil, now)}
+      onClick={() => onCell(u)}
+    />
+  );
 
   return (
     <div className="space-y-4">
@@ -132,23 +244,20 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap gap-2" role="tablist" aria-label={tt("pick")}>
           {groups.map((g) => (
-            <button
+            <TabButton
               key={g.key}
-              type="button"
-              role="tab"
-              aria-selected={g.key === group?.key}
+              on={!all && g.key === group?.key}
               onClick={() => setActive(g.key)}
-              className={cn(
-                "focus-visible:ring-brand-600 h-10 rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                g.key === group?.key
-                  ? "border-brand-900 bg-brand-900 text-white"
-                  : "border-line text-ink-soft hover:border-brand-200 bg-white",
-              )}
             >
               {g.tower ? g.tower.name : tt("noTower")}
               <span className="ml-1.5 opacity-70">{g.units.length}</span>
-            </button>
+            </TabButton>
           ))}
+          {groups.length > 1 ? (
+            <TabButton on={all} onClick={() => setActive("all")}>
+              {tm("allTowers")}
+            </TabButton>
+          ) : null}
         </div>
         {manage ? (
           <div className="flex flex-wrap gap-2">
@@ -193,56 +302,80 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
         ))}
       </div>
 
+      {groups.length ? (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <MapFiltersBar units={d.units} value={filters} onChange={setFilters} />
+          <div className="flex flex-wrap gap-2">
+            {d.can.fit ? (
+              <Button variant="secondary" size="sm" onClick={() => setPicking("fit")}>
+                <Sparkles aria-hidden /> {tm("fit")}
+              </Button>
+            ) : null}
+            {d.can.share && !selecting ? (
+              <Button variant="secondary" size="sm" onClick={() => setSelecting(true)}>
+                <SquareCheck aria-hidden /> {tm("select")}
+              </Button>
+            ) : null}
+            {group?.tower ? (
+              <a
+                href={`/api/towers/${group.tower.id}/availability`}
+                aria-label={tm("chartLabel", { tower: group.tower.name })}
+                className="text-ink-soft hover:bg-brand-50 hover:text-brand-900 focus-visible:ring-brand-600 inline-flex h-10 items-center gap-1.5 rounded-xl px-3 text-[13px] font-medium focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <FileText className="size-4" aria-hidden /> {tm("chart")}
+              </a>
+            ) : null}
+          </div>
+        </div>
+      ) : null}
+
+      {fit ? <FitBanner fit={fit} shown={shown} onClear={() => setFit(null)} /> : null}
+
       {!groups.length ? (
         <p className="text-ink-muted glass-inset rounded-2xl p-5 text-[14px]">{tt("none")}</p>
+      ) : all ? (
+        <div className="border-line overflow-x-auto rounded-2xl border bg-white">
+          <table className="w-full border-separate border-spacing-0 text-[13px]">
+            <thead>
+              <tr>
+                <th scope="col" className="border-line sticky left-0 w-20 border-b bg-white">
+                  <span className="sr-only">{tt("floors")}</span>
+                </th>
+                {groups.map((g) => (
+                  <th
+                    key={g.key}
+                    scope="col"
+                    className="border-line text-ink border-b border-l px-2 py-2 text-left text-[13px] font-semibold"
+                  >
+                    {g.tower ? g.tower.name : tt("noTower")}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody>
+              {allRows.map((row) => (
+                <tr key={row.floor} data-testid="plan-floor">
+                  <FloorLabel floor={row.floor} />
+                  {row.cols.map((us, i) => (
+                    <td key={groups[i]!.key} className="border-line border-b border-l px-2 py-1.5">
+                      <div className="flex gap-1.5">{us.map((u) => cell(u, true))}</div>
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       ) : (
         <div className="border-line overflow-x-auto rounded-2xl border bg-white">
           <table className="w-full border-separate border-spacing-0 text-[13px]">
             <tbody>
               {floors.map((row) => (
                 <tr key={row.floor} data-testid="plan-floor">
-                  <th
-                    scope="row"
-                    className="border-line text-ink-muted sticky left-0 w-20 border-b bg-white px-3 py-2 text-left text-[12px] font-medium whitespace-nowrap"
-                  >
-                    {row.floor === 0 ? tt("ground") : tt("floor", { n: row.floor })}
-                  </th>
+                  <FloorLabel floor={row.floor} />
                   <td className="border-line border-b px-2 py-2">
                     {row.units.length ? (
-                      <div className="flex gap-2">
-                        {row.units.map((u) => (
-                          <button
-                            key={u.id}
-                            type="button"
-                            data-testid="plan-unit"
-                            onClick={() => setOpen(u)}
-                            aria-label={tp("unitLabel", {
-                              number: u.unitNumber,
-                              bhk: u.bhk ? `${u.bhk} BHK` : "—",
-                              status: t(`unitStatus.${u.status}`),
-                            })}
-                            className={cn(
-                              "press focus-visible:ring-brand-600 flex min-h-16 w-24 shrink-0 flex-col items-start justify-center rounded-xl border bg-gradient-to-br px-2.5 py-1.5 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none",
-                              cellTone(u.status),
-                            )}
-                          >
-                            <span className="flex w-full items-center justify-between gap-1 font-semibold">
-                              {u.unitNumber}
-                              {u.status === "hold" ? (
-                                <Clock className="size-3.5" aria-hidden />
-                              ) : null}
-                            </span>
-                            <span className="text-[11px] opacity-80">
-                              {u.bhk ? `${u.bhk} BHK` : "—"}
-                            </span>
-                            {u.pricePaise !== null ? (
-                              <span className="text-[11px] font-medium whitespace-nowrap">
-                                {formatINR(u.pricePaise)}
-                              </span>
-                            ) : null}
-                          </button>
-                        ))}
-                      </div>
+                      <div className="flex gap-2">{row.units.map((u) => cell(u))}</div>
                     ) : (
                       <span className="text-ink-muted text-[12px]">{tp("emptyFloor")}</span>
                     )}
@@ -254,6 +387,15 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
         </div>
       )}
 
+      {selecting ? (
+        <SelectionBar
+          count={selected.length}
+          leadName={fit?.lead.name ?? null}
+          onShare={share}
+          onCancel={stopSelecting}
+        />
+      ) : null}
+
       {open ? (
         <UnitSheet
           key={open.id}
@@ -261,6 +403,28 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
           d={d}
           sheet={sheet}
           onClose={() => setOpen(null)}
+        />
+      ) : null}
+      {picking ? (
+        <LeadFitDialog
+          projectId={d.project.id}
+          onClose={() => setPicking(null)}
+          onFit={(f) => {
+            setFit(f);
+            if (picking === "share" && f.share) setSharing(true);
+            setPicking(null);
+          }}
+        />
+      ) : null}
+      {sharing && fit?.share ? (
+        <ShareDialog
+          leadId={fit.lead.id}
+          unitIds={selected}
+          f={fit.share}
+          onClose={(done) => {
+            setSharing(false);
+            if (done) stopSelecting();
+          }}
         />
       ) : null}
       {dialog === "tower" ? (
@@ -302,6 +466,131 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
   );
 }
 
+function TabButton({
+  on,
+  onClick,
+  children,
+}: {
+  on: boolean;
+  onClick: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={on}
+      onClick={onClick}
+      className={cn(
+        "focus-visible:ring-brand-600 h-10 rounded-full border px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+        on
+          ? "border-brand-900 bg-brand-900 text-white"
+          : "border-line text-ink-soft hover:border-brand-200 bg-white",
+      )}
+    >
+      {children}
+    </button>
+  );
+}
+
+function FloorLabel({ floor }: { floor: number }) {
+  const tt = useTranslations("inventory.towers");
+  return (
+    <th
+      scope="row"
+      className="border-line text-ink-muted sticky left-0 z-10 w-20 border-b bg-white px-3 py-2 text-left text-[12px] font-medium whitespace-nowrap"
+    >
+      {floor === 0 ? tt("ground") : tt("floor", { n: floor })}
+    </th>
+  );
+}
+
+/** One flat on the map: coloured by status, dimmed when filtered out, ringed when it fits a lead. */
+export function PlanCell({
+  u,
+  compact = false,
+  dim = false,
+  score = null,
+  selecting = false,
+  selected = false,
+  left = null,
+  onClick,
+}: {
+  u: Pick<Unit, "unitNumber" | "bhk" | "status" | "pricePaise" | "rentPaise" | "listingKind">;
+  compact?: boolean;
+  dim?: boolean;
+  score?: number | null;
+  selecting?: boolean;
+  selected?: boolean;
+  left?: ReturnType<typeof holdLeft>;
+  onClick?: () => void;
+}) {
+  const t = useTranslations("inventory");
+  const tp = useTranslations("inventory.plan");
+  const tm = useTranslations("inventory.map");
+  const bhk = u.bhk ? `${u.bhk} BHK` : "—";
+  const amount = u.listingKind === "rental" ? u.rentPaise : u.pricePaise;
+  const leftText = left ? tm(left.unit === "h" ? "hoursLeft" : "minutesLeft", { n: left.n }) : null;
+  const label = [
+    tp("unitLabel", { number: u.unitNumber, bhk, status: t(`unitStatus.${u.status}`) }),
+    leftText,
+    score !== null ? tm("fitScore", { score }) : null,
+    selecting && selected ? tm("isSelected") : null,
+  ]
+    .filter(Boolean)
+    .join(", ");
+  const selectable = selecting && u.status === "available";
+  return (
+    <button
+      type="button"
+      data-testid="plan-unit"
+      data-dim={dim || undefined}
+      data-fit={score !== null || undefined}
+      onClick={onClick}
+      aria-label={label}
+      aria-pressed={selecting ? selected : undefined}
+      aria-disabled={selecting && !selectable ? true : undefined}
+      className={cn(
+        "press focus-visible:ring-brand-600 relative flex shrink-0 flex-col items-start justify-center rounded-xl border bg-gradient-to-br text-left transition-[opacity,box-shadow,border-color] duration-200 focus-visible:ring-2 focus-visible:outline-none motion-reduce:transition-none",
+        compact ? "min-h-11 min-w-16 px-2 py-1" : "min-h-16 w-24 px-2.5 py-1.5",
+        cellTone(u.status),
+        dim && "opacity-30",
+        score !== null && !dim && "ring-brand-600 ring-2 ring-offset-1",
+        selected && "ring-brand-900 ring-[3px] ring-offset-1",
+        selecting && !selectable && "cursor-not-allowed",
+      )}
+    >
+      <span className="flex w-full items-center justify-between gap-1 font-semibold">
+        <span className={cn("whitespace-nowrap", compact && "text-[12px]")}>{u.unitNumber}</span>
+        {selected ? (
+          <Check className="size-3.5" aria-hidden />
+        ) : u.status === "hold" ? (
+          <Clock className="size-3.5" aria-hidden />
+        ) : null}
+      </span>
+      {compact ? (
+        <span className="text-[10px] opacity-80">{bhk}</span>
+      ) : (
+        <>
+          <span className="text-[11px] opacity-80">
+            {bhk}
+            {score !== null ? (
+              <span className="text-brand-900 font-semibold"> · {score}%</span>
+            ) : null}
+          </span>
+          {leftText ? (
+            <span className="text-[11px] font-medium whitespace-nowrap">{leftText}</span>
+          ) : amount !== null ? (
+            <span className="text-[11px] font-medium whitespace-nowrap">
+              {u.listingKind === "rental" ? formatRent(amount) : formatINR(amount)}
+            </span>
+          ) : null}
+        </>
+      )}
+    </button>
+  );
+}
+
 /** One unit: details, the cost from the active sheet, and what you can do with it. */
 export function UnitSheet({
   u,
@@ -311,7 +600,7 @@ export function UnitSheet({
 }: {
   u: Unit;
   d: {
-    can: ProjectDetail["can"] & { owners?: boolean };
+    can: { manage: boolean; hold: boolean; owners?: boolean; book?: boolean };
     towers: ProjectDetail["towers"];
     project: { id: string; name: string };
     projects?: { id: string; name: string }[];
@@ -473,6 +762,16 @@ export function UnitSheet({
                   </Button>
                 ) : null}
               </>
+            ) : null}
+            {d.can.book &&
+            u.listingKind !== "rental" &&
+            (u.status === "available" || (u.status === "hold" && u.mine)) ? (
+              <Link
+                href={`/bookings?unit=${u.id}`}
+                className="press bg-brand-900 hover:bg-brand-800 focus-visible:ring-brand-600 inline-flex h-10 items-center gap-2 rounded-xl px-4 text-[14px] font-medium text-white focus-visible:ring-2 focus-visible:outline-none"
+              >
+                <Handshake className="size-4" aria-hidden /> {tu("book")}
+              </Link>
             ) : null}
             {u.status === "available" || u.status === "hold" ? (
               <Link

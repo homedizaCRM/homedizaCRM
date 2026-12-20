@@ -47,6 +47,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   );
   const tab = tabs.find((x) => x === sp.tab) ?? "bookings";
   const prefillLead = isUuid(one(sp.lead)) ? one(sp.lead) : undefined;
+  const prefillUnit = isUuid(one(sp.unit)) ? one(sp.unit) : undefined;
   const options = list.can.manage ? await load(() => bookingOptions.run({})) : null;
 
   const nav = (
@@ -77,7 +78,8 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
             options={options}
             today={today}
             leadId={prefillLead}
-            autoOpen={Boolean(prefillLead)}
+            unitId={prefillUnit}
+            autoOpen={Boolean(prefillLead || prefillUnit)}
           />
         ) : undefined
       }

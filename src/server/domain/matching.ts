@@ -220,6 +220,66 @@ export async function matchesForLead(tx: Tx, ctx: Subject, leadId: string, now =
   return { ...empty, rental, units: picked };
 }
 
+// ---- Lead → one project's tower map (M13) -------------------------------------------------------
+
+export type MapFit = { id: string; score: number; reasons: MatchReason[] };
+
+/**
+ * Scores every free unit of one project for a lead, for the tower map's "Fit a lead" overlay.
+ * The lead must be in the caller's scope (not found otherwise); only the lead's name leaves the
+ * server, never their phone or email.
+ */
+export async function fitForProject(
+  tx: Tx,
+  ctx: Subject,
+  projectId: string,
+  leadId: string,
+  now = new Date(),
+) {
+  const lead = await getVisibleLead(tx, ctx, leadId);
+  const [project] = await tx
+    .select({ id: projects.id })
+    .from(projects)
+    .where(eq(projects.id, projectId));
+  if (!project) throw new NotFoundError();
+  const [contact] = await tx
+    .select({ name: contacts.name })
+    .from(contacts)
+    .where(eq(contacts.id, lead.contactId));
+  const criteria = await criteriaOf(tx, lead);
+  const rental = lead.purpose === "rent";
+  const base = {
+    lead: { id: lead.id, name: contact?.name ?? "—", rental },
+    needsCriteria: !hasCriteria(criteria),
+    fits: [] as MapFit[],
+    sharedIds: [] as string[],
+  };
+  if (base.needsCriteria) return base;
+  const rows = await tx
+    .select(unitColumns)
+    .from(units)
+    .leftJoin(projects, eq(projects.id, units.projectId))
+    .leftJoin(towers, eq(towers.id, units.towerId))
+    .where(
+      and(
+        eq(units.projectId, project.id),
+        sellable,
+        rental
+          ? eq(units.listingKind, "rental")
+          : inArray(units.listingKind, ["primary", "resale"]),
+      ),
+    )
+    .limit(MAX_CANDIDATES);
+  const today = istDateKey(now);
+  const fits = rows
+    .map((u) => ({ id: u.id, ...scoreMatch(criteria, toMatchUnit(u, today), today) }))
+    .filter((u) => u.score >= MIN_MATCH_SCORE)
+    .sort((a, b) => b.score - a.score);
+  const ids = new Set(rows.map((r) => r.id));
+  const shared = await sharedUnits(tx, lead.id);
+  return { ...base, fits, sharedIds: [...shared.keys()].filter((id) => ids.has(id)) };
+}
+
 async function sharedUnits(tx: Tx, leadId: string) {
   const links = await tx
     .select({ unitIds: shareLinks.unitIds, createdAt: shareLinks.createdAt })

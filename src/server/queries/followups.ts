@@ -98,6 +98,19 @@ export const leadFollowups = defineQuery({
 });
 export type LeadFollowups = Awaited<ReturnType<typeof followupsFor>>;
 
+/** What the share dialog needs for a lead already checked to be in scope: templates and WhatsApp. */
+export async function shareOptionsFor(tx: Tx, ctx: TenantContext, contactId: string) {
+  const contact = (await tx.select().from(contacts).where(eq(contacts.id, contactId)))[0];
+  return {
+    templates: can(ctx, "lead.update") ? await templateOptions(tx) : [],
+    whatsapp: {
+      mode: await whatsappMode(tx),
+      consent: contact ? await hasWhatsappConsent(tx, contact.id) : false,
+      hasPhone: Boolean(contact?.phoneEnc) && !contact?.anonymizedAt,
+    },
+  };
+}
+
 /** Tasks, visits, messages and calls for one lead in the caller's scope (not found otherwise). */
 export async function followupsFor(tx: Tx, ctx: TenantContext, leadId: string) {
   const lead = await getVisibleLead(tx, ctx, leadId);

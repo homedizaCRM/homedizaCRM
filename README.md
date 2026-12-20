@@ -24,6 +24,7 @@ changing anything.
 | **Lead quick actions** | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                  | **Done** |
 | **M11 Rentals**        | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                     | **Done** |
 | **M12 Rental money**   | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                         | **Done** |
+| **M13 Tower map**      | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF   | **Done** |
 
 ## Run it locally
 
@@ -369,6 +370,25 @@ notice there.
    month on that day to remind the tenant. New leases have a **Monthly rent reminder** box and a
    rent day (1–28).
 5. Every invoice, reminder change and PDF download is in the audit log.
+
+## What to click (M13 tower map)
+
+1. Sign in as the manager and open **Inventory → Sabarmati Skyline**. The **Units** tab is the tower
+   map: one row per floor, each flat coloured by status (green available, amber on hold, violet
+   booked, rose sold). A held flat shows how long the hold has left.
+2. Press **All towers** to see towers A and B side by side.
+3. Use the filters: **3 BHK**, **4 BHK**, facing, budget and **Available only**. Flats that do not
+   fit fade out but stay in place, so you still see the building.
+4. Press **Fit a lead**, type **Rohan** and pick **Rohan Bhatt**. Flats that suit his budget, BHK and
+   timeline get a green ring and a score (for example 98%); the rest fade out. You can only pick
+   leads you can already see.
+5. Press **Select flats**, tap two available flats, then **Share with Rohan Bhatt**. You get the
+   same share link as on the lead's Matches tab, to copy or open in WhatsApp.
+6. Tap any available flat and press **Book this flat**. The booking form opens with that flat and
+   its price filled in.
+7. **Availability PDF** downloads a one-page chart of the tower (every flat with BHK, price and
+   status) to print or send. It shows who downloaded it and when, and each download is in the audit
+   log. The map refreshes itself every 30 seconds, so holds and bookings by colleagues appear.
 
 ## Deploy a demo (Vercel + Supabase)
 

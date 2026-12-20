@@ -30,11 +30,14 @@ export function NewBookingButton({
   options,
   today,
   leadId,
+  unitId,
   autoOpen = false,
 }: {
   options: BookingOptions;
   today: string;
   leadId?: string;
+  /** M13: "Book this flat" on the tower map opens the form with the flat chosen. */
+  unitId?: string | undefined;
   autoOpen?: boolean;
 }) {
   const t = useTranslations("bookings");
@@ -45,7 +48,13 @@ export function NewBookingButton({
         <Plus aria-hidden /> {t("new")}
       </Button>
       {open ? (
-        <BookingDialog options={options} today={today} leadId={leadId} onOpenChange={setOpen} />
+        <BookingDialog
+          options={options}
+          today={today}
+          leadId={leadId}
+          unitId={unitId}
+          onOpenChange={setOpen}
+        />
       ) : null}
     </>
   );
@@ -55,11 +64,13 @@ function BookingDialog({
   options,
   today,
   leadId,
+  unitId,
   onOpenChange,
 }: {
   options: BookingOptions;
   today: string;
   leadId?: string | undefined;
+  unitId?: string | undefined;
   onOpenChange: (o: boolean) => void;
 }) {
   const t = useTranslations("bookings.form");
@@ -67,12 +78,13 @@ function BookingDialog({
   const router = useRouter();
   const { run, pending, error, fieldErr } = useRun();
   const initialLead = options.leads.find((l) => l.id === leadId);
+  const initialUnit = options.units.find((u) => u.id === unitId);
   const [f, setF] = useState({
     leadId: initialLead?.id ?? "",
-    unitId: "",
+    unitId: initialUnit?.id ?? "",
     projectId: "",
     bookedOn: today,
-    agreementValue: "",
+    agreementValue: initialUnit?.pricePaise ? typedAmount(initialUnit.pricePaise) : "",
     commissionPercent: "",
     ownerId: initialLead?.ownerId ?? "",
     notes: "",

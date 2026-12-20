@@ -1191,7 +1191,8 @@
       "details": "Unit details",
       "breakdown": "Price from the active sheet",
       "noSheet": "Add a price sheet to see the full cost.",
-      "noArea": "Add the area to price this unit."
+      "noArea": "Add the area to price this unit.",
+      "book": "Book this flat"
     },
     "units": {
       "title": "Units",
@@ -1310,6 +1311,60 @@
       },
       "availableFrom": "Available from",
       "ownerLink": "See the owner"
+    },
+    "map": {
+      "filters": "Filter flats",
+      "bhk": "{n} BHK",
+      "facing": "Facing",
+      "anyFacing": "Any facing",
+      "budget": "Budget",
+      "anyBudget": "Any budget",
+      "upTo": "Up to {amount}",
+      "freeOnly": "Available only",
+      "clear": "Clear filters",
+      "allTowers": "All towers",
+      "fit": "Fit a lead",
+      "fitTitle": "Which flats suit a lead?",
+      "fitDescription": "Pick a lead. Flats that suit their budget, BHK and timeline get a ring and a score.",
+      "searchLead": "Search leads by name or phone",
+      "noLeads": "No leads found. You can only pick leads you can see.",
+      "fitting": "{count, plural, =0 {No free flat in this project suits {name}} one {# flat in this project suits {name}} other {# flats in this project suit {name}}}",
+      "needsCriteria": "Add a budget or BHK to {name}'s lead to see which flats suit them.",
+      "clearFit": "Clear",
+      "fitScore": "{score}% fit",
+      "select": "Select flats",
+      "tapToSelect": "Tap available flats to select them",
+      "selected": "{count, plural, one {# flat selected} other {# flats selected}}",
+      "isSelected": "selected",
+      "share": "Share with a lead",
+      "shareWith": "Share with {name}",
+      "cancel": "Cancel",
+      "hoursLeft": "{n} h left",
+      "minutesLeft": "{n} min left",
+      "chart": "Availability PDF",
+      "chartLabel": "Availability chart PDF for tower {tower}",
+      "pdf": {
+        "title": "Availability · {project} tower {tower}",
+        "heading": "Availability chart",
+        "towerOf": "{project} · Tower {tower}",
+        "rera": "RERA {n}",
+        "legend": "{status} {n}",
+        "status": {
+          "available": "Available",
+          "hold": "On hold",
+          "blocked": "Blocked",
+          "booked": "Booked",
+          "sold": "Sold",
+          "rented": "Rented"
+        },
+        "floor": "Floor {n}",
+        "ground": "Ground",
+        "empty": "No flats on this floor",
+        "bhk": "{n} BHK",
+        "note": "Prices are agreement values before GST and stamp duty. Availability changes quickly: confirm a flat before booking.",
+        "footer": "Downloaded by {by} on {at}. For the firm's clients; not an offer.",
+        "page": "Page {n} of {of}"
+      }
     }
   },
   "roles": {

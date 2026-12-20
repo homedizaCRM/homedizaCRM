@@ -326,7 +326,7 @@ function ShareLinks({ leadId, m }: { leadId: string; m: LeadMatchData }) {
   );
 }
 
-function ShareDialog({
+export function ShareDialog({
   leadId,
   unitIds,
   f,

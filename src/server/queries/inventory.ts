@@ -17,6 +17,8 @@ import type { Tx } from "@/server/db/client";
 import {
   developers,
   priceSheets,
+  tenantSettings,
+  tenants,
   projectMedia,
   projects,
   towers,
@@ -25,6 +27,7 @@ import {
 } from "@/server/db/schema";
 import { effectiveStatus, getProjectRow } from "@/server/domain/inventory";
 import { defineQuery } from "@/server/ops/define";
+import { NotFoundError } from "@/server/ops/errors";
 import { can, canSeeOwners } from "@/server/policy";
 import { storageEnabled } from "@/server/storage";
 import { UNIT_STATUSES } from "@/lib/inventory-options";
@@ -188,7 +191,13 @@ export const projectDetail = defineQuery({
       media,
       developers: devs,
       storage: storageEnabled(),
-      can: { manage, hold: can(ctx, "inventory.hold") },
+      can: {
+        manage,
+        hold: can(ctx, "inventory.hold"),
+        book: can(ctx, "booking.manage"),
+        share: can(ctx, "lead.update"),
+        fit: can(ctx, "lead.read"),
+      },
     };
   },
 });
@@ -334,6 +343,49 @@ export const developerList = defineQuery({
     return { developers: rows, can: { manage: can(ctx, "inventory.manage") } };
   },
 });
+
+// ---- Availability chart (M13) ------------------------------------------------------------------
+
+/** One tower, floor by floor, for the printable availability chart. Not found outside the firm. */
+export async function towerChart(tx: Tx, towerId: string) {
+  const [tower] = await tx
+    .select({
+      id: towers.id,
+      name: towers.name,
+      totalFloors: towers.totalFloors,
+      projectName: projects.name,
+      locality: projects.locality,
+      city: projects.city,
+      rera: projects.reraNumber,
+    })
+    .from(towers)
+    .innerJoin(projects, eq(projects.id, towers.projectId))
+    .where(eq(towers.id, towerId));
+  if (!tower) throw new NotFoundError();
+  const rows = await tx
+    .select({
+      unitNumber: units.unitNumber,
+      floor: units.floor,
+      bhk: units.bhk,
+      status: effectiveStatus,
+      pricePaise: units.pricePaise,
+      carpetSqft: units.carpetSqft,
+    })
+    .from(units)
+    .where(eq(units.towerId, tower.id))
+    .orderBy(asc(units.floor), asc(units.unitNumber));
+  const [firm] = await tx
+    .select({ name: tenants.name, legalName: tenantSettings.legalName })
+    .from(tenants)
+    .leftJoin(tenantSettings, eq(tenantSettings.tenantId, tenants.id))
+    .limit(1);
+  return {
+    tower,
+    units: rows,
+    firm: firm?.legalName || firm?.name || "",
+  };
+}
+export type TowerChart = Awaited<ReturnType<typeof towerChart>>;
 
 export type ProjectDetail = Awaited<ReturnType<typeof projectDetail.run>>;
 export type ProjectListData = Awaited<ReturnType<typeof projectList.run>>;
