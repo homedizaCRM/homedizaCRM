@@ -279,13 +279,15 @@ export async function notificationsFor(tx: Tx, ctx: TenantContext) {
         href:
           r.kind === "billing"
             ? "/settings/billing"
-            : typeof r.data.bookingId === "string"
-              ? `/bookings/${r.data.bookingId}`
-              : typeof r.data.invoiceId === "string"
-                ? `/bookings/invoices/${r.data.invoiceId}`
-                : r.leadId
-                  ? `/leads/${r.leadId}`
-                  : "/leads",
+            : typeof r.data.leaseId === "string"
+              ? "/inventory?tab=leases"
+              : typeof r.data.bookingId === "string"
+                ? `/bookings/${r.data.bookingId}`
+                : typeof r.data.invoiceId === "string"
+                  ? `/bookings/invoices/${r.data.invoiceId}`
+                  : r.leadId
+                    ? `/leads/${r.leadId}`
+                    : "/leads",
         detail: typeof r.data.detail === "string" ? r.data.detail : null,
         read: Boolean(r.readAt),
         createdAt: r.createdAt,

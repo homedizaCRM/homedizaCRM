@@ -260,8 +260,14 @@ export const bookingInput = z.object({
   tentative: z.boolean().optional(),
 });
 
-/** Move the buyer's lead to the first "won" stage of its pipeline, if it is still open. */
-async function markLeadWon(tx: Tx, ctx: Subject, actor: AuditActor, leadId: string) {
+/** Move the buyer's (or tenant's) lead to the first "won" stage of its pipeline, if still open. */
+export async function markLeadWon(
+  tx: Tx,
+  ctx: Subject,
+  actor: AuditActor,
+  leadId: string,
+  via: "booking" | "lease" = "booking",
+) {
   const [l] = await tx.select().from(leads).where(eq(leads.id, leadId));
   if (!l || l.closedAt) return;
   const [won] = await tx
@@ -294,7 +300,7 @@ async function markLeadWon(tx: Tx, ctx: Subject, actor: AuditActor, leadId: stri
     entityType: "lead",
     entityId: l.id,
     before: { stageId: l.stageId },
-    after: { stageId: won.id, via: "booking" },
+    after: { stageId: won.id, via },
   });
 }
 

@@ -1,4 +1,5 @@
 import "server-only";
+import { latestByUnit, leasesForOwner, tenantLeadOptions } from "./leases";
 import { and, asc, desc, eq, ilike, inArray, or, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { blindIndex, decryptOptional } from "@/server/crypto";
@@ -154,6 +155,9 @@ export const ownerDetail = defineQuery({
       .where(sql`${projects.archivedAt} IS NULL`)
       .orderBy(asc(projects.name));
     const email = await decryptOptional(tx, ctx.tenantId, F.email, c.emailEnc);
+    const manage = can(ctx, "owner.manage") && canSaveListing(ctx, "rental");
+    const leaseList = await leasesForOwner(tx, ctx, c.id);
+    const current = latestByUnit(leaseList);
     return {
       owner: {
         id: c.id,
@@ -164,12 +168,16 @@ export const ownerDetail = defineQuery({
         phone: phoneView(ctx, await decryptOptional(tx, ctx.tenantId, F.phone, c.phoneEnc)),
         hasEmail: Boolean(email),
       },
-      listings,
+      listings: listings.map((l) => ({ ...l, lease: current.get(l.id) ?? null })),
+      leases: leaseList,
+      /** Open enquiries to sign a lease with; only for users who may record one. */
+      tenantLeads:
+        manage && listings.some((l) => l.listingKind === "rental")
+          ? await tenantLeadOptions(tx, ctx)
+          : [],
       consents: consentRows,
       projects: projectOptions,
-      can: {
-        manage: can(ctx, "owner.manage") && canSaveListing(ctx, "rental"),
-      },
+      can: { manage },
     };
   },
 });

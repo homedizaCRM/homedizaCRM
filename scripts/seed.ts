@@ -68,6 +68,7 @@ import {
   unitInput,
 } from "@/server/domain/inventory";
 import { createOwner } from "@/server/domain/owners";
+import { createLease } from "@/server/domain/leases";
 import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
 import {
@@ -973,21 +974,28 @@ async function seedRentals() {
       }
       out.push(o.name);
     }
-    // A family looking to rent, so "Homes that fit" shows rental homes with monthly rent.
-    const tenantLead = "Kavya Trivedi";
-    const [hasTenantLead] = await tx
-      .select({ id: contacts.id })
-      .from(contacts)
-      .where(eq(contacts.name, tenantLead))
-      .limit(1);
-    if (!hasTenantLead) {
+    // People looking to rent: one still searching (so "Homes that fit" shows rentals) and one
+    // already living in B-604 on a lease that ends soon (so the renewal nudge shows).
+    const rentLead = async (
+      name: string,
+      phone: string,
+      min: bigint,
+      max: bigint,
+      localities: string[],
+    ) => {
+      const [has] = await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(eq(contacts.name, name))
+        .limit(1);
+      if (has) return null;
       const by = ids.agent;
       const pipeline = await ensureDefaultPipeline(tx, tenantId);
       const stage = pipeline.stages.find((x) => x.category === "open")!;
-      const phone = normalizePhone("+917000000311")!;
+      const e164 = normalizePhone(phone)!;
       const contactId = await insertContact(tx, tenantId, by, {
-        name: tenantLead,
-        phone,
+        name,
+        phone: e164,
         altPhone: null,
         email: null,
         pan: null,
@@ -1014,11 +1022,11 @@ async function seedRentals() {
         createdBy: by,
         source: "walk_in",
         purpose: "rent",
-        budgetMinPaise: 25_000_00n,
-        budgetMaxPaise: 40_000_00n,
+        budgetMinPaise: min,
+        budgetMaxPaise: max,
         bhk: [2, 3],
         propertyTypes: ["apartment"],
-        localities: ["Bodakdev", "Prahlad Nagar"],
+        localities,
         possessionTimeline: "immediate",
       });
       const seedActor: AuditActor = { tenantId, userId: by, kind: "user", requestId: "seed" };
@@ -1026,7 +1034,7 @@ async function seedRentals() {
         action: "contact.create",
         entityType: "contact",
         entityId: contactId,
-        after: { name: tenantLead, phone: maskPhone(phone) },
+        after: { name, phone: maskPhone(e164) },
       });
       await record(tx, seedActor, {
         action: "lead.create",
@@ -1034,7 +1042,42 @@ async function seedRentals() {
         entityId: leadId,
         after: { purpose: "rent", source: "walk_in" },
       });
-      out.push(tenantLead);
+      out.push(name);
+      return leadId;
+    };
+    await rentLead("Kavya Trivedi", "+917000000311", 25_000_00n, 40_000_00n, [
+      "Bodakdev",
+      "Prahlad Nagar",
+    ]);
+    const tenantLeadId = await rentLead("Arjun Nair", "+917000000312", 30_000_00n, 40_000_00n, [
+      "Prahlad Nagar",
+    ]);
+    if (tenantLeadId) {
+      const [home] = await tx
+        .select({ id: units.id })
+        .from(units)
+        .where(and(eq(units.unitNumber, "B-604"), eq(units.listingKind, "rental")))
+        .limit(1);
+      if (home) {
+        // Started 10 months ago on 11 months: ends in about a month.
+        const start = new Date();
+        start.setMonth(start.getMonth() - 10);
+        await createLease(tx, ctx, actor, {
+          unitId: home.id,
+          leadId: tenantLeadId,
+          startOn: istDateKey(start),
+          months: 11,
+          lockInMonths: 6,
+          noticeMonths: 1,
+          rent: 38_000_00n,
+          deposit: 1_50_000_00n,
+          escalationPct: 5,
+          brokerageOwner: 19_000_00n,
+          brokerageTenant: 19_000_00n,
+          notes: null,
+        });
+        out.push("a lease on B-604");
+      }
     }
     return out;
   });

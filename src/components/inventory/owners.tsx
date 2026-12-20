@@ -2,6 +2,7 @@
 import {
   Building,
   CalendarDays,
+  FileSignature,
   Home,
   MessageCircle,
   Pencil,
@@ -32,6 +33,7 @@ import type { OwnerDetail, OwnerListing, OwnerListItem } from "@/server/queries/
 import { formatArea, formatDate, formatINR, formatINRFull, formatRent } from "@/lib/format";
 import { CONSENT_SOURCES } from "@/lib/lead-options";
 import { emptyUnit, typedAmount, UnitDialog, type Option, type UnitDraft } from "./dialogs";
+import { LeaseSummary, NewLeaseDialog, type TenantLead } from "./leases";
 
 // ---- List -------------------------------------------------------------------------------------------
 
@@ -426,6 +428,7 @@ export function OwnerView({ d }: { d: OwnerDetail }) {
                 <ListingCard
                   u={u}
                   canManage={d.can.manage}
+                  tenantLeads={d.tenantLeads}
                   onEdit={() => setListing(listingDraft(u))}
                 />
               </li>
@@ -502,17 +505,22 @@ function listingDraft(u: OwnerListing): UnitDraft {
 export function ListingCard({
   u,
   canManage,
+  tenantLeads = [],
   onEdit,
 }: {
   u: OwnerListing;
   canManage: boolean;
+  /** Open enquiries a lease can be signed with. */
+  tenantLeads?: TenantLead[];
   onEdit: () => void;
 }) {
   const t = useTranslations("inventory");
   const tr = useTranslations("inventory.rental");
   const to = useTranslations("owners");
   const { run, pending, error } = useRun();
+  const [signing, setSigning] = useState(false);
   const rental = u.listingKind === "rental";
+  const lease = u.lease?.status === "active" ? u.lease : null;
   const statuses = (
     rental
       ? (["available", "blocked", "rented"] as const)
@@ -579,8 +587,14 @@ export function ListingCard({
           </div>
         ) : null}
       </dl>
+      {lease ? <LeaseSummary lease={lease} canManage={canManage} /> : null}
       {error ? <p className="mt-2 text-[12px] text-rose-700">{error}</p> : null}
       <div className="mt-4 flex flex-wrap items-center gap-2">
+        {rental && !lease && canManage && u.status !== "sold" ? (
+          <Button size="sm" onClick={() => setSigning(true)}>
+            <FileSignature aria-hidden /> {to("recordLease")}
+          </Button>
+        ) : null}
         {u.status === "available" ? (
           <Link
             href={`/inventory/units/${u.id}`}
@@ -594,29 +608,36 @@ export function ListingCard({
             <Button variant="ghost" size="sm" onClick={onEdit}>
               <Pencil aria-hidden /> {to("editHome")}
             </Button>
-            <label className="sr-only" htmlFor={`ls-${u.id}`}>
-              {t("unit.markAs")}
-            </label>
-            <select
-              id={`ls-${u.id}`}
-              className="glass-inset text-brand-900 focus-visible:ring-brand-600 h-10 rounded-xl px-3 text-[14px] focus-visible:ring-2 focus-visible:outline-none"
-              value=""
-              disabled={pending}
-              onChange={(e) => {
-                const status = statuses.find((s) => s === e.target.value);
-                if (status) run(() => setListingStatusAction({ unitId: u.id, status }));
-              }}
-            >
-              <option value="">{t("unit.markAs")}…</option>
-              {statuses.map((s) => (
-                <option key={s} value={s}>
-                  {t(`unitStatus.${s}`)}
-                </option>
-              ))}
-            </select>
+            {lease ? null : (
+              <>
+                <label className="sr-only" htmlFor={`ls-${u.id}`}>
+                  {t("unit.markAs")}
+                </label>
+                <select
+                  id={`ls-${u.id}`}
+                  className="glass-inset text-brand-900 focus-visible:ring-brand-600 h-10 rounded-xl px-3 text-[14px] focus-visible:ring-2 focus-visible:outline-none"
+                  value=""
+                  disabled={pending}
+                  onChange={(e) => {
+                    const status = statuses.find((s) => s === e.target.value);
+                    if (status) run(() => setListingStatusAction({ unitId: u.id, status }));
+                  }}
+                >
+                  <option value="">{t("unit.markAs")}…</option>
+                  {statuses.map((s) => (
+                    <option key={s} value={s}>
+                      {t(`unitStatus.${s}`)}
+                    </option>
+                  ))}
+                </select>
+              </>
+            )}
           </>
         ) : null}
       </div>
+      {signing ? (
+        <NewLeaseDialog unit={u} leads={tenantLeads} onClose={() => setSigning(false)} />
+      ) : null}
     </div>
   );
 }

@@ -5,6 +5,7 @@ import { diff, record, type AuditActor } from "@/server/audit";
 import { withTenant, type Tx } from "@/server/db/client";
 import {
   developers,
+  leases,
   priceSheets,
   projectMedia,
   projects,
@@ -45,7 +46,7 @@ import { freeText, GSTIN, noAadhaar } from "@/lib/validation";
 // ---- Shared input pieces ----------------------------------------------------------------------------
 
 const text = (min: number, max: number) => z.string().trim().min(min).max(max).pipe(noAadhaar);
-const optText = (max: number) =>
+export const optText = (max: number) =>
   z
     .string()
     .trim()
@@ -54,12 +55,12 @@ const optText = (max: number) =>
     .transform((v) => v || null)
     .nullable()
     .optional();
-const optDate = z
+export const optDate = z
   .union([z.iso.date(), z.literal("")])
   .transform((v) => v || null)
   .nullable()
   .optional();
-const optInt = (min: number, max: number) =>
+export const optInt = (min: number, max: number) =>
   z
     .union([z.coerce.number().int().min(min).max(max), z.literal("")])
     .transform((v) => (v === "" ? null : v))
@@ -71,7 +72,7 @@ const optArea = z
   .nullable()
   .optional();
 /** "96 L", "1.2 Cr", "85,00,000" → paise. */
-const money = z
+export const money = z
   .string()
   .trim()
   .max(30)
@@ -84,7 +85,7 @@ const money = z
     }
     return p;
   });
-const requiredMoney = z
+export const requiredMoney = z
   .string()
   .trim()
   .max(30)
@@ -769,6 +770,12 @@ export async function deleteUnit(tx: Tx, actor: AuditActor, unitId: string) {
   const u = await getUnitRow(tx, unitId);
   if (u.status === "booked" || u.status === "sold")
     throw new ValidationError("Booked and sold units stay on record.");
+  const [leased] = await tx
+    .select({ id: leases.id })
+    .from(leases)
+    .where(eq(leases.unitId, unitId))
+    .limit(1);
+  if (leased) throw new ValidationError("Homes with a lease stay on record.");
   await tx.delete(units).where(eq(units.id, unitId));
   await record(tx, actor, {
     action: "unit.delete",

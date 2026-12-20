@@ -8,6 +8,7 @@ import { createBoss, scheduleTenantJobs, tenantJobPayload } from "@/server/jobs/
 import { processInbound, sweepSla } from "@/server/domain/inbound";
 import { bookingNudges } from "@/server/domain/bookings";
 import { staleNudges } from "@/server/domain/nudges";
+import { leaseNudges } from "@/server/domain/leases";
 import { expireHolds } from "@/server/domain/inventory";
 import { inboundPayload } from "@/server/jobs/inbound";
 import { messagePayload, runMessage } from "@/server/jobs/messages";
@@ -85,6 +86,8 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
       console.log(`[worker] booking nudges job=${job.id}`, nudges);
     const stale = await staleNudges(tenantId);
     if (stale.bookings || stale.visits) console.log(`[worker] stale nudges job=${job.id}`, stale);
+    const lease = await leaseNudges(tenantId);
+    if (lease.renewals || lease.ended) console.log(`[worker] lease nudges job=${job.id}`, lease);
   }
 });
 

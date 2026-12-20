@@ -69,3 +69,9 @@ export const MAX_UNITS_PER_FILE = 2000;
 export const MAX_TOWER_FLOORS = 120;
 export const MAX_MEDIA_BYTES = 4 * 1024 * 1024;
 export const MEDIA_TYPES = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
+
+/** M11 leases: active until renewed (a new lease follows), ended (moved out) or cancelled. */
+export const LEASE_STATUSES = ["active", "renewed", "ended", "cancelled"] as const;
+export type LeaseStatus = (typeof LEASE_STATUSES)[number];
+/** Days before a lease ends when its agent is nudged to talk renewal. */
+export const LEASE_RENEWAL_DAYS = 60;

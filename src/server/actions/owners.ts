@@ -1,8 +1,8 @@
 "use server";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { record } from "@/server/audit";
-import { units } from "@/server/db/schema";
+import { leases, units } from "@/server/db/schema";
 import { getUnitRow, saveUnit, unitInput } from "@/server/domain/inventory";
 import {
   createOwner,
@@ -108,6 +108,12 @@ export const setListingStatusAction = defineAction({
     if (input.status === "sold" && u.listingKind !== "resale")
       throw new ValidationError("Only resale homes can be marked sold.");
     if (u.status === input.status) return { id: u.id };
+    const [active] = await tx
+      .select({ id: leases.id })
+      .from(leases)
+      .where(and(eq(leases.unitId, u.id), eq(leases.status, "active")))
+      .limit(1);
+    if (active) throw new ValidationError("This home has a lease. End or renew the lease instead.");
     await tx
       .update(units)
       .set({ status: input.status, holdUntil: null, holdBy: null, holdNote: null })

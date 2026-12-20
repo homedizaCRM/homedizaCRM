@@ -6,12 +6,14 @@ import { PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip } from "@/components/crm/status-chip";
 import { AddProjectButton, DeveloperTable, UnitBrowser } from "@/components/inventory/lists";
+import { LeaseList } from "@/components/inventory/leases";
 import { OwnerList } from "@/components/inventory/owners";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
 import { canSeeOwners } from "@/server/policy";
 import { developerList, projectList, unitList } from "@/server/queries/inventory";
+import { LEASE_VIEWS, leaseList } from "@/server/queries/leases";
 import { ownerList } from "@/server/queries/owners";
 import { cn } from "@/lib/cn";
 import { formatBhk, formatDate } from "@/lib/format";
@@ -20,14 +22,14 @@ import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Inventory" };
 
-const TABS = ["projects", "units", "owners", "developers"] as const;
+const TABS = ["projects", "units", "owners", "leases", "developers"] as const;
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" ? v : "");
 
 export default async function InventoryPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const ctx = await load(() => getTenantContext());
-  const shown = TABS.filter((k) => k !== "owners" || canSeeOwners(ctx));
+  const shown = TABS.filter((k) => (k !== "owners" && k !== "leases") || canSeeOwners(ctx));
   const tab = shown.find((x) => x === sp.tab) ?? "projects";
   const t = await getTranslations("inventory");
   const tabs = (
@@ -82,6 +84,19 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             q,
           }}
         />
+      </>
+    );
+  }
+
+  if (tab === "leases") {
+    const view = LEASE_VIEWS.find((v) => v === sp.view) ?? "active";
+    const data = await load(() => leaseList.run({ view }));
+    const tz = await getTranslations("leases");
+    return (
+      <>
+        <PageHeader eyebrow={t("tabs.leases")} title={t("title")} description={tz("subtitle")} />
+        {tabs}
+        <LeaseList d={data} />
       </>
     );
   }

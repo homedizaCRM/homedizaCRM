@@ -783,6 +783,19 @@ export function useActivityLabel() {
         return ta("whatsapp", { template: str("template") });
       case "shared":
         return ta("shared", { count: typeof data.count === "number" ? data.count : 0 });
+      case "lease": {
+        const event = str("event");
+        return ta(
+          event === "renewed"
+            ? "leaseRenewed"
+            : event === "ended"
+              ? "leaseEnded"
+              : event === "cancelled"
+                ? "leaseCancelled"
+                : "leaseSigned",
+          { unit: str("unit"), date: str("endOn") ? formatDate(str("endOn")) : "" },
+        );
+      }
       case "updated":
       case "reassigned":
       case "note_added":

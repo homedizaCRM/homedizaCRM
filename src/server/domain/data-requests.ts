@@ -15,6 +15,7 @@ import {
   inboundLeads,
   leadImportRows,
   leads,
+  leases,
   messages,
   notes,
   notifications,
@@ -282,6 +283,14 @@ export async function eraseForRequest(
       .update(leads)
       .set({ custom: {}, tags: [], lostReason: null })
       .where(inArray(leads.id, ids));
+    // Leases stay as the firm's record of the let (rent, term, brokerage); free text goes.
+    counts.leases = (
+      await tx
+        .update(leases)
+        .set({ notes: null, endReason: null })
+        .where(inArray(leases.leadId, ids))
+        .returning({ id: leases.id })
+    ).length;
     if (booked.length)
       await tx
         .update(bookings)
@@ -294,6 +303,9 @@ export async function eraseForRequest(
         .set({ deletedAt: sql`coalesce(${leads.deletedAt}, ${now})` })
         .where(inArray(leads.id, removable));
   }
+
+  // As a landlord: lease notes about their homes go too.
+  await tx.update(leases).set({ notes: null, endReason: null }).where(eq(leases.ownerId, c));
 
   await tx
     .update(dataRequests)
@@ -388,6 +400,26 @@ export async function accessReport(tx: Tx, ctx: Ctx, requestId: string) {
     .from(units)
     .where(eq(units.ownerId, c.id))
     .orderBy(asc(units.createdAt));
+  const leaseRows = await tx
+    .select({
+      asTenant: sql<boolean>`${leases.leadId} IN (SELECT id FROM leads WHERE contact_id = ${c.id})`,
+      status: leases.status,
+      society: units.society,
+      locality: units.locality,
+      startOn: leases.startOn,
+      endOn: leases.endOn,
+      rentPaise: leases.rentPaise,
+      depositPaise: leases.depositPaise,
+    })
+    .from(leases)
+    .innerJoin(units, eq(units.id, leases.unitId))
+    .where(
+      or(
+        eq(leases.ownerId, c.id),
+        sql`${leases.leadId} IN (SELECT id FROM leads WHERE contact_id = ${c.id})`,
+      ),
+    )
+    .orderBy(asc(leases.startOn));
   const noteCount = ids.length
     ? ((
         await tx
@@ -437,6 +469,16 @@ export async function accessReport(tx: Tx, ctx: Ctx, requestId: string) {
       rentRupees: u.rentPaise === null ? null : Number(u.rentPaise / 100n),
       priceRupees: u.pricePaise === null ? null : Number(u.pricePaise / 100n),
       listedAt: u.createdAt.toISOString(),
+    })),
+    leases: leaseRows.map((l) => ({
+      role: l.asTenant ? "tenant" : "landlord",
+      status: l.status,
+      society: l.society,
+      locality: l.locality,
+      startOn: l.startOn,
+      endOn: l.endOn,
+      rentRupees: Number(l.rentPaise / 100n),
+      depositRupees: Number(l.depositPaise / 100n),
     })),
   };
 }

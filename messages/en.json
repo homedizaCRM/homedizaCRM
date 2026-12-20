@@ -415,7 +415,11 @@
       "visit_updated": "Site visit {status}",
       "call": "Call · {outcome}",
       "whatsapp": "WhatsApp · {template}",
-      "shared": "Shared {count, plural, one {# home} other {# homes}}"
+      "shared": "Shared {count, plural, one {# home} other {# homes}}",
+      "leaseSigned": "Lease signed for {unit}, until {date}",
+      "leaseRenewed": "Lease renewed for {unit}, until {date}",
+      "leaseEnded": "Lease ended for {unit}",
+      "leaseCancelled": "Lease cancelled for {unit}"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -1011,6 +1015,7 @@
       "projects": "Projects",
       "units": "Units",
       "owners": "Owners",
+      "leases": "Leases",
       "developers": "Developers"
     },
     "addProject": "Add project",
@@ -1769,7 +1774,9 @@
       "invoice_overdue": "Invoice overdue",
       "billing": "Your HomedizaCRM plan",
       "booking_tentative": "Tentative booking waiting 3+ days: confirm or cancel",
-      "visit_feedback": "Site visit 3+ days ago has no outcome"
+      "visit_feedback": "Site visit 3+ days ago has no outcome",
+      "lease_renewal": "Lease ends within 60 days: talk renewal",
+      "lease_ended": "Lease term is over: renew it or record the move-out"
     }
   },
   "publicForm": {
@@ -2364,6 +2371,88 @@
       "openExisting": "Open their page",
       "create": "Add owner",
       "save": "Save"
+    },
+    "recordLease": "Record a lease"
+  },
+  "leases": {
+    "subtitle": "Homes your firm has let: who lives there, the rent, and when each lease ends.",
+    "views": "Show leases",
+    "view": {
+      "active": "Active",
+      "ending": "Ending soon",
+      "past": "Past"
+    },
+    "kpi": {
+      "active": "Active leases",
+      "ending": "Ending in {days} days",
+      "rent": "Monthly rent let",
+      "brokerage": "Lease brokerage {fy}"
+    },
+    "cols": {
+      "home": "Home",
+      "tenant": "Tenant",
+      "rent": "Rent / month",
+      "term": "Term",
+      "status": "Status",
+      "actions": "Actions"
+    },
+    "status": {
+      "active": "Active",
+      "renewed": "Renewed",
+      "ended": "Moved out",
+      "cancelled": "Cancelled"
+    },
+    "emptyTitle": "No leases here",
+    "empty": {
+      "active": "When a rental home is let, record the lease from the owner's page.",
+      "ending": "No lease ends in the next 60 days.",
+      "past": "Ended and renewed leases show here."
+    },
+    "ownerLine": "Owner {name}",
+    "hiddenTenant": "A tenant",
+    "letTo": "Let to <lead>{name}</lead> until {date}",
+    "letUntil": "Let until {date}",
+    "endsIn": "{days, plural, one {Ends in # day} other {Ends in # days}}",
+    "endsToday": "Ends today",
+    "overdue": "Term over",
+    "renew": "Renew",
+    "end": "End lease",
+    "form": {
+      "title": "Record a lease",
+      "body": "The home is marked rented and the tenant's enquiry is marked won.",
+      "tenant": "Tenant",
+      "pickTenant": "Pick the tenant's enquiry",
+      "noTenants": "No open enquiries you can see",
+      "tenantRent": "{name} (looking to rent)",
+      "startOn": "Starts on",
+      "months": "Months",
+      "monthsHint": "11 months is usual for leave and licence",
+      "endsOn": "Ends on {date}",
+      "rent": "Monthly rent",
+      "rentHint": "For example 25000 or 25k",
+      "deposit": "Security deposit",
+      "lockIn": "Lock-in (months)",
+      "notice": "Notice (months)",
+      "escalation": "Yearly increase (%)",
+      "escalationHint": "Suggests the rent when you renew",
+      "brokerage": "Brokerage",
+      "brokerageOwner": "From the owner",
+      "brokerageTenant": "From the tenant",
+      "brokerageHint": "Often one month's rent or half a month from each side.",
+      "notes": "Notes",
+      "save": "Record lease",
+      "cancel": "Cancel",
+      "renewTitle": "Renew the lease",
+      "renewBody": "The new term starts the day after this one ends. Current rent: {rent}.",
+      "renewSave": "Renew lease",
+      "endTitle": "End the lease",
+      "endBody": "The home goes back on the market as available.",
+      "outcome": "What happened",
+      "outcomeEnded": "Tenant moved out",
+      "outcomeCancelled": "Lease cancelled",
+      "endedOn": "Move-out date",
+      "reason": "Reason (optional)",
+      "endSave": "End lease"
     }
   }
 }

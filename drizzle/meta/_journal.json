@@ -162,6 +162,13 @@
       "when": 1797749716750,
       "tag": "0022_m11_owners_rentals",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797750772767,
+      "tag": "0023_m11_leases",
+      "breakpoints": true
     }
   ]
 }

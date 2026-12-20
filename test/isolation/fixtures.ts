@@ -16,6 +16,7 @@ import {
   calls,
   towers,
   units,
+  leases,
   priceSheets,
   projectMedia,
   smartLists,
@@ -407,6 +408,21 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       depositPaise: 1_00_000_00n,
       ownerId: ownerContactId,
     });
+    const leaseId = uuidv7();
+    await tx.insert(leases).values({
+      id: leaseId,
+      tenantId,
+      unitId: rentalUnitId,
+      ownerId: ownerContactId,
+      leadId,
+      agentId: owner.userId,
+      startOn: "2026-06-01",
+      endOn: "2027-04-30",
+      months: 11,
+      rentPaise: 25_000_00n,
+      notes: `${marker} lease note`,
+      createdBy: owner.userId,
+    });
     const priceSheetId = uuidv7();
     await tx.insert(priceSheets).values({
       id: priceSheetId,
@@ -676,6 +692,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       unitId,
       ownerContactId,
       rentalUnitId,
+      leaseId,
       priceSheetId,
       mediaId,
       shareId,

@@ -63,6 +63,7 @@ export const activityKind = pgEnum("activity_kind", [
   "call",
   "whatsapp",
   "shared",
+  "lease",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

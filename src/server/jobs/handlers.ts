@@ -1,5 +1,5 @@
 import "server-only";
-import { and, eq, inArray, isNotNull, isNull, lt, notExists, or, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
 import { record } from "@/server/audit";
 import { verifyAuditChain } from "@/server/audit/verify";
 import { withTenant } from "@/server/db/client";
@@ -17,6 +17,7 @@ import {
   leadImports,
   bookings,
   leads,
+  leases,
   shareLinks,
   dataRequests,
   tenantSettings,
@@ -25,6 +26,7 @@ import {
 import { deleteObject } from "@/server/storage";
 import { DATA_REQUEST_KEEP_MONTHS } from "@/lib/data-requests";
 import { PICKUP_RETENTION_DAYS } from "@/lib/followup-options";
+import { istDateKey } from "@/lib/format";
 
 /** Days after an invite expires, is accepted or revoked before its encrypted email is deleted. */
 export const INVITE_RETENTION_DAYS = 30;
@@ -40,6 +42,7 @@ export const SHARE_LINK_DAYS = 90;
 export type SweepResult = {
   invitesDeleted: number;
   leadsPurged: number;
+  leasesDeleted: number;
   dataRequestsDeleted: number;
   contactsPurged: number;
   importRowsDeleted: number;
@@ -83,6 +86,17 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
     const closedCutoff = new Date(now);
     closedCutoff.setMonth(closedCutoff.getMonth() - months);
 
+    // Leases (M11) over for longer than the firm keeps closed leads; active ones stay.
+    const oldLeases = await tx
+      .delete(leases)
+      .where(
+        and(
+          ne(leases.status, "active"),
+          sql`coalesce(${leases.endedOn}, ${leases.endOn}) < ${istDateKey(closedCutoff)}`,
+        ),
+      )
+      .returning({ id: leases.id });
+
     // Leads: deleted/merged more than 30 days ago, or closed (won/lost) longer than the firm keeps them.
     const purge = await tx
       .select({ id: leads.id })
@@ -100,6 +114,13 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
               .select({ one: sql`1` })
               .from(bookings)
               .where(eq(bookings.leadId, leads.id)),
+          ),
+          // A tenant's lead stays while a lease that is still kept refers to it.
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(leases)
+              .where(eq(leases.leadId, leads.id)),
           ),
         ),
       );
@@ -145,6 +166,12 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
                   .select({ one: sql`1` })
                   .from(units)
                   .where(eq(units.ownerId, contacts.id)),
+              ),
+              notExists(
+                tx
+                  .select({ one: sql`1` })
+                  .from(leases)
+                  .where(eq(leases.ownerId, contacts.id)),
               ),
             ),
           ),
@@ -232,6 +259,7 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       dataRequestsDeleted: oldRequests.length,
       invitesDeleted: removed.length,
       leadsPurged: ids.length,
+      leasesDeleted: oldLeases.length,
       contactsPurged: orphans.length,
       importRowsDeleted: rows.length,
       filesDeleted,
