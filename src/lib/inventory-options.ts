@@ -16,14 +16,7 @@ export type PropertyType = (typeof PROPERTY_TYPES)[number];
 export const LISTING_KINDS = ["primary", "resale"] as const;
 export type ListingKind = (typeof LISTING_KINDS)[number];
 
-export const UNIT_STATUSES = [
-  "available",
-  "hold",
-  "blocked",
-  "booked",
-  "sold",
-  "rented",
-] as const;
+export const UNIT_STATUSES = ["available", "hold", "blocked", "booked", "sold", "rented"] as const;
 export type UnitStatus = (typeof UNIT_STATUSES)[number];
 
 /** Statuses an owner's (resale or rental) listing can be set to by hand. */
