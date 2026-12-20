@@ -8,6 +8,8 @@ import {
   buyerPortalCodes,
   paymentReminders,
   invoiceFollowups,
+  salesTargets,
+  incentives,
   buyerPortalLinks,
   buyerPortalSessions,
   inboundLeads,
@@ -698,6 +700,28 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       tdsPaise: 50_000n,
       createdBy: owner.userId,
     });
+    // M23: a target and a pending incentive for the agent.
+    await tx.insert(salesTargets).values({
+      tenantId,
+      userId: agent.userId,
+      month: "2026-12-01",
+      visits: 12,
+      bookings: 2,
+      valuePaise: 20_000_000_00n,
+      setBy: owner.userId,
+    });
+    const incentiveId = uuidv7();
+    await tx.insert(incentives).values({
+      id: incentiveId,
+      tenantId,
+      userId: agent.userId,
+      month: "2026-12-01",
+      kind: "booking",
+      bookingId,
+      basePaise: 10_000_000n,
+      shareBps: 1000,
+      amountPaise: 1_000_000n,
+    });
     // M22: a collection follow-up note on the issued invoice.
     await tx.insert(invoiceFollowups).values({
       tenantId,
@@ -834,6 +858,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       draftInvoiceId,
       invoiceLineId,
       invoicePaymentId,
+      incentiveId,
       membershipId,
       teamId,
       inviteId,

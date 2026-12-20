@@ -17,3 +17,4 @@ export * from "./sharing";
 export * from "./channel";
 export * from "./buyer-portal";
 export * from "./payment-reminders";
+export * from "./targets";

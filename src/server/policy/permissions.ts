@@ -55,6 +55,10 @@ export const PERMISSIONS = [
   "invoice.manage",
   // Reports (M8)
   "report.read",
+  // Team targets and incentives (M23)
+  "target.read",
+  "target.manage",
+  "incentive.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -137,5 +141,8 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "channel.payout",
     ],
   },
-  { key: "reports", permissions: ["report.read"] },
+  {
+    key: "reports",
+    permissions: ["report.read", "target.read", "target.manage", "incentive.manage"],
+  },
 ];

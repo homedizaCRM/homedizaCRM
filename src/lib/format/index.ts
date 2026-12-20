@@ -148,6 +148,16 @@ export function formatDateTime(d: Date | string | number): string {
 }
 
 /** Calendar date (YYYY-MM-DD) of an instant in India. */
+/** "2026-12" → "December 2026". */
+export function formatMonth(month: string): string {
+  const [y, m] = month.split("-").map(Number) as [number, number];
+  return new Intl.DateTimeFormat("en-IN", {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(Date.UTC(y, m - 1, 1)));
+}
+
 export function istDateKey(d: Date | string | number): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
     timeZone: TZ,

@@ -22,6 +22,7 @@ import { PayoutStatusChip, RegistrationChip } from "@/components/channel/channel
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { AgeChip, AgeingTiles } from "@/components/bookings/collections";
+import { IncentiveStatusChip, Progress } from "@/components/team/team";
 import { ReportSamples } from "@/components/design/report-samples";
 import { MatchingSamples } from "@/components/design/matching-samples";
 import { RentalSamples } from "@/components/design/rental-samples";
@@ -620,6 +621,27 @@ export default async function DesignPage() {
             <AgeChip bucket="d1_30" days={12} />
             <AgeChip bucket="d61_90" days={74} />
             <StatusChip tone="amber">Follow up today</StatusChip>
+          </div>
+        </Section>
+
+        <Section title="Team targets and incentives" id="team">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Progress bars (M23) always show their numbers as text too; the bar fills brand green and
+            darkens at 100%. Incentive status: amber = waiting for approval, sky = approved, emerald
+            = paid, neutral = cancelled.
+          </p>
+          <Card>
+            <CardBody className="grid gap-4 sm:grid-cols-3">
+              <Progress label="Site visits done" done={9} target={12} />
+              <Progress label="Bookings" done={2} target={2} />
+              <Progress label="Booking value" done={4} target={null} />
+            </CardBody>
+          </Card>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <IncentiveStatusChip status="pending" />
+            <IncentiveStatusChip status="approved" />
+            <IncentiveStatusChip status="paid" />
+            <IncentiveStatusChip status="cancelled" />
           </div>
         </Section>
 

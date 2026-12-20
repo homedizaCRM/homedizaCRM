@@ -61,7 +61,8 @@
     "account": "Account",
     "profile": "Profile and security",
     "signOut": "Sign out",
-    "skipToContent": "Skip to content"
+    "skipToContent": "Skip to content",
+    "team": "Team"
   },
   "search": {
     "placeholder": "Search leads, units and projects",
@@ -1441,7 +1442,10 @@
     "invoice_manage": "Raise and track invoices",
     "report_read": "See reports",
     "channel_manage": "Set up channel partners, release or extend their claims on buyers",
-    "channel_payout": "Pay channel partners"
+    "channel_payout": "Pay channel partners",
+    "target_read": "See team targets",
+    "target_manage": "Set team members' targets",
+    "incentive_manage": "Approve and pay incentives"
   },
   "settings": {
     "title": "Settings",
@@ -3504,6 +3508,83 @@
         "received": "Paid on",
         "tdsAmount": "TDS"
       }
+    }
+  },
+  "team": {
+    "title": "Team",
+    "subtitle": "Monthly targets, who is ahead, and incentives.",
+    "tabs": {
+      "targets": "Targets",
+      "incentives": "Incentives"
+    },
+    "prevMonth": "Previous month",
+    "nextMonth": "Next month",
+    "metric": {
+      "visits": "Site visits done",
+      "bookings": "Bookings",
+      "value": "Booking value"
+    },
+    "teamTarget": "Team target {n}",
+    "ofTarget": "{done} of {target}",
+    "noTarget": "No target",
+    "percent": "{n}% of target",
+    "copyLast": "Copy last month's targets",
+    "copied": "{n, plural, =0 {Nothing to copy: everyone has a target, or last month had none.} one {Copied # target.} other {Copied # targets.}}",
+    "nobody": "No one in your team sells yet. Invite sales staff in Settings → Members.",
+    "rank": "Rank {n}",
+    "you": "you",
+    "incentiveChip": "Incentive {amount}",
+    "setTarget": "Set target",
+    "editTarget": "Change target",
+    "setTargetFor": "Set target for {name}",
+    "targetTitle": "{name}: target for {month}",
+    "targetHint": "Leave a box empty for no target. Visits count when marked done; bookings and value count confirmed bookings this person closed, by booking date.",
+    "saveTarget": "Save target",
+    "myMonth": "Your {month}",
+    "seeTeam": "See the team",
+    "myIncentive": "Incentive this month so far: {amount}",
+    "incentives": {
+      "status": {
+        "pending": "Waiting for approval",
+        "approved": "Approved",
+        "paid": "Paid",
+        "cancelled": "Cancelled"
+      },
+      "planTitle": "Incentive plan",
+      "enabled": "Pay incentives on bookings",
+      "share": "Share of the brokerage to the closing agent (%)",
+      "bonus": "Bonus for meeting the month's booking-value target (₹)",
+      "planHint": "Work out each month after bookings are in. You can work it out again: waiting amounts follow changes, approved and paid ones never change.",
+      "savePlan": "Save plan",
+      "saved": "Saved.",
+      "planSummary": "Your firm pays {share}% of the brokerage on each booking you close{hasBonus, select, yes { and a {bonus} bonus for meeting your booking-value target} other {}}.",
+      "planOff": "Your firm hasn't set up incentives yet.",
+      "workOut": "Work out {month}",
+      "workedOut": "{added} added, {updated} updated, {cancelled} cancelled, {bonuses} bonuses.",
+      "listTitle": "Incentives for {month}",
+      "total": "Total {amount}",
+      "approveAll": "{n, plural, one {Approve # waiting} other {Approve all # waiting}}",
+      "emptyManage": "Nothing yet. Save the plan, then press Work out.",
+      "empty": "No incentives for you this month yet.",
+      "paidButCancelled": "Booking cancelled after payment",
+      "bonusLine": "Target bonus (booking value target {target})",
+      "shareLine": "{share}% of {base} brokerage",
+      "paidOn": "Paid {date}",
+      "reason": {
+        "booking_cancelled": "The booking was cancelled.",
+        "booking_changed": "The booking is no longer confirmed in this month.",
+        "target_not_met": "The target is no longer met."
+      },
+      "markPaid": "Mark paid",
+      "markPaidFor": "Mark {name}'s incentive paid",
+      "cancel": "Cancel",
+      "cancelFor": "Cancel {name}'s incentive",
+      "payTitle": "Mark incentive paid",
+      "paidOnLabel": "Paid on",
+      "reference": "Reference",
+      "referenceHint": "Salary run or UTR",
+      "cancelTitle": "Cancel this incentive",
+      "cancelReason": "Why"
     }
   }
 }

@@ -3,7 +3,12 @@
  * Pure functions only: callers pass a resolved context, so this is easy to test.
  */
 import { sql, type SQL, type AnyColumn } from "drizzle-orm";
-import { ASSIGNABLE_ROLES, DEFAULT_ROLE_PERMISSIONS, MFA_REQUIRED_ROLES } from "./defaults";
+import {
+  ASSIGNABLE_ROLES,
+  DEFAULT_ROLE_PERMISSIONS,
+  FREE_SEAT_ROLES,
+  MFA_REQUIRED_ROLES,
+} from "./defaults";
 import { isPermission, type Permission, type Role } from "./permissions";
 
 export * from "./permissions";
@@ -116,6 +121,26 @@ export function ownerScope(s: PolicySubject, ownerColumn: AnyColumn): SQL {
     )})))`;
   }
   return sql`${ownerColumn} = ${s.userId}`;
+}
+
+/**
+ * M23: whose targets and progress the subject sees on the Team page. Incentive staff (Accounts)
+ * see everyone, because they pay everyone; others follow their lead scope (own, team or all).
+ */
+export function targetScope(s: PolicySubject, userColumn: AnyColumn): SQL {
+  if (can(s, "incentive.manage")) return sql`true`;
+  return ownerScope(s, userColumn);
+}
+
+/** M23: outside channel partners don't get sales targets or incentives from the firm. */
+export function canHaveTargets(role: Role): boolean {
+  return !FREE_SEAT_ROLES.includes(role);
+}
+
+/** M23: incentive amounts are seen by incentive staff for everyone, by others for themselves. */
+export function incentiveScope(s: PolicySubject, userColumn: AnyColumn): SQL {
+  if (can(s, "incentive.manage")) return sql`true`;
+  return sql`${userColumn} = ${s.userId}`;
 }
 
 /**

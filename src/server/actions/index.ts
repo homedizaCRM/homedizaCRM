@@ -32,3 +32,4 @@ import "./channel-partners";
 import "./buyer-portal";
 import "./payment-reminders";
 import "./collections";
+import "./targets";

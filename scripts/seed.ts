@@ -43,6 +43,7 @@ import {
   commissionRules,
   invoices,
   invoiceFollowups,
+  salesTargets,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -60,6 +61,12 @@ import { addPartnerLink, createInventoryShare } from "@/server/domain/sharing";
 import { createBuyerLink } from "@/server/domain/buyer-portal";
 import { saveReminderSettings } from "@/server/domain/payment-reminders";
 import { addFollowup } from "@/server/domain/collections";
+import {
+  saveIncentivePlan,
+  setTarget,
+  thisMonth,
+  workOutIncentives,
+} from "@/server/domain/targets";
 import { registerBuyer } from "@/server/domain/channel-partners";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
@@ -89,6 +96,7 @@ import { createOwner } from "@/server/domain/owners";
 import { createLease } from "@/server/domain/leases";
 import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
+import { monthStart } from "@/lib/targets";
 import {
   newSourceToken,
   processInbound,
@@ -1051,6 +1059,66 @@ async function seedWorkflows() {
  * buyers: one protected, one who booked (a payout is due) and one whose protection ended.
  */
 /** M20: a buyer page link on Kiran Chauhan's booking, so staff can open and copy it. */
+/**
+ * M23: this month's targets for the sales team, a 10 % incentive plan with a ₹25,000 target bonus,
+ * and the month worked out (waiting for approval), so the Team page and Today card have numbers.
+ */
+async function seedTargets() {
+  const accounts = SEED_USERS.find((u) => u.key === "accounts")!;
+  const manager = SEED_USERS.find((u) => u.key === "manager")!;
+  const accountsId = await ensureUser(accounts.email, accounts.name);
+  const managerId = await ensureUser(manager.email, manager.name);
+  const tenantId = SEED_TENANT_ID;
+  const ids: Record<string, string> = {};
+  for (const key of ["manager", "agent", "agent2"] as const) {
+    const u = SEED_USERS.find((x) => x.key === key)!;
+    ids[key] = await ensureUser(u.email, u.name);
+  }
+  const made = await withTenant({ tenantId, userId: accountsId }, async (tx) => {
+    const [has] = await tx.select({ id: salesTargets.id }).from(salesTargets).limit(1);
+    if (has) return false;
+    const ctxFor = (userId: string, role: Role) => ({
+      userId,
+      role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions(role, [], []),
+      tenantId,
+    });
+    const actorFor = (userId: string): AuditActor => ({
+      tenantId,
+      userId,
+      kind: "system",
+      requestId: "seed",
+    });
+    const month = monthStart(thisMonth())!;
+    const mgr = ctxFor(managerId, "owner");
+    for (const [key, visits, bookingsN, value] of [
+      ["manager", 6, 1, "1.5 Cr"],
+      ["agent", 12, 2, "3 Cr"],
+      ["agent2", 10, 1, "1.5 Cr"],
+    ] as const) {
+      await setTarget(tx, mgr, actorFor(managerId), {
+        userId: ids[key]!,
+        month,
+        visits,
+        bookings: bookingsN,
+        value: parseINR(value)!,
+      });
+    }
+    await saveIncentivePlan(tx, actorFor(accountsId), {
+      enabled: true,
+      share: 1000,
+      bonus: 25_000_00n,
+    });
+    await workOutIncentives(tx, ctxFor(accountsId, "accounts"), actorFor(accountsId), { month });
+    return true;
+  });
+  if (made)
+    console.log(
+      "Added this month's sales targets, a 10% incentive plan and this month's incentives to approve.",
+    );
+}
+
 /**
  * M22: Kiran's brokerage invoice is part paid (with TDS, certificate awaited) and overdue, with a
  * follow-up note: the Collections tab has something in every section.
@@ -2389,7 +2457,7 @@ async function main() {
     await seedChannelPartners();
     await seedBuyerPortal();
     await seedCollections();
-    await seedCollections();
+    await seedTargets();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2566,6 +2634,7 @@ async function main() {
   await seedChannelPartners();
   await seedBuyerPortal();
   await seedCollections();
+  await seedTargets();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

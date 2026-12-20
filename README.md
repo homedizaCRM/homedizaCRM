@@ -34,6 +34,7 @@ changing anything.
 | **M20 Buyer portal**          | Each buyer who books gets a private page with their flat, payment schedule (paid and due), receipts and shared documents; they open it with a secret link and the last 4 mobile digits or an emailed code                                                                            | **Done** |
 | **M21 Payment reminders**     | Buyers get a WhatsApp or email reminder before each instalment falls due and while it is overdue, with the amount and their buyer page link; staff can send one by hand, pause a booking, and download a payment statement PDF                                                       | **Done** |
 | **M22 Brokerage collections** | One Collections tab: what each developer or client owes, by age (not due, 1–30, 31–60, 61–90, 90+ days late); follow-up notes with promised dates and a reminder; brokerage not billed yet; TDS certificates awaited; statement of account PDF per developer; CSV export for your CA | **Done** |
+| **M23 Team targets**          | Monthly targets per person (site visits, bookings, booking value) with a leaderboard; agents see their month on Today; incentives worked out from confirmed bookings (a share of the brokerage plus an optional bonus), approved and marked paid by Accounts                         | **Done** |
 
 ## Run it locally
 
@@ -502,6 +503,40 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M23 team targets)
+
+**Open it**: **Team** in the sidebar (on a phone: **More → Team**). Owners, Admins, Sales
+managers, Accounts, agents and telecallers can open it; channel partners can't.
+
+**Targets tab.** Use the arrows by the month to look back (future months are hidden).
+
+- Each row shows a person's site visits done, bookings and booking value against their target,
+  with a bar and their rank. The top cards add up the team.
+- Managers (and Owner, Admin) press **Set target** (or **Change target**) on a row and fill in
+  **Site visits done**, **Bookings** and **Booking value**. Leave a box empty for no target.
+- **Copy last month's targets** fills in everyone who has no target yet this month.
+- Managers see their own team. Agents and telecallers see where they stand.
+
+**Incentives tab.**
+
+- Accounts, Owner and Admin set the **Incentive plan**: switch on **Pay incentives on bookings**,
+  the **share of the brokerage** for the agent who closed the booking (for example 10%) and an
+  optional **bonus** for meeting the month's booking-value target. Press **Save plan**.
+- Press **Work out** (for example **Work out December 2026**) after the month's bookings are in.
+  You can press it again: waiting amounts follow changes, approved and paid ones never change.
+- **Approve all N waiting**, then **Mark paid** on each one with the date and a reference (salary
+  run or UTR). **Cancel** takes one off with a reason. Nobody can approve their own incentive.
+- If a booking is cancelled, its waiting or approved incentive is cancelled too. A paid one is
+  flagged so you can recover it.
+- Everyone else sees only their own incentive.
+
+**On Today**, anyone with a target this month gets a **Your month** card with their progress.
+
+**Try it.** Sign in as `manager@sabarmati.example.com` and open **Team**: change Pooja Trivedi's
+bookings target. Then sign in as `accounts@sabarmati.example.com`, open **Team → Incentives**,
+approve the three waiting incentives and mark one paid. The live demo was updated without
+re-seeding, so there set a few targets and the plan first, then press **Work out**.
 
 ## What to click (M22 brokerage collections)
 

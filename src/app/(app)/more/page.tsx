@@ -1,4 +1,12 @@
-import { BarChart3, ChevronRight, Handshake, Palette, Settings, UserRound } from "lucide-react";
+import {
+  BarChart3,
+  ChevronRight,
+  Handshake,
+  Palette,
+  Settings,
+  Trophy,
+  UserRound,
+} from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
@@ -14,6 +22,7 @@ export default async function MorePage() {
   const t = await getTranslations("nav");
   const items = [
     can(ctx, "booking.read") && { href: "/bookings", label: t("bookings"), icon: Handshake },
+    can(ctx, "target.read") && { href: "/team", label: t("team"), icon: Trophy },
     can(ctx, "report.read") && { href: "/reports", label: t("reports"), icon: BarChart3 },
     (can(ctx, "settings.read") || can(ctx, "user.read")) && {
       href: "/settings",

@@ -15,6 +15,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
 import { DEFAULT_REMINDER_SETTINGS, type ReminderSettings } from "@/lib/payment-reminders";
+import { DEFAULT_INCENTIVE_PLAN, type IncentivePlan } from "@/lib/targets";
 
 export const tenantKind = pgEnum("tenant_kind", ["broker", "mandate_broker", "developer"]);
 
@@ -121,6 +122,8 @@ export const tenantSettings = pgTable(
       .$type<ReminderSettings>()
       .notNull()
       .default(DEFAULT_REMINDER_SETTINGS),
+    /** M23: share of brokerage paid to the closing agent, and a bonus for meeting the target. */
+    incentivePlan: jsonb().$type<IncentivePlan>().notNull().default(DEFAULT_INCENTIVE_PLAN),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],

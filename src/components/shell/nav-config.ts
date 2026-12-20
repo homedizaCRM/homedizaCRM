@@ -5,12 +5,13 @@ import {
   Handshake,
   MapPinned,
   Settings,
+  Trophy,
   Users,
   type LucideIcon,
 } from "lucide-react";
 
 export type NavKey =
-  "today" | "leads" | "inventory" | "visits" | "bookings" | "reports" | "settings";
+  "today" | "leads" | "inventory" | "visits" | "bookings" | "team" | "reports" | "settings";
 
 export const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: "today", href: "/today", icon: CalendarCheck2 },
@@ -18,6 +19,7 @@ export const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: "inventory", href: "/inventory", icon: Building2 },
   { key: "visits", href: "/visits", icon: MapPinned },
   { key: "bookings", href: "/bookings", icon: Handshake },
+  { key: "team", href: "/team", icon: Trophy },
   { key: "reports", href: "/reports", icon: BarChart3 },
   { key: "settings", href: "/settings", icon: Settings },
 ];

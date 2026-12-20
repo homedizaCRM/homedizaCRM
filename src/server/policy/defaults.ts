@@ -33,6 +33,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "booking.read",
     "booking.manage",
     "report.read",
+    // M23: managers set their team's monthly targets.
+    "target.read",
+    "target.manage",
   ],
   sales_agent: [
     "app.access",
@@ -49,6 +52,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "owner.read",
     "owner.manage",
     "booking.read",
+    "target.read",
   ],
   // Telecallers work their own queue and call through the bridge; numbers stay masked.
   telecaller: [
@@ -61,6 +65,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "visit.manage",
     "inventory.read",
     "owner.read",
+    "target.read",
   ],
   accounts: [
     "app.access",
@@ -79,6 +84,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     // M19: accounts pays channel partners.
     "channel.payout",
     "report.read",
+    // M23: accounts approves and pays incentives.
+    "target.read",
+    "incentive.manage",
   ],
   // External partner: registers buyers, sees only what they registered, reads inventory.
   channel_partner: ["app.access", "channel.lead.register", "lead.read", "inventory.read"],

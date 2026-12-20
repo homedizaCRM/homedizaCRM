@@ -15,6 +15,7 @@ function allowedNav(s: PolicySubject): NavKey[] {
   if (can(s, "inventory.read")) out.push("inventory");
   if (can(s, "visit.read")) out.push("visits");
   if (can(s, "booking.read")) out.push("bookings");
+  if (can(s, "target.read")) out.push("team");
   if (can(s, "report.read")) out.push("reports");
   if (
     can(s, "settings.read") ||
