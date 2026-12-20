@@ -96,7 +96,8 @@ Do **not** add the Supabase password, `DATABASE_ADMIN_URL`, `MIGRATION_DATABASE_
   `AUTH_DATABASE_URL` for `homediza_auth` (**transaction pooler, port 6543**), and
   `DATABASE_CA_CERT=supabase`.
 - **APP_URL** is optional on Vercel: it falls back to `https://$VERCEL_PROJECT_PRODUCTION_URL`. Set
-  it if you add a custom domain. Sign-in works on the production URL only, not on preview URLs.
+  it if you add a custom domain. Sign-in works on that address only: the sign-in pages on any other
+  address (the `*.vercel.app` alias, previews) send you there.
 - **`DATABASE_CA_CERT=supabase`** uses Supabase's public Root 2021 CA from `src/lib/known-cas.ts`
   (valid until 26 Apr 2031). A pasted PEM still works, in any layout (line breaks, `\n` or one line); `normalizePem()`
   rebuilds them, and connections verify the server with `rejectUnauthorized: true`.

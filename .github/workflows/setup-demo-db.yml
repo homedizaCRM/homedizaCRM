@@ -11,6 +11,11 @@ on:
         description: "Add the fictional sample firm (Sabarmati Realty)"
         type: boolean
         default: true
+      site_url:
+        description: "Website address (APP_URL) to test the sample sign-in on (needs the SEED_PASSWORD secret)"
+        type: string
+        required: false
+        default: "https://crm.homediza.com"
       staff_email:
         description: "Optional: email of an account already signed up on the site, to make Homediza staff (opens /platform)"
         type: string
@@ -69,6 +74,25 @@ jobs:
           # Passed as data, never pasted into the command line.
           PLATFORM_ADMIN_EMAIL: ${{ inputs.staff_email }}
         run: pnpm deploy:db ${{ inputs.seed && '--seed' || '' }}
+
+      # Signs in once as the sample owner with the SEED_PASSWORD secret and reports only whether it
+      # worked (the password is never printed). Skipped without the secret or a site URL.
+      - name: Check the sample sign-in on the website
+        if: ${{ inputs.seed && inputs.site_url != '' }}
+        env:
+          SEED_PASSWORD: ${{ secrets.SEED_PASSWORD }}
+          SITE_URL: ${{ inputs.site_url }}
+        run: |
+          if [ -z "$SEED_PASSWORD" ]; then echo "No SEED_PASSWORD secret: sign-in check skipped."; exit 0; fi
+          body=$(jq -n --arg p "$SEED_PASSWORD" '{email: "owner@sabarmati.example.com", password: $p}')
+          code=$(curl -s -o /dev/null -w '%{http_code}' -X POST "$SITE_URL/api/auth/sign-in/email" \
+            -H "Content-Type: application/json" -H "Origin: $SITE_URL" --data "$body")
+          case "$code" in
+            200) echo "Sign-in check: owner@sabarmati.example.com signs in with the SEED_PASSWORD secret." ;;
+            401) echo "::error::Sign-in check: the website refused the SEED_PASSWORD secret (HTTP 401)."; exit 1 ;;
+            429) echo "::warning::Sign-in check: too many attempts right now (HTTP 429); try again in 15 minutes." ;;
+            *) echo "::warning::Sign-in check: unexpected HTTP $code from $SITE_URL." ;;
+          esac
 
       - name: Remove settings file
         if: always()

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { canonicalRedirect } from "@/lib/canonical-host";
 import { storageOrigin } from "@/lib/storage-origin";
 
 /**
@@ -7,6 +8,8 @@ import { storageOrigin } from "@/lib/storage-origin";
  * style-src-attr, which cannot execute code.
  */
 export function proxy(request: NextRequest) {
+  const elsewhere = canonicalRedirect(process.env, request.method, request.nextUrl);
+  if (elsewhere) return NextResponse.redirect(elsewhere, 307);
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
   // Voice notes and project photos load from 60-second presigned URLs on the storage host.
