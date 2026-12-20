@@ -47,6 +47,8 @@ export type IsolationFixture = {
   leaseId: string;
   /** M15: a developer mandate on the project. */
   mandateId: string;
+  /** M16: an enabled workflow with a waiting run on the lead. */
+  workflowId: string;
   priceSheetId: string;
   mediaId: string;
   shareId: string;

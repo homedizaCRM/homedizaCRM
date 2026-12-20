@@ -41,6 +41,8 @@ export const PERMISSIONS = [
   // Developer mandates (M15)
   "mandate.read",
   "mandate.manage",
+  // Workflow builder (M16)
+  "workflow.manage",
   // Bookings and brokerage (M7)
   "booking.read",
   "booking.manage",
@@ -76,6 +78,7 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "app.access",
       "settings.read",
       "settings.manage",
+      "workflow.manage",
       "user.read",
       "user.invite",
       "user.manage",

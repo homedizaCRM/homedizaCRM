@@ -15,6 +15,7 @@ import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples } from "@/components/design/followup-samples";
 import { FailedMessages } from "@/components/today/failed-messages";
+import { RunStatusChip } from "@/components/settings/workflows";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { ReportSamples } from "@/components/design/report-samples";
@@ -478,6 +479,19 @@ export default async function DesignPage() {
               },
             ]}
           />
+        </Section>
+
+        <Section title="Workflows" id="workflows">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Workflow runs (M16): waiting for the next step, finished, stopped (switched off, lead
+            won or lost) and failed
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <RunStatusChip status="waiting" />
+            <RunStatusChip status="done" />
+            <RunStatusChip status="cancelled" />
+            <RunStatusChip status="failed" />
+          </div>
         </Section>
 
         <Section title="Inventory" id="inventory">

@@ -32,6 +32,7 @@ import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, canRevealPhone, contactScope, leadScope, type PolicySubject } from "@/server/policy";
 import { parseINR } from "@/lib/format";
 import { notify } from "./notifications";
+import { startWorkflows } from "./workflow-events";
 import {
   BHK_OPTIONS,
   CONSENT_PURPOSES,
@@ -46,6 +47,7 @@ import {
 } from "@/lib/lead-options";
 import { formatPhone, maskEmail, maskPhone, normalizeEmail, normalizePhone } from "@/lib/phone";
 import { slaDueAt } from "@/lib/sla";
+import type { WorkflowTrigger } from "@/lib/workflows";
 import { uuidv7 } from "@/lib/uuid";
 import { containsAadhaar, freeText, noAadhaar } from "@/lib/validation";
 
@@ -509,6 +511,9 @@ export async function addActivity(
 ) {
   await tx.insert(activities).values({ id: uuidv7(), tenantId, leadId, actorUserId, kind, data });
   await tx.update(leads).set({ lastActivityAt: new Date() }).where(eq(leads.id, leadId));
+  // M16: the firm's workflows start from these timeline events (imports start none, by design).
+  const trigger = workflowTriggerFor(kind, data);
+  if (trigger) await startWorkflows(tx, tenantId, leadId, trigger);
   // The owner's first touch stops the first-response clock.
   if (actorUserId && countsAsResponse && RESPONSE_KINDS.has(kind))
     await tx
@@ -517,6 +522,14 @@ export async function addActivity(
       .where(
         and(eq(leads.id, leadId), eq(leads.ownerId, actorUserId), isNull(leads.firstRespondedAt)),
       );
+}
+
+function workflowTriggerFor(kind: string, data: Record<string, unknown>): WorkflowTrigger | null {
+  if (kind === "created" || kind === "inbound") return "lead_created";
+  if (kind === "stage_changed") return "stage_changed";
+  if (kind === "visit_updated" && data.status === "done") return "visit_done";
+  if (kind === "visit_updated" && data.status === "no_show") return "visit_no_show";
+  return null;
 }
 
 const RESPONSE_KINDS = new Set<string>([

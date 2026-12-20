@@ -14,6 +14,7 @@ export type SettingsKey =
   | "sources"
   | "routing"
   | "whatsapp"
+  | "workflows"
   | "security"
   | "privacy"
   | "billing"
@@ -28,6 +29,7 @@ const HREF: Record<SettingsKey, string> = {
   sources: "/settings/sources",
   routing: "/settings/routing",
   whatsapp: "/settings/whatsapp",
+  workflows: "/settings/workflows",
   security: "/settings/security",
   privacy: "/settings/privacy",
   billing: "/settings/billing",
@@ -41,7 +43,7 @@ export function SettingsNav({ items }: { items: SettingsKey[] }) {
     <nav aria-label={t("firm")} className="-mx-4 mb-6 overflow-x-auto px-4">
       <ul className="glass-inset inline-flex min-w-max gap-1 rounded-full p-1">
         {items.map((k) => {
-          const active = path === HREF[k];
+          const active = path === HREF[k] || (k === "workflows" && path.startsWith(`${HREF[k]}/`));
           return (
             <li key={k}>
               <Link

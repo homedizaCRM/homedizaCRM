@@ -560,6 +560,29 @@ export async function queueMessage(
   extra: { shareUrl?: string } = {},
 ) {
   const lead = await getVisibleLead(tx, ctx, input.leadId);
+  let visit: typeof siteVisits.$inferSelect | null = null;
+  if (input.visitId) {
+    visit = (await getVisibleVisit(tx, ctx, input.visitId)).visit;
+    if (visit.leadId !== lead.id) throw new NotFoundError();
+  }
+  return queueMessageForLead(tx, ctx.tenantId, actor, lead, ctx.userId, input, visit, extra);
+}
+
+/**
+ * The send itself, for a lead already checked by the caller: a user's scope (queueMessage) or a
+ * firm workflow (M16, sender = the lead's owner). Consent and number checks always apply here.
+ */
+export async function queueMessageForLead(
+  tx: Tx,
+  tenantId: string,
+  actor: AuditActor,
+  lead: typeof leads.$inferSelect,
+  senderId: string,
+  input: Pick<z.output<typeof sendMessageInput>, "templateId" | "custom">,
+  visit: typeof siteVisits.$inferSelect | null = null,
+  /** automated: sent by a workflow; it does not count as the owner's first response. */
+  extra: { shareUrl?: string; automated?: boolean } = {},
+) {
   const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
   if (!contact.phoneEnc || contact.anonymizedAt)
     throw new ValidationError("This lead has no mobile number.");
@@ -574,14 +597,9 @@ export async function queueMessage(
       .where(and(eq(messageTemplates.id, input.templateId), eq(messageTemplates.active, true)))
   )[0];
   if (!tpl) throw new ValidationError("Pick a template.", { templateId: ["Pick a template."] });
-  let visit: typeof siteVisits.$inferSelect | null = null;
-  if (input.visitId) {
-    visit = (await getVisibleVisit(tx, ctx, input.visitId)).visit;
-    if (visit.leadId !== lead.id) throw new NotFoundError();
-  }
   const projectId = visit?.projectId ?? null;
   const [firm] = await tx.select({ name: tenants.name }).from(tenants).limit(1);
-  const agentId = visit?.agentId ?? lead.ownerId ?? ctx.userId;
+  const agentId = visit?.agentId ?? lead.ownerId ?? senderId;
   const [agent] = await tx.select({ name: users.name }).from(users).where(eq(users.id, agentId));
   const project = projectId
     ? (await tx.select({ name: projects.name }).from(projects).where(eq(projects.id, projectId)))[0]
@@ -601,19 +619,24 @@ export async function queueMessage(
   const id = uuidv7();
   await tx.insert(messages).values({
     id,
-    tenantId: ctx.tenantId,
+    tenantId,
     leadId: lead.id,
     templateId: tpl.id,
     templateName: tpl.name,
-    bodyEnc: await encryptField(tx, ctx.tenantId, MESSAGE_BODY, renderTemplate(tpl.body, params)),
-    paramsEnc: await encryptField(tx, ctx.tenantId, MESSAGE_PARAMS, JSON.stringify(params)),
-    sentBy: ctx.userId,
+    bodyEnc: await encryptField(tx, tenantId, MESSAGE_BODY, renderTemplate(tpl.body, params)),
+    paramsEnc: await encryptField(tx, tenantId, MESSAGE_PARAMS, JSON.stringify(params)),
+    sentBy: senderId,
     visitId: visit?.id ?? null,
   });
-  await addActivity(tx, ctx.tenantId, lead.id, ctx.userId, "whatsapp", {
-    messageId: id,
-    template: tpl.label,
-  });
+  await addActivity(
+    tx,
+    tenantId,
+    lead.id,
+    senderId,
+    "whatsapp",
+    { messageId: id, template: tpl.label, ...(extra.automated ? { automated: true } : {}) },
+    !extra.automated,
+  );
   await record(tx, actor, {
     action: "message.send",
     entityType: "message",

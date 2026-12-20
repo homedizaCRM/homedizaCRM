@@ -20,6 +20,7 @@ import {
   users,
 } from "@/server/db/schema";
 import { maybeSweepSla, resolveSource, SOURCE_TOKEN } from "@/server/domain/inbound";
+import { maybeRunWorkflows } from "@/server/domain/workflows";
 import { leadVisible } from "@/server/domain/leads";
 import { routableMembers } from "@/server/domain/routing";
 import { env } from "@/server/env";
@@ -232,6 +233,7 @@ export const getRouting = defineQuery({
 /** The bell: your latest notifications. A lead's name shows only if the lead is in your scope. */
 export async function notificationsFor(tx: Tx, ctx: TenantContext) {
   await maybeSweepSla(ctx.tenantId);
+  await maybeRunWorkflows(ctx.tenantId);
   const rows = await tx
     .select({
       id: notifications.id,

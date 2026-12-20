@@ -141,7 +141,7 @@ export const bookingList = defineQuery({
           await tx
             .select({
               billed: sum(invoices.totalPaise),
-              settled: sql<string>`coalesce(sum((select coalesce(sum(p.amount_paise + p.tds_paise), 0) from invoice_payments p where p.invoice_id = ${invoices.id})), 0)::text`,
+              settled: sql<string>`coalesce(sum((select coalesce(sum(p.amount_paise + p.tds_paise), 0) from invoice_payments p where p.invoice_id = "invoices"."id")), 0)::text`,
             })
             .from(invoices)
             .where(
@@ -340,7 +340,7 @@ export const invoiceList = defineQuery({
         totalPaise: invoices.totalPaise,
         bookingId: invoices.bookingId,
         leaseId: invoices.leaseId,
-        settled: sql<string>`(select coalesce(sum(p.amount_paise + p.tds_paise), 0)::text from invoice_payments p where p.invoice_id = ${invoices.id})`,
+        settled: sql<string>`(select coalesce(sum(p.amount_paise + p.tds_paise), 0)::text from invoice_payments p where p.invoice_id = "invoices"."id")`,
         overdue: sql<boolean>`${invoices.status} in ('issued', 'part_paid') and ${invoices.dueDate} < (now() at time zone 'Asia/Kolkata')::date`,
       })
       .from(invoices)

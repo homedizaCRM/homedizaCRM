@@ -136,6 +136,7 @@ export const NOTIFICATION_KINDS = [
   "message_failed",
   "mandate_ending",
   "mandate_ended",
+  "workflow",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

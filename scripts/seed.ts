@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, eq, inArray, sql } from "drizzle-orm";
+import { and, eq, inArray, isNull, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -21,6 +21,8 @@ import {
   activities,
   developers,
   mandates,
+  workflowRuns,
+  workflows,
   invites,
   leadProjects,
   leads,
@@ -46,6 +48,7 @@ import {
   recordConsents,
 } from "@/server/domain/leads";
 import { createMandate, setMandateUnits } from "@/server/domain/mandates";
+import { createWorkflow, setWorkflowEnabled } from "@/server/domain/workflows";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
 import { createDataRequest } from "@/server/domain/data-requests";
@@ -889,6 +892,114 @@ async function seedBookings() {
   if (made)
     console.log(
       "Added bookings: commission rules, a Sabarmati Skyline booking for Kiran Chauhan with a payment schedule, and an issued GST invoice.",
+    );
+}
+
+/**
+ * M16 workflows: "Call new leads fast" (on) with a finished and a waiting run so the history shows,
+ * and "After a site visit" (off) to switch on. Added once.
+ */
+async function seedWorkflows() {
+  const ids = {} as Record<SeedUserKey, string>;
+  for (const u of SEED_USERS) ids[u.key] = await ensureUser(u.email, u.name);
+  const tenantId = SEED_TENANT_ID;
+  const added = await withTenant({ tenantId, userId: ids.owner }, async (tx) => {
+    const [has] = await tx.select({ id: workflows.id }).from(workflows).limit(1);
+    if (has) return false;
+    const ctx = {
+      userId: ids.owner,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ids.owner, kind: "system", requestId: "seed" };
+    const { id: fast } = await createWorkflow(tx, ctx, actor, {
+      name: "Call new leads fast",
+      trigger: "lead_created",
+      sources: [],
+      stopWhenClosed: true,
+      steps: [
+        {
+          kind: "task",
+          delayMinutes: 0,
+          title: "Call the new lead",
+          taskKind: "call",
+          priority: "high",
+          dueInHours: 1,
+        },
+        {
+          kind: "notify",
+          delayMinutes: 1440,
+          to: "lead_owner",
+          text: "Has the new lead been called and qualified?",
+        },
+      ],
+    });
+    await setWorkflowEnabled(tx, actor, { id: fast, enabled: true });
+    const [tpl] = await tx
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .where(eq(messageTemplates.active, true))
+      .orderBy(messageTemplates.label)
+      .limit(1);
+    await createWorkflow(tx, ctx, actor, {
+      name: "After a site visit",
+      trigger: "visit_done",
+      sources: [],
+      stopWhenClosed: true,
+      steps: [
+        ...(tpl ? [{ kind: "whatsapp" as const, delayMinutes: 60, templateId: tpl.id }] : []),
+        {
+          kind: "task" as const,
+          delayMinutes: 1440,
+          title: "Ask how the visit went and share prices",
+          taskKind: "follow_up" as const,
+          priority: "normal" as const,
+          dueInHours: 4,
+        },
+      ],
+    });
+    // History: one lead went through both steps, another is waiting for the reminder.
+    const recent = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .where(isNull(leads.closedAt))
+      .orderBy(sql`${leads.createdAt} desc`)
+      .limit(2);
+    const now = Date.now();
+    const at = (h: number) => new Date(now - h * 3_600_000);
+    if (recent[0])
+      await tx.insert(workflowRuns).values({
+        id: uuidv7(),
+        tenantId,
+        workflowId: fast,
+        leadId: recent[0].id,
+        status: "done",
+        stepIndex: 2,
+        log: [
+          { step: 0, at: at(30).toISOString(), outcome: "done" },
+          { step: 1, at: at(6).toISOString(), outcome: "done" },
+        ],
+        createdAt: at(30),
+        finishedAt: at(6),
+      });
+    if (recent[1])
+      await tx.insert(workflowRuns).values({
+        id: uuidv7(),
+        tenantId,
+        workflowId: fast,
+        leadId: recent[1].id,
+        stepIndex: 1,
+        nextAt: new Date(now + 18 * 3_600_000),
+        log: [{ step: 0, at: at(6).toISOString(), outcome: "done" }],
+        createdAt: at(6),
+      });
+    return true;
+  });
+  if (added)
+    console.log(
+      'Added workflows: "Call new leads fast" (on, with history) and "After a site visit" (off).',
     );
 }
 
@@ -1825,6 +1936,7 @@ async function main() {
     await seedPhase1Gaps();
     await seedRentals();
     await seedMandates();
+    await seedWorkflows();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -1996,6 +2108,7 @@ async function main() {
   await seedPhase1Gaps();
   await seedRentals();
   await seedMandates();
+  await seedWorkflows();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

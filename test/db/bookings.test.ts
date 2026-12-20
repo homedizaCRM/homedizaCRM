@@ -407,6 +407,13 @@ describe("invoices", () => {
     d = await call<Invoice>("invoices.get", owner, { id: invoiceId });
     expect(d.invoice.status).toBe("paid");
     expect(d.settledPaise).toBe(1_77_000_00n);
+    // The invoice list shows what was received (payments plus TDS), not ₹0.
+    const list = await call<{ rows: { id: string; settledPaise: bigint }[] }>(
+      "invoices.list",
+      owner,
+      {},
+    );
+    expect(list.rows.find((r) => r.id === invoiceId)?.settledPaise).toBe(1_77_000_00n);
     expect(await err(call("invoices.cancel", owner, { invoiceId, reason: "Wrong" }))).toBe(
       "validation",
     );

@@ -18,6 +18,8 @@ import {
   units,
   leases,
   mandates,
+  workflowRuns,
+  workflows,
   priceSheets,
   projectMedia,
   smartLists,
@@ -439,6 +441,24 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       createdBy: owner.userId,
     });
     await tx.update(units).set({ mandateId }).where(eq(units.id, unitId));
+    // M16: a workflow and a waiting run for the lead.
+    const workflowId = uuidv7();
+    await tx.insert(workflows).values({
+      id: workflowId,
+      tenantId,
+      name: `${marker} workflow`,
+      enabled: true,
+      trigger: "visit_done",
+      steps: [{ kind: "notify", delayMinutes: 60, to: "lead_owner", text: `${marker} reminder` }],
+      createdBy: owner.userId,
+    });
+    await tx.insert(workflowRuns).values({
+      id: uuidv7(),
+      tenantId,
+      workflowId,
+      leadId,
+      nextAt: new Date(Date.now() + 86_400_000),
+    });
     const priceSheetId = uuidv7();
     await tx.insert(priceSheets).values({
       id: priceSheetId,
@@ -710,6 +730,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       rentalUnitId,
       leaseId,
       mandateId,
+      workflowId,
       priceSheetId,
       mediaId,
       shareId,

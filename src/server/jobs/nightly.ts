@@ -4,6 +4,7 @@ import { bookingNudges } from "@/server/domain/bookings";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
 import { mandateNudges } from "@/server/domain/mandates";
+import { runDueWorkflows } from "@/server/domain/workflows";
 import { sweepSla } from "@/server/domain/inbound";
 import { expireHolds } from "@/server/domain/inventory";
 import { runAuditChainVerify, runRetentionSweep } from "./handlers";
@@ -20,6 +21,7 @@ export type NightlyReport = {
   staleNudges: number;
   leaseNudges: number;
   mandateNudges: number;
+  workflowSteps: number;
   chainsBroken: number;
   billingRenewed: number;
   billingNotices: number;
@@ -55,6 +57,7 @@ export async function runNightly(): Promise<NightlyReport> {
     staleNudges: 0,
     leaseNudges: 0,
     mandateNudges: 0,
+    workflowSteps: 0,
     chainsBroken: 0,
     billingRenewed: 0,
     billingNotices: 0,
@@ -77,6 +80,7 @@ export async function runNightly(): Promise<NightlyReport> {
       report.leaseNudges += lease.renewals + lease.ended + lease.rent;
       const mandate = await mandateNudges(tenantId);
       report.mandateNudges += mandate.ending + mandate.ended;
+      report.workflowSteps += (await runDueWorkflows(tenantId)).steps;
       if (!(await runAuditChainVerify(tenantId)).ok) report.chainsBroken++;
       const bill = await billingSweep(tenantId);
       report.billingRenewed += bill.renewed;

@@ -40,6 +40,7 @@ import { bookingScope, can, type PolicySubject } from "@/server/policy";
 import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
 import { mandateRateFor } from "./mandates";
+import { startWorkflows } from "./workflow-events";
 import { getVisibleOwner } from "./owners";
 import { financialYear, formatINR, istDateKey, parseINR } from "@/lib/format";
 import { GST_STATE_CODES } from "@/lib/gst";
@@ -433,6 +434,8 @@ export async function createBooking(
       reference: input.tokenReference ?? null,
     });
   }
+  // M16: workflows on "booking made" start for the buyer's lead.
+  await startWorkflows(tx, ctx.tenantId, lead.id, "booking_created");
   await record(tx, actor, {
     action: "booking.create",
     entityType: "booking",

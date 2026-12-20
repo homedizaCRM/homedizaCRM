@@ -1426,6 +1426,7 @@
     "owner_manage": "Add owners and their rental or resale listings",
     "mandate_read": "See developer mandates",
     "mandate_manage": "Add and change developer mandates",
+    "workflow_manage": "Build and switch on automatic workflows",
     "booking_read": "See bookings",
     "booking_manage": "Manage bookings",
     "invoice_read": "See invoices",
@@ -1447,7 +1448,8 @@
       "routing": "Routing",
       "whatsapp": "WhatsApp and calls",
       "customFields": "Custom fields",
-      "billing": "Billing"
+      "billing": "Billing",
+      "workflows": "Workflows"
     },
     "firm": {
       "title": "Firm profile",
@@ -1844,6 +1846,7 @@
       "lease_ended": "Lease term is over: renew it or record the move-out",
       "mandate_ending": "Developer mandate ends within 30 days: talk extension",
       "mandate_ended": "Developer mandate is over: extend it or close it",
+      "workflow": "Workflow reminder",
       "rent_due": "Rent is due this month: check with the tenant",
       "message_failed": "A WhatsApp message didn't reach the buyer"
     }
@@ -2705,6 +2708,159 @@
       "notes": "Notes",
       "cancel": "Cancel",
       "save": "Save mandate"
+    }
+  },
+  "workflows": {
+    "title": "Workflows",
+    "intro": "Let the CRM do the routine follow-ups. When something happens to a lead, it waits as long as you say and then creates a task, sends a WhatsApp template or reminds someone.",
+    "add": "New workflow",
+    "back": "All workflows",
+    "edit": "Edit",
+    "delete": "Delete",
+    "on": "On",
+    "off": "Off",
+    "toggle": "Switch {name} on or off",
+    "startersTitle": "Start from a ready-made workflow",
+    "use": "Use this",
+    "useStarter": "Use the ready-made workflow {name}",
+    "mine": "Your workflows",
+    "emptyTitle": "No workflows yet",
+    "emptyBody": "Pick a ready-made workflow above or build your own. New workflows start switched off.",
+    "counts": "{waiting} waiting · {done} finished in the last 30 days",
+    "templateOff": "a template that is switched off",
+    "when": {
+      "lead_created": "When a new lead comes in",
+      "stage_changed": "When a lead changes stage",
+      "visit_done": "When a site visit is done",
+      "visit_no_show": "When a buyer misses a site visit",
+      "booking_created": "When a booking is made",
+      "stageTo": "When a lead moves to {stage}",
+      "createdFrom": "When a new lead comes in from {sources}"
+    },
+    "wait": {
+      "now": "Straight away:",
+      "minutes": "{n, plural, one {After # minute:} other {After # minutes:}}",
+      "hours": "{n, plural, one {After # hour:} other {After # hours:}}",
+      "days": "{n, plural, one {After # day:} other {After # days:}}"
+    },
+    "what": {
+      "task": "create the task “{title}” for the lead’s owner",
+      "whatsapp": "send the WhatsApp template “{template}”",
+      "notify_lead_owner": "remind the lead’s owner: “{text}”",
+      "notify_managers": "remind managers: “{text}”"
+    },
+    "actions": {
+      "task": "Create a task",
+      "whatsapp": "Send a WhatsApp template",
+      "notify": "Send a reminder"
+    },
+    "to": {
+      "lead_owner": "The lead’s owner",
+      "managers": "Managers"
+    },
+    "sources": {
+      "walk_in": "Walk-in",
+      "website": "Website",
+      "portal": "Property portal",
+      "social": "Social media",
+      "referral": "Referral",
+      "channel_partner": "Channel partner",
+      "cold_call": "Cold call",
+      "campaign": "Campaign",
+      "other": "Other",
+      "missed_call": "Missed call"
+    },
+    "starters": {
+      "fast": {
+        "name": "Call new leads fast",
+        "task": "Call the new lead",
+        "check": "Has the new lead been called and qualified?"
+      },
+      "visit": {
+        "name": "After a site visit",
+        "task": "Ask how the visit went and share prices"
+      },
+      "noShow": {
+        "name": "Missed site visit",
+        "task": "Call to rebook the site visit"
+      },
+      "booking": {
+        "name": "Booking made",
+        "notify": "A booking was made. Check the token and paperwork.",
+        "task": "Collect agreement documents"
+      }
+    },
+    "stepsTitle": "Steps",
+    "stopsWhenClosed": "Stops if the lead is won or lost before a step is due.",
+    "keepsGoing": "Keeps going after the lead is won or lost.",
+    "history": "Recent runs",
+    "historyEmpty": "Nothing has run yet. Runs show here once the workflow is on and a lead triggers it.",
+    "hiddenLead": "A lead you can’t see",
+    "cols": {
+      "lead": "Lead",
+      "started": "Started",
+      "progress": "Steps",
+      "status": "Status",
+      "note": "Note"
+    },
+    "progress": "{done} of {total}",
+    "nextAt": "Next step {at}",
+    "runStatus": {
+      "waiting": "Waiting",
+      "done": "Finished",
+      "cancelled": "Stopped",
+      "failed": "Failed"
+    },
+    "stop": {
+      "workflow_off": "Workflow switched off",
+      "lead_gone": "Lead deleted",
+      "lead_closed": "Lead won or lost",
+      "error": "Something went wrong"
+    },
+    "skip": {
+      "nobody": "Nobody to assign",
+      "no_phone": "No mobile number",
+      "no_consent": "No WhatsApp consent",
+      "template_off": "Template switched off",
+      "other": "Skipped"
+    },
+    "deleteTitle": "Delete this workflow?",
+    "deleteBody": "Waiting runs stop and the history goes. Tasks and messages it created stay.",
+    "form": {
+      "title": "New workflow",
+      "editTitle": "Edit workflow",
+      "body": "Say when it starts and what happens, step by step.",
+      "name": "Name",
+      "when": "Starts",
+      "stage": "Stage",
+      "anyStage": "Any stage",
+      "sources": "Only leads from",
+      "sourcesHint": "Leave all unticked for every source.",
+      "steps": "Steps",
+      "stepN": "Step {n}",
+      "removeStep": "Remove step {n}",
+      "waitFirst": "Wait",
+      "waitThen": "Then wait",
+      "unit": "Unit",
+      "minutes": "minutes",
+      "hours": "hours",
+      "days": "days",
+      "do": "Then",
+      "taskTitle": "Task",
+      "taskKind": "Type",
+      "dueIn": "Due in (hours)",
+      "urgent": "Urgent",
+      "template": "Template",
+      "templateHint": "Sent only to buyers who agreed to WhatsApp messages.",
+      "pickTemplate": "Pick a template",
+      "noTemplates": "No templates switched on",
+      "to": "Remind",
+      "text": "Reminder",
+      "addStep": "Add step",
+      "stopWhenClosed": "Stop when the lead is won or lost",
+      "startsOff": "New workflows start switched off. Switch it on when you are ready.",
+      "cancel": "Cancel",
+      "save": "Save workflow"
     }
   }
 }
