@@ -105,3 +105,37 @@ export type FollowupFilter = (typeof FOLLOWUP_FILTERS)[number];
 
 export const PICKUP_RETENTION_DAYS = 30;
 export const MAX_SMART_LISTS = 20;
+
+/**
+ * Why a WhatsApp message failed, in words a broker can act on (M14). The stored error is the
+ * provider code and title only (never the recipient), e.g. "131026 undeliverable" or "network".
+ */
+export const MESSAGE_FAIL_REASONS = [
+  "no_phone",
+  "not_configured",
+  "not_on_whatsapp",
+  "window",
+  "template",
+  "opted_out",
+  "rate_limit",
+  "auth",
+  "network",
+  "other",
+] as const;
+export type MessageFailReason = (typeof MESSAGE_FAIL_REASONS)[number];
+
+export function failReason(error: string | null | undefined): MessageFailReason {
+  if (!error) return "other";
+  if (error === "no_phone") return "no_phone";
+  if (error === "not_configured") return "not_configured";
+  if (error === "network") return "network";
+  const code = Number(error.split(/\s/)[0]);
+  if (!Number.isFinite(code)) return "other";
+  if (code === 131026) return "not_on_whatsapp";
+  if (code === 131047) return "window";
+  if (code === 131050) return "opted_out";
+  if (code === 429 || code === 130429 || code === 131048 || code === 131056) return "rate_limit";
+  if (code === 190 || code === 401 || code === 403 || code === 10 || code === 200) return "auth";
+  if (code >= 132000 && code < 133000) return "template";
+  return "other";
+}

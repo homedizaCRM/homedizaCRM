@@ -7,6 +7,7 @@ import {
   Phone,
   PhoneCall,
   Plus,
+  RotateCw,
 } from "lucide-react";
 import Link from "next/link";
 import { useNow, useTranslations } from "next-intl";
@@ -16,9 +17,10 @@ import { useRun } from "@/components/leads/lead-panels";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
-import { startCallAction } from "@/server/actions/followups";
 import type { LeadFollowups } from "@/server/queries/followups";
-import type { MessageStatus } from "@/lib/followup-options";
+import { failReason, type MessageStatus } from "@/lib/followup-options";
+import { FailReasonText } from "@/components/today/failed-messages";
+import { retryMessageAction, startCallAction } from "@/server/actions/followups";
 import { formatDateTime } from "@/lib/format";
 import { CallOutcomeDialog, TaskDialog, VisitDialog, WhatsappDialog } from "./dialogs";
 import { TaskRow, VisitRow } from "./rows";
@@ -283,10 +285,18 @@ export function LeadFollowupRail({ leadId, f }: { leadId: string; f: LeadFollowu
                 <span className="min-w-0">
                   <span className="text-ink block truncate">{m.templateName}</span>
                   <span className="text-ink-muted text-[11px]">{formatDateTime(m.createdAt)}</span>
+                  {m.status === "failed" ? (
+                    <span className="block text-[12px] text-rose-700" data-testid="fail-reason">
+                      <FailReasonText reason={failReason(m.error)} />
+                    </span>
+                  ) : null}
                 </span>
-                <StatusChip tone={MSG_TONE[m.status]}>
-                  {t(`whatsapp.status.${m.status}`)}
-                </StatusChip>
+                <span className="flex shrink-0 flex-col items-end gap-1">
+                  <StatusChip tone={MSG_TONE[m.status]}>
+                    {t(`whatsapp.status.${m.status}`)}
+                  </StatusChip>
+                  {m.status === "failed" && f.can.work ? <RetryButton messageId={m.id} /> : null}
+                </span>
               </li>
             ))}
           </ul>
@@ -312,6 +322,25 @@ export function LeadFollowupRail({ leadId, f }: { leadId: string; f: LeadFollowu
           canConfirm={f.can.work && f.whatsapp.consent && f.whatsapp.mode !== "off"}
         />
       ) : null}
+    </>
+  );
+}
+
+/** M14: send a failed WhatsApp message again (same consent and number checks as a new send). */
+function RetryButton({ messageId }: { messageId: string }) {
+  const t = useTranslations("today.failed");
+  const { run, pending, error } = useRun();
+  return (
+    <>
+      <Button
+        variant="ghost"
+        size="sm"
+        loading={pending}
+        onClick={() => run(() => retryMessageAction({ messageId }))}
+      >
+        <RotateCw aria-hidden /> {t("retry")}
+      </Button>
+      {error ? <span className="text-[11px] text-rose-700">{error}</span> : null}
     </>
   );
 }

@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Popover } from "radix-ui";
 import { markNotificationsRead } from "@/server/actions/inbound";
 import { cn } from "@/lib/cn";
+import type { MessageFailReason } from "@/lib/followup-options";
 import type { NotificationKind } from "@/lib/lead-options";
 
 type Item = {
@@ -15,6 +16,7 @@ type Item = {
   leadName: string | null;
   href: string;
   detail: string | null;
+  reason: MessageFailReason | null;
   read: boolean;
   createdAt: string;
 };
@@ -33,11 +35,13 @@ const DOT: Record<NotificationKind, string> = {
   lease_renewal: "bg-amber-500",
   lease_ended: "bg-rose-500",
   rent_due: "bg-amber-500",
+  message_failed: "bg-rose-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */
 export function NotificationBell() {
   const t = useTranslations("notifications");
+  const tr = useTranslations("followups.whatsapp.failReasons");
   const f = useFormatter();
   const now = useNow({ updateInterval: 60_000 });
   const [data, setData] = useState<{ unread: number; items: Item[] }>({ unread: 0, items: [] });
@@ -133,6 +137,9 @@ export function NotificationBell() {
                         <span className="text-ink-soft block truncate text-[13px]">
                           {[n.leadName, n.detail].filter(Boolean).join(" · ")}
                         </span>
+                      ) : null}
+                      {n.reason ? (
+                        <span className="block text-[12px] text-rose-700">{tr(n.reason)}</span>
                       ) : null}
                       <span className="text-ink-muted block text-[11px]">
                         {f.relativeTime(new Date(n.createdAt), now)}

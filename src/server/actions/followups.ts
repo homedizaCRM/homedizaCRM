@@ -26,6 +26,7 @@ import {
   memberPhoneInput,
   pickupAddressOf,
   queueMessage,
+  retryMessage,
   rescheduleVisit,
   scheduleVisit,
   sendMessageInput,
@@ -205,6 +206,21 @@ export const sendMessageAction = defineAction({
   ],
   handler: async ({ tx, ctx, input, actor }) => {
     const { id } = await queueMessage(tx, ctx, actor, input);
+    await scheduleMessage(ctx.tenantId, id);
+    return { id };
+  },
+});
+
+/** M14: send a failed WhatsApp message again, after the same consent and number checks. */
+export const retryMessageAction = defineAction({
+  name: "messages.retry",
+  auth: "tenant",
+  permission: "lead.update",
+  input: z.object({ messageId: z.uuid() }),
+  rateLimit: { limit: 30, windowSeconds: 600 },
+  probe: (b) => ({ messageId: b.messageId }),
+  handler: async ({ tx, ctx, input, actor }) => {
+    const { id } = await retryMessage(tx, ctx, actor, input.messageId);
     await scheduleMessage(ctx.tenantId, id);
     return { id };
   },

@@ -133,6 +133,7 @@ export const NOTIFICATION_KINDS = [
   "lease_renewal",
   "lease_ended",
   "rent_due",
+  "message_failed",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

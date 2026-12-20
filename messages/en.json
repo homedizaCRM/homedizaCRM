@@ -174,7 +174,13 @@
     "visitsEmpty": "No visits today.",
     "upcomingTitle": "Coming up this week",
     "waitingTitle": "Waiting for your first call",
-    "waitingEmpty": "Every new lead has heard from you."
+    "waitingEmpty": "Every new lead has heard from you.",
+    "failed": {
+      "title": "{n, plural, one {# message didn't go} other {# messages didn't go}}",
+      "description": "WhatsApp messages from the last 7 days that didn't reach the buyer.",
+      "retry": "Retry",
+      "retryLabel": "Send the WhatsApp message to {name} again"
+    }
   },
   "leads": {
     "title": "Leads",
@@ -1833,7 +1839,8 @@
       "visit_feedback": "Site visit 3+ days ago has no outcome",
       "lease_renewal": "Lease ends within 60 days: talk renewal",
       "lease_ended": "Lease term is over: renew it or record the move-out",
-      "rent_due": "Rent is due this month: check with the tenant"
+      "rent_due": "Rent is due this month: check with the tenant",
+      "message_failed": "A WhatsApp message didn't reach the buyer"
     }
   },
   "publicForm": {
@@ -1968,7 +1975,19 @@
         "read": "Read",
         "failed": "Failed"
       },
-      "messages": "Messages"
+      "messages": "Messages",
+      "failReasons": {
+        "no_phone": "The lead has no mobile number.",
+        "not_configured": "WhatsApp isn't set up for the firm yet (Settings → WhatsApp and calls).",
+        "not_on_whatsapp": "This number isn't on WhatsApp, or the phone is off. Call them instead.",
+        "window": "WhatsApp only allows approved templates after 24 hours of silence. Send a template.",
+        "template": "WhatsApp rejected the template. Check it is approved in Meta.",
+        "opted_out": "The buyer has stopped business messages from your number.",
+        "rate_limit": "Too many messages in a short time. Try again in a few minutes.",
+        "auth": "Your WhatsApp access token has expired. An admin can update it in Settings → WhatsApp and calls.",
+        "network": "We couldn't reach WhatsApp. Try again.",
+        "other": "WhatsApp didn't deliver it."
+      }
     },
     "settings": {
       "title": "WhatsApp and calls",

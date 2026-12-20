@@ -1,4 +1,5 @@
 import "server-only";
+import { MESSAGE_FAIL_REASONS } from "@/lib/followup-options";
 import { and, asc, count, desc, eq, gte, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { decryptField } from "@/server/crypto";
@@ -289,6 +290,11 @@ export async function notificationsFor(tx: Tx, ctx: TenantContext) {
                     ? `/leads/${r.leadId}`
                     : "/leads",
         detail: typeof r.data.detail === "string" ? r.data.detail : null,
+        /** M14: why a message failed, as a reason key (the bell words it). */
+        reason:
+          r.kind === "message_failed" && typeof r.data.reason === "string"
+            ? (MESSAGE_FAIL_REASONS.find((x) => x === r.data.reason) ?? "other")
+            : null,
         read: Boolean(r.readAt),
         createdAt: r.createdAt,
       })),

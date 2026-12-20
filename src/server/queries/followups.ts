@@ -33,6 +33,7 @@ import { defineQuery } from "@/server/ops/define";
 import type { Tx } from "@/server/db/client";
 import type { TenantContext } from "@/server/context";
 import { can, type PolicySubject } from "@/server/policy";
+import { failReason } from "@/lib/followup-options";
 import { istDayStart } from "@/lib/ist";
 import { maskPhone } from "@/lib/phone";
 
@@ -254,7 +255,34 @@ export const myDay = defineQuery({
           .from(calls)
           .where(and(eq(calls.userId, ctx.userId), gte(calls.startedAt, today)))
       )[0]?.n ?? 0;
+    // M14: WhatsApp messages that failed in the last 7 days, for leads this user can see (an agent
+    // sees their own leads, a manager their team's). Retrying moves them out of this list.
+    const failed = canLeads
+      ? await tx
+          .select({
+            id: messages.id,
+            leadId: leads.id,
+            name: contacts.name,
+            templateName: sql<string>`coalesce(${messageTemplates.label}, ${messages.templateName})`,
+            error: messages.error,
+            failedAt: messages.failedAt,
+          })
+          .from(messages)
+          .innerJoin(leads, eq(leads.id, messages.leadId))
+          .leftJoin(messageTemplates, eq(messageTemplates.id, messages.templateId))
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(
+            and(
+              leadVisible(ctx),
+              eq(messages.status, "failed"),
+              gte(messages.failedAt, istDayStart(now, -7)),
+            ),
+          )
+          .orderBy(desc(messages.failedAt))
+          .limit(10)
+      : [];
     return {
+      failed: failed.map(({ error, ...f }) => ({ ...f, reason: failReason(error) })),
       overdue: mine.filter((t) => t.dueAt < today),
       today: mine.filter((t) => t.dueAt >= today),
       visits,
@@ -267,7 +295,11 @@ export const myDay = defineQuery({
         visitsToday: visits.length,
         callsToday,
       },
-      can: { tasks: can(ctx, "task.manage"), visits: can(ctx, "visit.manage") },
+      can: {
+        tasks: can(ctx, "task.manage"),
+        visits: can(ctx, "visit.manage"),
+        retry: can(ctx, "lead.update"),
+      },
     };
   },
 });

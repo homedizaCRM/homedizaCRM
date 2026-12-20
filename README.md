@@ -8,23 +8,24 @@ changing anything.
 
 ## Status
 
-| Milestone              | Scope                                                                                                                                                               | State    |
-| ---------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **M1 Foundation**      | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI        | **Done** |
-| **M2 Leads**           | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                            | **Done** |
-| **M3 Capture**         | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                       | **Done** |
-| **M4 Follow-ups**      | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                | **Done** |
-| **M5 Inventory**       | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload             | **Done** |
-| **M6 Matching**        | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                              | **Done** |
-| **M7 Bookings**        | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                          | **Done** |
-| **M8 Reports**         | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                   | **Done** |
-| **M9 Privacy**         | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                           | **Done** |
-| **M10 Billing**        | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view         | **Done** |
-| **Phase 1 gaps**       | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
-| **Lead quick actions** | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                  | **Done** |
-| **M11 Rentals**        | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                     | **Done** |
-| **M12 Rental money**   | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                         | **Done** |
-| **M13 Tower map**      | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF   | **Done** |
+| Milestone               | Scope                                                                                                                                                               | State    |
+| ----------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **M1 Foundation**       | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI        | **Done** |
+| **M2 Leads**            | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                            | **Done** |
+| **M3 Capture**          | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                       | **Done** |
+| **M4 Follow-ups**       | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                | **Done** |
+| **M5 Inventory**        | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload             | **Done** |
+| **M6 Matching**         | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                              | **Done** |
+| **M7 Bookings**         | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                          | **Done** |
+| **M8 Reports**          | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                   | **Done** |
+| **M9 Privacy**          | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                           | **Done** |
+| **M10 Billing**         | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view         | **Done** |
+| **Phase 1 gaps**        | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields | **Done** |
+| **Lead quick actions**  | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                  | **Done** |
+| **M11 Rentals**         | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                     | **Done** |
+| **M12 Rental money**    | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                         | **Done** |
+| **M13 Tower map**       | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF   | **Done** |
+| **M14 Failed messages** | WhatsApp messages that fail alert the sender and lead owner with a plain reason; Today lists them with Retry; Retry repeats the consent checks                      | **Done** |
 
 ## Run it locally
 
@@ -389,6 +390,20 @@ notice there.
 7. **Availability PDF** downloads a one-page chart of the tower (every flat with BHK, price and
    status) to print or send. It shows who downloaded it and when, and each download is in the audit
    log. The map refreshes itself every 30 seconds, so holds and bookings by colleagues appear.
+
+## What to click (M14 failed-message alerts)
+
+1. Sign in as the agent (**agent@sabarmati.example.com**). On **Today**, the red card **1 message
+   didn't go** shows that the welcome message to **Rohan Bhatt** did not reach him, and why: "This
+   number isn't on WhatsApp, or the phone is off. Call them instead."
+2. Open **Rohan Bhatt**. In the **Messages** box on the right, the failed message shows the same
+   reason and a **Retry** button.
+3. Press **Retry** (on Today or on the lead). The message is sent again and leaves the list. Retry
+   checks again that the buyer still has a mobile number and still agrees to WhatsApp messages; if
+   they withdrew consent, it refuses.
+4. From now on, when a message fails for good (after the automatic retries), the agent who sent it
+   and the lead's owner get a bell notification with the reason. Managers see their team's failed
+   messages on Today; agents see their own. Every retry is in the audit log.
 
 ## Deploy a demo (Vercel + Supabase)
 

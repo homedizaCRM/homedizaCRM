@@ -512,7 +512,7 @@ async function seedFollowups() {
         { field: "agent.name", fallback: "Our team" },
       ],
     });
-    await tpl({
+    const firstTpl = await tpl({
       name: "first_contact",
       label: "Thanks for your enquiry",
       category: "utility",
@@ -617,6 +617,26 @@ async function seedFollowups() {
             sentAt: new Date(now - 50 * 60_000),
             deliveredAt: new Date(now - 49 * 60_000),
             readAt: new Date(now - 30 * 60_000),
+          })
+          .where(eq(messages.id, m.id));
+      });
+    // M14: a WhatsApp message that didn't reach Rohan, so Today shows the failed-message card.
+    if (rohan)
+      await sample("failed message for Rohan", async () => {
+        const m = await queueMessage(tx, owner, actor, {
+          leadId: rohan.id,
+          templateId: firstTpl,
+          visitId: null,
+          custom: [],
+        });
+        await tx
+          .update(messages)
+          .set({
+            status: "failed",
+            attempts: 1,
+            error: "131026 undeliverable",
+            failedAt: new Date(now - 3 * 60 * 60_000),
+            sentBy: ids.agent,
           })
           .where(eq(messages.id, m.id));
       });

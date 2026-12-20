@@ -14,6 +14,7 @@ import { PerSqftText, PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples } from "@/components/design/followup-samples";
+import { FailedMessages } from "@/components/today/failed-messages";
 import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { ReportSamples } from "@/components/design/report-samples";
@@ -452,6 +453,31 @@ export default async function DesignPage() {
               <FollowupSamples />
             </CardBody>
           </Card>
+          <p className="text-ink-muted mt-4 mb-2 text-[12px]">
+            Failed WhatsApp messages on Today (M14): the reason in plain words, and Retry for people
+            who can work the lead (hidden here)
+          </p>
+          <FailedMessages
+            canRetry={false}
+            items={[
+              {
+                id: "00000000-0000-7000-8000-000000000001",
+                leadId: "00000000-0000-7000-8000-000000000002",
+                name: "Sample Buyer",
+                templateName: "Thanks for your enquiry",
+                failedAt: new Date("2026-12-18T05:30:00Z"),
+                reason: "not_on_whatsapp",
+              },
+              {
+                id: "00000000-0000-7000-8000-000000000003",
+                leadId: "00000000-0000-7000-8000-000000000004",
+                name: "Another Buyer",
+                templateName: "Site visit confirmation",
+                failedAt: new Date("2026-12-18T07:10:00Z"),
+                reason: "window",
+              },
+            ]}
+          />
         </Section>
 
         <Section title="Inventory" id="inventory">

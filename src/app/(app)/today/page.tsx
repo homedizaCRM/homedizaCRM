@@ -2,6 +2,7 @@ import { AlarmClock, ListTodo, MapPinned, PhoneCall, UserPlus } from "lucide-rea
 import { getTranslations } from "next-intl/server";
 import { KpiCard, SectionTitle } from "@/components/crm/blocks";
 import { Agenda } from "@/components/today/agenda";
+import { FailedMessages } from "@/components/today/failed-messages";
 import { ProjectCard } from "@/components/crm/project-card";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
@@ -55,6 +56,8 @@ export default async function TodayPage() {
           icon={can(ctx, "lead.read") ? UserPlus : PhoneCall}
         />
       </section>
+
+      <FailedMessages items={day.failed} canRetry={day.can.retry} />
 
       <Agenda day={day} />
 

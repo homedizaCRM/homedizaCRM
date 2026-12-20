@@ -54,6 +54,7 @@ import {
   type CallOutcome,
   type MessageStatus,
   type TemplateVariable,
+  failReason,
 } from "@/lib/followup-options";
 import { parseIstLocal } from "@/lib/ist";
 import { maskPhone, normalizePhone } from "@/lib/phone";
@@ -713,8 +714,79 @@ export async function processMessage(tenantId: string, messageId: string) {
           : { status: "failed", error: outcome.error, failedAt: new Date() },
       )
       .where(eq(messages.id, m.id));
+    if (!retry) await notifyFailed(tx, tenantId, m.id);
     return { status: retry ? ("queued" as const) : ("failed" as const) };
   });
+}
+
+/**
+ * M14: a message has failed for good. Tell the person who sent it and the lead's owner, with the
+ * reason in words (the bell shows the lead's name only under the reader's own scope).
+ */
+async function notifyFailed(tx: Tx, tenantId: string, messageId: string) {
+  const [m] = await tx
+    .select({
+      leadId: messages.leadId,
+      sentBy: messages.sentBy,
+      error: messages.error,
+      ownerId: leads.ownerId,
+    })
+    .from(messages)
+    .innerJoin(leads, eq(leads.id, messages.leadId))
+    .where(eq(messages.id, messageId));
+  if (!m) return;
+  await notify(tx, tenantId, [m.sentBy, m.ownerId], "message_failed", m.leadId, {
+    messageId,
+    reason: failReason(m.error),
+  });
+}
+
+/**
+ * M14: send a failed message again. The same checks as a new send apply (lead in scope, a mobile
+ * number, WhatsApp consent), so a retry can never reach someone who withdrew consent.
+ */
+export async function retryMessage(
+  tx: Tx,
+  ctx: PolicySubject & { tenantId: string },
+  actor: AuditActor,
+  messageId: string,
+) {
+  const [m] = await tx.select().from(messages).where(eq(messages.id, messageId));
+  if (!m) throw new NotFoundError();
+  const lead = await getVisibleLead(tx, ctx, m.leadId);
+  if (m.status !== "failed") throw new ValidationError("Only a failed message can be sent again.");
+  const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0];
+  if (!contact?.phoneEnc || contact.anonymizedAt)
+    throw new ValidationError("This lead has no mobile number.");
+  if (!(await hasWhatsappConsent(tx, contact.id)))
+    throw new ValidationError(
+      "This buyer hasn't agreed to WhatsApp messages. Record their consent first.",
+    );
+  await tx
+    .update(messages)
+    .set({ status: "queued", error: null, failedAt: null, attempts: 0 })
+    .where(and(eq(messages.id, m.id), eq(messages.status, "failed")));
+  await addActivity(
+    tx,
+    ctx.tenantId,
+    lead.id,
+    ctx.userId,
+    "whatsapp",
+    {
+      messageId: m.id,
+      template: m.templateName,
+      retry: 1,
+    },
+    false,
+  );
+  await record(tx, actor, {
+    action: "message.retry",
+    entityType: "message",
+    entityId: m.id,
+    before: { status: "failed", reason: failReason(m.error) },
+    after: { status: "queued" },
+  });
+  return { id: m.id };
 }
 
 /** Apply delivery receipts. Status only moves forward; unknown ids are ignored. */
@@ -743,6 +815,7 @@ export async function applyWaStatuses(tenantId: string, updates: WaStatusUpdate[
           ...(u.status === "failed" ? { failedAt: u.at, error: u.error } : {}),
         })
         .where(eq(messages.id, m.id));
+      if (u.status === "failed") await notifyFailed(tx, tenantId, m.id);
       n++;
     }
     return n;
