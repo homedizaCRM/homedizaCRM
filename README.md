@@ -8,26 +8,27 @@ changing anything.
 
 ## Status
 
-| Milestone               | Scope                                                                                                                                                                                    | State    |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| **M1 Foundation**       | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI                             | **Done** |
-| **M2 Leads**            | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                                                 | **Done** |
-| **M3 Capture**          | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                                            | **Done** |
-| **M4 Follow-ups**       | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                                     | **Done** |
-| **M5 Inventory**        | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload                                  | **Done** |
-| **M6 Matching**         | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                                                   | **Done** |
-| **M7 Bookings**         | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                                               | **Done** |
-| **M8 Reports**          | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                                        | **Done** |
-| **M9 Privacy**          | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                                                | **Done** |
-| **M10 Billing**         | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view                              | **Done** |
-| **Phase 1 gaps**        | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields                      | **Done** |
-| **Lead quick actions**  | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                                       | **Done** |
-| **M11 Rentals**         | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                                          | **Done** |
-| **M12 Rental money**    | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                                              | **Done** |
-| **M13 Tower map**       | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF                        | **Done** |
-| **M14 Failed messages** | WhatsApp messages that fail alert the sender and lead owner with a plain reason; Today lists them with Retry; Retry repeats the consent checks                                           | **Done** |
-| **M15 Mandates**        | Developer mandates per project: dates, exclusive or not, targets with progress bars, commission slabs that set the booking rate, a block of units, ending reminders                      | **Done** |
-| **M16 Workflows**       | "When this happens, do that" rules without code: new lead, stage change, site visit done or missed, booking made; tasks, WhatsApp templates (consent checked) and reminders after a wait | **Done** |
+| Milestone                | Scope                                                                                                                                                                                    | State    |
+| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- |
+| **M1 Foundation**        | Auth (email + password; TOTP 2FA built, parked), firms, invites, roles and permissions, RLS, encryption, audit log, settings, app shell, `/design`, seed, CI                             | **Done** |
+| **M2 Leads**             | Leads and contacts, pipeline stages, tags, notes, voice notes, documents, duplicates and merge, reassign, CSV/XLSX import, masked phones                                                 | **Done** |
+| **M3 Capture**           | Lead sources (website form and hosted enquiry page, Google Ads, Meta, portal emails, missed call, webhook), routing rules, first-response SLA                                            | **Done** |
+| **M4 Follow-ups**        | Tasks, My day, site visits with pickups, click-to-call bridge and call outcomes, WhatsApp templates and delivery status, smart lists                                                     | **Done** |
+| **M5 Inventory**         | Developers, projects (RERA, map pin, amenities, brochures), towers, stacking plan, unit holds, price sheets with all-in cost, resale units, bulk upload                                  | **Done** |
+| **M6 Matching**          | Homes that fit each buyer with reasons, buyers who fit each home, expiring share pages, WhatsApp share                                                                                   | **Done** |
+| **M7 Bookings**          | Bookings from token to possession, buyer payment schedule and reminders, commission rules, GST brokerage invoices with PDF                                                               | **Done** |
+| **M8 Reports**           | Custom fields on leads, contacts, projects, units and bookings; dashboard, report builder, saved reports; watermarked CSV exports                                                        | **Done** |
+| **M9 Privacy**           | DPDP data requests (see, correct, delete) with data report and erasure; phone fixes: quick add, folded filters, next step first on a lead                                                | **Done** |
+| **M10 Billing**          | ₹499 per user per month + GST, 14-day trial, 7 days' grace then read-only, GST invoices from Homediza, Razorpay-ready (test mode until keys), platform view                              | **Done** |
+| **Phase 1 gaps**         | Tentative bookings, agreement/possession dates and home loan, payment receipts, 3-day nudges, "visit done, no feedback" list, visit WhatsApp templates, file fields                      | **Done** |
+| **Lead quick actions**   | Call, WhatsApp and a quick panel on every row of the leads list: change stage, add follow-up, book a visit, add a note, log a call, recent history                                       | **Done** |
+| **M11 Rentals**          | Property owners, rental and resale listings, rent enquiries matched on monthly rent, leases (renew, end, reminders), Leases tab                                                          | **Done** |
+| **M12 Rental money**     | GST invoices for lease brokerage (owner and tenant side), Accounts can see owners and leases, monthly rent-due reminders, lease summary PDF                                              | **Done** |
+| **M13 Tower map**        | Filter flats on the map, fit a lead (rings and scores), all towers side by side, select and share flats, book from a flat, hold time left, availability chart PDF                        | **Done** |
+| **M14 Failed messages**  | WhatsApp messages that fail alert the sender and lead owner with a plain reason; Today lists them with Retry; Retry repeats the consent checks                                           | **Done** |
+| **M15 Mandates**         | Developer mandates per project: dates, exclusive or not, targets with progress bars, commission slabs that set the booking rate, a block of units, ending reminders                      | **Done** |
+| **M16 Workflows**        | "When this happens, do that" rules without code: new lead, stage change, site visit done or missed, booking made; tasks, WhatsApp templates (consent checked) and reminders after a wait | **Done** |
+| **M17 Workflow add-ons** | Workflows that start when a lead goes quiet, a follow-up task runs late or a buyer instalment falls due; steps that hand the lead over or move its stage; **Test on a lead**             | **Done** |
 
 ## Run it locally
 
@@ -448,6 +449,25 @@ notice there.
 
 Also fixed: the **Received** column of **Bookings → Invoices** always showed ₹0; it now shows the
 payments and TDS recorded against each invoice.
+
+## What to click (M17 workflow add-ons)
+
+1. Sign in as the admin and open **Settings → Workflows**. Three new ready-made workflows sit with
+   the others: **Lead gone quiet**, **Overdue follow-up** and **Instalment due soon**.
+2. Press **Use this** on **Overdue follow-up**. The box **Overdue by (hours)** says how late a task
+   must be. Add a step, pick **Hand the lead to** and a team member, or **Move the lead to a stage**.
+   Save.
+3. On the workflow's page press **Test on a lead**, search a lead by name and press **Run the steps
+   now**. Every step runs at once, without the waits, even while the workflow is off, and you see
+   what happened step by step. The steps are real (tasks, messages, hand-overs), so test on a sample
+   lead. The run shows in **Recent runs** with a violet **Test** chip.
+4. Switch the workflow on. It looks every 5 minutes (and when someone opens the bell). Each overdue
+   task, each unpaid instalment and each quiet spell starts it once. Only cases that happen after
+   you switch it on count, so turning a rule on never floods the team or buyers with old ones.
+5. Runs stop by themselves when the task is done, the instalment is paid, or someone calls, writes
+   a note or the buyer messages a quiet lead (**Recent runs** says why).
+6. A hand-over or stage move by a workflow is in the lead's timeline and the audit log, and never
+   starts other workflows, so two rules cannot feed each other.
 
 ## Deploy a demo (Vercel + Supabase)
 

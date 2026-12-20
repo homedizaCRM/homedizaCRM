@@ -960,6 +960,24 @@ async function seedWorkflows() {
         },
       ],
     });
+    // M17: a sweep rule, left off so the sample firm gets no surprise tasks.
+    await createWorkflow(tx, ctx, actor, {
+      name: "Lead gone quiet",
+      trigger: "lead_idle",
+      idleDays: 7,
+      sources: [],
+      stopWhenClosed: true,
+      steps: [
+        {
+          kind: "task",
+          delayMinutes: 0,
+          title: "Call the lead: no news for a week",
+          taskKind: "call",
+          priority: "normal",
+          dueInHours: 24,
+        },
+      ],
+    });
     // History: one lead went through both steps, another is waiting for the reminder.
     const recent = await tx
       .select({ id: leads.id })

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
 import { z } from "zod";
 import type { Tx } from "@/server/db/client";
 import {
@@ -8,14 +8,16 @@ import {
   messageTemplates,
   pipelineStages,
   pipelines,
+  users,
   workflowRuns,
   workflows,
 } from "@/server/db/schema";
 import { leadVisible } from "@/server/domain/leads";
+import { membersWith } from "@/server/domain/routing";
 import { getWorkflow } from "@/server/domain/workflows";
 import { defineQuery } from "@/server/ops/define";
 
-/** Stages and templates the builder offers (this firm's only). */
+/** Stages, templates and people the builder offers (this firm's only). */
 async function builderOptions(tx: Tx) {
   const stages = await tx
     .select({
@@ -31,7 +33,16 @@ async function builderOptions(tx: Tx) {
     .from(messageTemplates)
     .where(eq(messageTemplates.active, true))
     .orderBy(asc(messageTemplates.label));
-  return { stages, templates };
+  // M17: who a "hand the lead to" step may name: active members who work leads.
+  const ids = await membersWith(tx, "lead.update");
+  const members = ids.length
+    ? await tx
+        .select({ id: users.id, name: users.name })
+        .from(users)
+        .where(inArray(users.id, ids))
+        .orderBy(asc(users.name))
+    : [];
+  return { stages, templates, members };
 }
 
 export const workflowList = defineQuery({
@@ -76,6 +87,7 @@ export const workflowDetail = defineQuery({
       .select({
         id: workflowRuns.id,
         status: workflowRuns.status,
+        test: workflowRuns.test,
         stepIndex: workflowRuns.stepIndex,
         nextAt: workflowRuns.nextAt,
         log: workflowRuns.log,

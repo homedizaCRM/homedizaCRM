@@ -36,6 +36,8 @@ export const workflows = pgTable(
     tenantId: tenantId(),
     name: text().notNull(),
     enabled: boolean().notNull().default(false),
+    /** M17: when it was last switched on; sweep triggers only react to moments after this. */
+    enabledAt: timestamp({ withTimezone: true }),
     trigger: workflowTrigger().notNull(),
     conditions: jsonb()
       .$type<WorkflowConditions>()
@@ -61,6 +63,10 @@ export const workflowRuns = pgTable(
     tenantId: tenantId(),
     workflowId: uuid().notNull(),
     leadId: uuid().notNull(),
+    /** M17: what a sweep run is about (task or payment id; for idle leads, the lead). */
+    subjectId: uuid(),
+    /** M17: a test run on one lead: waits are skipped and the rule may be off. */
+    test: boolean().notNull().default(false),
     status: workflowRunStatus().notNull().default("waiting"),
     /** Index of the next step to run. */
     stepIndex: integer().notNull().default(0),
@@ -77,10 +83,11 @@ export const workflowRuns = pgTable(
   (t) => [
     index("workflow_runs_due_idx").on(t.tenantId, t.status, t.nextAt),
     index("workflow_runs_workflow_idx").on(t.tenantId, t.workflowId, t.createdAt),
+    index("workflow_runs_subject_idx").on(t.tenantId, t.workflowId, t.subjectId),
     // One waiting run per workflow and lead: a second trigger while it waits does not double up.
     uniqueIndex("workflow_runs_waiting_uq")
       .on(t.workflowId, t.leadId)
-      .where(sql`status = 'waiting'`),
+      .where(sql`status = 'waiting' AND NOT test`),
     tenantIsolation(),
   ],
 );

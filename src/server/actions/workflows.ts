@@ -4,10 +4,12 @@ import {
   createWorkflow,
   deleteWorkflow,
   setWorkflowEnabled,
+  testWorkflow,
   updateWorkflow,
   workflowInput,
   workflowUpdateInput,
 } from "@/server/domain/workflows";
+import { scheduleMessage } from "@/server/jobs/messages";
 import { defineAction } from "@/server/ops/define";
 
 // ---- Workflow builder (M16) ------------------------------------------------------------------------
@@ -57,4 +59,21 @@ export const deleteWorkflowAction = defineAction({
   input: z.object({ id: z.uuid() }),
   probe: (b) => ({ id: b.workflowId }),
   handler: ({ tx, input, actor }) => deleteWorkflow(tx, actor, input.id),
+});
+
+// ---- Workflow add-ons (M17) ------------------------------------------------------------------------
+
+export const testWorkflowAction = defineAction({
+  name: "workflows.test",
+  auth: "tenant",
+  permission: "workflow.manage",
+  input: z.object({ id: z.uuid(), leadId: z.uuid() }),
+  // Test runs do real work (tasks, messages), so they are kept few.
+  rateLimit: { limit: 20, windowSeconds: 600 },
+  probe: (b) => ({ id: b.workflowId, leadId: b.leadId }),
+  handler: async ({ tx, ctx, input, actor }) => {
+    const { result, sends } = await testWorkflow(tx, ctx, actor, input);
+    for (const id of sends) await scheduleMessage(ctx.tenantId, id);
+    return result;
+  },
 });

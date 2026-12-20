@@ -2712,7 +2712,7 @@
   },
   "workflows": {
     "title": "Workflows",
-    "intro": "Let the CRM do the routine follow-ups. When something happens to a lead, it waits as long as you say and then creates a task, sends a WhatsApp template or reminds someone.",
+    "intro": "Let the CRM do the routine follow-ups. When something happens to a lead, or a lead goes quiet, a task runs late or an instalment falls due, it waits as long as you say and then creates a task, sends a WhatsApp template, reminds someone, hands the lead over or moves its stage.",
     "add": "New workflow",
     "back": "All workflows",
     "edit": "Edit",
@@ -2735,7 +2735,13 @@
       "visit_no_show": "When a buyer misses a site visit",
       "booking_created": "When a booking is made",
       "stageTo": "When a lead moves to {stage}",
-      "createdFrom": "When a new lead comes in from {sources}"
+      "createdFrom": "When a new lead comes in from {sources}",
+      "lead_idle": "When a lead goes quiet",
+      "task_overdue": "When a follow-up task is overdue",
+      "payment_due": "When a buyer instalment falls due",
+      "idleFor": "{n, plural, one {When an open lead has nothing new for # day} other {When an open lead has nothing new for # days}}",
+      "overdueBy": "{n, plural, =0 {When a follow-up task is past due} one {When a follow-up task is # hour overdue} other {When a follow-up task is # hours overdue}}",
+      "dueIn": "{n, plural, =0 {On the day a buyer instalment falls due} one {# day before a buyer instalment falls due} other {# days before a buyer instalment falls due}}"
     },
     "wait": {
       "now": "Straight away:",
@@ -2747,12 +2753,18 @@
       "task": "create the task “{title}” for the lead’s owner",
       "whatsapp": "send the WhatsApp template “{template}”",
       "notify_lead_owner": "remind the lead’s owner: “{text}”",
-      "notify_managers": "remind managers: “{text}”"
+      "notify_managers": "remind managers: “{text}”",
+      "assign": "hand the lead to {name}",
+      "stage": "move the lead to {stage}",
+      "someone": "a team member who left",
+      "missingStage": "a stage that was removed"
     },
     "actions": {
       "task": "Create a task",
       "whatsapp": "Send a WhatsApp template",
-      "notify": "Send a reminder"
+      "notify": "Send a reminder",
+      "assign": "Hand the lead to",
+      "stage": "Move the lead to a stage"
     },
     "to": {
       "lead_owner": "The lead’s owner",
@@ -2788,6 +2800,19 @@
         "name": "Booking made",
         "notify": "A booking was made. Check the token and paperwork.",
         "task": "Collect agreement documents"
+      },
+      "quiet": {
+        "name": "Lead gone quiet",
+        "task": "Call the lead: no news for a week",
+        "notify": "A lead has had no news for 10 days."
+      },
+      "overdue": {
+        "name": "Overdue follow-up",
+        "notify": "A follow-up task is 4 hours overdue. Please call today."
+      },
+      "instalment": {
+        "name": "Instalment due soon",
+        "task": "Remind the buyer about the instalment due"
       }
     },
     "stepsTitle": "Steps",
@@ -2815,14 +2840,20 @@
       "workflow_off": "Workflow switched off",
       "lead_gone": "Lead deleted",
       "lead_closed": "Lead won or lost",
-      "error": "Something went wrong"
+      "error": "Something went wrong",
+      "task_done": "Task done",
+      "paid": "Instalment paid",
+      "lead_touched": "Lead got a reply"
     },
     "skip": {
       "nobody": "Nobody to assign",
       "no_phone": "No mobile number",
       "no_consent": "No WhatsApp consent",
       "template_off": "Template switched off",
-      "other": "Skipped"
+      "other": "Skipped",
+      "member_gone": "Team member left",
+      "already": "Already done",
+      "other_pipeline": "Stage is in another pipeline"
     },
     "deleteTitle": "Delete this workflow?",
     "deleteBody": "Waiting runs stop and the history goes. Tasks and messages it created stay.",
@@ -2860,7 +2891,35 @@
       "stopWhenClosed": "Stop when the lead is won or lost",
       "startsOff": "New workflows start switched off. Switch it on when you are ready.",
       "cancel": "Cancel",
-      "save": "Save workflow"
-    }
+      "save": "Save workflow",
+      "idleDays": "Quiet for (days)",
+      "idleHint": "No call, note, message or change on an open lead for this long. Counts only leads that go quiet after you switch it on.",
+      "overdueHours": "Overdue by (hours)",
+      "overdueHint": "Each overdue task starts it once. Tasks that were already late when you switch it on are left out.",
+      "dueInDays": "Days before the due date",
+      "dueInHint": "Each unpaid instalment starts it once. Keeps going after the lead is won.",
+      "member": "Team member",
+      "pickMember": "Pick a team member",
+      "stageTo": "Stage",
+      "pickStage": "Pick a stage",
+      "stageHint": "Moves only leads in the same pipeline. Starts no other workflows."
+    },
+    "test": {
+      "button": "Test on a lead",
+      "title": "Test this workflow on one lead",
+      "body": "Every step runs now, without the waits, even if the workflow is off. The steps are real: tasks get created, messages get sent and leads get moved.",
+      "search": "Search leads by name or phone",
+      "noLeads": "No leads match.",
+      "pickedLead": "Lead",
+      "change": "Change lead",
+      "run": "Run the steps now",
+      "result": "What happened",
+      "done": "Ran {n, plural, one {# step} other {# steps}}.",
+      "stopped": "Stopped: {reason}",
+      "stepDone": "Step {n}: done",
+      "stepSkipped": "Step {n}: skipped ({reason})",
+      "close": "Done"
+    },
+    "testChip": "Test"
   }
 }

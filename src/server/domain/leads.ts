@@ -525,6 +525,8 @@ export async function addActivity(
 }
 
 function workflowTriggerFor(kind: string, data: Record<string, unknown>): WorkflowTrigger | null {
+  // Changes a workflow made start no workflows, so two rules can never feed each other.
+  if (data.automated === true) return null;
   if (kind === "created" || kind === "inbound") return "lead_created";
   if (kind === "stage_changed") return "stage_changed";
   if (kind === "visit_updated" && data.status === "done") return "visit_done";

@@ -492,6 +492,14 @@ export default async function DesignPage() {
             <RunStatusChip status="cancelled" />
             <RunStatusChip status="failed" />
           </div>
+          <p className="text-ink-muted mt-3 mb-2 text-[12px]">
+            Test runs (M17): a violet Test chip beside the status marks a run started with “Test on
+            a lead”
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <RunStatusChip status="done" />
+            <StatusChip tone="violet">Test</StatusChip>
+          </div>
         </Section>
 
         <Section title="Inventory" id="inventory">

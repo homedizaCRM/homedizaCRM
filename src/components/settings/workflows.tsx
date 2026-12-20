@@ -3,18 +3,22 @@ import {
   ArrowDown,
   BellRing,
   CheckSquare,
+  FlaskConical,
   MessageCircle,
+  Milestone,
   Pencil,
   Plus,
+  Search,
   Sparkles,
   Trash2,
+  UserRoundCheck,
   Workflow,
   X,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 import { EmptyState } from "@/components/crm/blocks";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { useRun } from "@/components/leads/lead-panels";
@@ -31,12 +35,16 @@ import { formatDateTime } from "@/lib/format";
 import { LEAD_SOURCES } from "@/lib/lead-options";
 import {
   delayParts,
+  DUE_IN_DAYS,
+  IDLE_DAYS,
   MAX_STEPS,
   NOTIFY_TARGETS,
+  OVERDUE_HOURS,
   UNIT_MINUTES,
   WORKFLOW_ACTIONS,
   WORKFLOW_TRIGGERS,
   type RunStatus,
+  type StepOutcome,
   type WorkflowActionKind,
   type WorkflowConditions,
   type WorkflowStep,
@@ -46,11 +54,13 @@ import {
   createWorkflowAction,
   deleteWorkflowAction,
   setWorkflowEnabledAction,
+  testWorkflowAction,
   updateWorkflowAction,
 } from "@/server/actions/workflows";
+import { commandSearch } from "@/server/actions/search";
 import type { WorkflowDetail, WorkflowList } from "@/server/queries/workflows";
 
-type Options = Pick<WorkflowList, "stages" | "templates">;
+type Options = Pick<WorkflowList, "stages" | "templates" | "members">;
 type Rule = {
   id?: string;
   name: string;
@@ -64,6 +74,8 @@ const STEP_ICON: Record<WorkflowActionKind, typeof BellRing> = {
   task: CheckSquare,
   whatsapp: MessageCircle,
   notify: BellRing,
+  assign: UserRoundCheck,
+  stage: Milestone,
 };
 
 // ---- Plain-words summaries -------------------------------------------------------------------------
@@ -80,6 +92,12 @@ function useWords() {
       const s = o.stages.find((x) => x.id === r.conditions.stageId);
       return s ? t("when.stageTo", { stage: s.name }) : t("when.stage_changed");
     }
+    if (r.trigger === "lead_idle")
+      return t("when.idleFor", { n: r.conditions.idleDays ?? IDLE_DAYS.default });
+    if (r.trigger === "task_overdue")
+      return t("when.overdueBy", { n: r.conditions.overdueHours ?? OVERDUE_HOURS.default });
+    if (r.trigger === "payment_due")
+      return t("when.dueIn", { n: r.conditions.dueInDays ?? DUE_IN_DAYS.default });
     if (r.trigger === "lead_created" && r.conditions.sources?.length)
       return t("when.createdFrom", {
         sources: r.conditions.sources.map((s) => t(`sources.${s}`)).join(", "),
@@ -91,6 +109,14 @@ function useWords() {
     if (s.kind === "whatsapp")
       return t("what.whatsapp", {
         template: o.templates.find((x) => x.id === s.templateId)?.label ?? t("templateOff"),
+      });
+    if (s.kind === "assign")
+      return t("what.assign", {
+        name: o.members.find((m) => m.id === s.userId)?.name ?? t("what.someone"),
+      });
+    if (s.kind === "stage")
+      return t("what.stage", {
+        stage: o.stages.find((x) => x.id === s.stageId)?.name ?? t("what.missingStage"),
       });
     return t(`what.notify_${s.to}`, { text: s.text });
   };
@@ -214,6 +240,56 @@ function starters(o: Options, t: (k: string) => string): (Rule & { key: string }
         },
       ],
     },
+    {
+      key: "quiet",
+      name: t("starters.quiet.name"),
+      trigger: "lead_idle",
+      conditions: { idleDays: 7 },
+      stopWhenClosed: true,
+      steps: [
+        {
+          kind: "task",
+          delayMinutes: 0,
+          title: t("starters.quiet.task"),
+          taskKind: "call",
+          priority: "normal",
+          dueInHours: 24,
+        },
+        {
+          kind: "notify",
+          delayMinutes: 3 * 1440,
+          to: "managers",
+          text: t("starters.quiet.notify"),
+        },
+      ],
+    },
+    {
+      key: "overdue",
+      name: t("starters.overdue.name"),
+      trigger: "task_overdue",
+      conditions: { overdueHours: 4 },
+      stopWhenClosed: true,
+      steps: [
+        { kind: "notify", delayMinutes: 0, to: "lead_owner", text: t("starters.overdue.notify") },
+      ],
+    },
+    {
+      key: "instalment",
+      name: t("starters.instalment.name"),
+      trigger: "payment_due",
+      conditions: { dueInDays: 3 },
+      stopWhenClosed: false,
+      steps: [
+        {
+          kind: "task",
+          delayMinutes: 0,
+          title: t("starters.instalment.task"),
+          taskKind: "call",
+          priority: "normal",
+          dueInHours: 24,
+        },
+      ],
+    },
   ];
 }
 
@@ -329,6 +405,8 @@ type StepDraft = {
   templateId: string;
   to: string;
   text: string;
+  userId: string;
+  stageId: string;
 };
 
 const toDraft = (s: WorkflowStep): StepDraft => {
@@ -344,6 +422,8 @@ const toDraft = (s: WorkflowStep): StepDraft => {
     templateId: s.kind === "whatsapp" ? s.templateId : "",
     to: s.kind === "notify" ? s.to : "lead_owner",
     text: s.kind === "notify" ? s.text : "",
+    userId: s.kind === "assign" ? s.userId : "",
+    stageId: s.kind === "stage" ? s.stageId : "",
   };
 };
 
@@ -360,6 +440,8 @@ const fromDraft = (d: StepDraft) => {
     };
   if (d.kind === "whatsapp")
     return { kind: "whatsapp" as const, delayMinutes, templateId: d.templateId };
+  if (d.kind === "assign") return { kind: "assign" as const, delayMinutes, userId: d.userId };
+  if (d.kind === "stage") return { kind: "stage" as const, delayMinutes, stageId: d.stageId };
   return {
     kind: "notify" as const,
     delayMinutes,
@@ -377,6 +459,13 @@ function WorkflowDialog({ rule, o, onClose }: { rule: Rule; o: Options; onClose:
   const [trigger, setTrigger] = useState<WorkflowTrigger>(rule.trigger);
   const [stageId, setStageId] = useState(rule.conditions.stageId ?? "");
   const [sources, setSources] = useState<string[]>(rule.conditions.sources ?? []);
+  const [idleDays, setIdleDays] = useState(String(rule.conditions.idleDays ?? IDLE_DAYS.default));
+  const [overdueHours, setOverdueHours] = useState(
+    String(rule.conditions.overdueHours ?? OVERDUE_HOURS.default),
+  );
+  const [dueInDays, setDueInDays] = useState(
+    String(rule.conditions.dueInDays ?? DUE_IN_DAYS.default),
+  );
   const [stopWhenClosed, setStop] = useState(rule.stopWhenClosed);
   const [steps, setSteps] = useState<StepDraft[]>(rule.steps.map(toDraft));
   const setStep = (i: number, p: Partial<StepDraft>) =>
@@ -386,6 +475,9 @@ function WorkflowDialog({ rule, o, onClose }: { rule: Rule; o: Options; onClose:
     trigger,
     stageId: trigger === "stage_changed" ? stageId || null : null,
     sources: trigger === "lead_created" ? LEAD_SOURCES.filter((x) => sources.includes(x)) : [],
+    ...(trigger === "lead_idle" ? { idleDays: Number(idleDays) } : {}),
+    ...(trigger === "task_overdue" ? { overdueHours: Number(overdueHours) } : {}),
+    ...(trigger === "payment_due" ? { dueInDays: Number(dueInDays) } : {}),
     stopWhenClosed,
     steps: steps.map(fromDraft),
   });
@@ -445,6 +537,54 @@ function WorkflowDialog({ rule, o, onClose }: { rule: Rule; o: Options; onClose:
                     </option>
                   ))}
                 </Select>
+              </Field>
+            ) : trigger === "lead_idle" ? (
+              <Field
+                label={t("form.idleDays")}
+                htmlFor="wf-idle"
+                error={fieldErr("idleDays")}
+                hint={t("form.idleHint")}
+              >
+                <Input
+                  id="wf-idle"
+                  type="number"
+                  min={IDLE_DAYS.min}
+                  max={IDLE_DAYS.max}
+                  value={idleDays}
+                  onChange={(e) => setIdleDays(e.target.value)}
+                />
+              </Field>
+            ) : trigger === "task_overdue" ? (
+              <Field
+                label={t("form.overdueHours")}
+                htmlFor="wf-overdue"
+                error={fieldErr("overdueHours")}
+                hint={t("form.overdueHint")}
+              >
+                <Input
+                  id="wf-overdue"
+                  type="number"
+                  min={OVERDUE_HOURS.min}
+                  max={OVERDUE_HOURS.max}
+                  value={overdueHours}
+                  onChange={(e) => setOverdueHours(e.target.value)}
+                />
+              </Field>
+            ) : trigger === "payment_due" ? (
+              <Field
+                label={t("form.dueInDays")}
+                htmlFor="wf-duein"
+                error={fieldErr("dueInDays")}
+                hint={t("form.dueInHint")}
+              >
+                <Input
+                  id="wf-duein"
+                  type="number"
+                  min={DUE_IN_DAYS.min}
+                  max={DUE_IN_DAYS.max}
+                  value={dueInDays}
+                  onChange={(e) => setDueInDays(e.target.value)}
+                />
               </Field>
             ) : null}
           </div>
@@ -623,6 +763,42 @@ function WorkflowDialog({ rule, o, onClose }: { rule: Rule; o: Options; onClose:
                       ))}
                     </Select>
                   </Field>
+                ) : s.kind === "assign" ? (
+                  <Field label={t("form.member")} htmlFor={`wf-us-${i}`}>
+                    <Select
+                      id={`wf-us-${i}`}
+                      value={s.userId}
+                      onChange={(e) => setStep(i, { userId: e.target.value })}
+                      required
+                    >
+                      <option value="">{t("form.pickMember")}</option>
+                      {o.members.map((m) => (
+                        <option key={m.id} value={m.id}>
+                          {m.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
+                ) : s.kind === "stage" ? (
+                  <Field
+                    label={t("form.stageTo")}
+                    htmlFor={`wf-st-${i}`}
+                    hint={t("form.stageHint")}
+                  >
+                    <Select
+                      id={`wf-st-${i}`}
+                      value={s.stageId}
+                      onChange={(e) => setStep(i, { stageId: e.target.value })}
+                      required
+                    >
+                      <option value="">{t("form.pickStage")}</option>
+                      {o.stages.map((x) => (
+                        <option key={x.id} value={x.id}>
+                          {x.pipelineName} · {x.name}
+                        </option>
+                      ))}
+                    </Select>
+                  </Field>
                 ) : (
                   <div className="grid gap-3 sm:grid-cols-[12rem_1fr]">
                     <Field label={t("form.to")} htmlFor={`wf-to-${i}`}>
@@ -712,7 +888,7 @@ export function WorkflowView({ d }: { d: WorkflowDetail }) {
   const t = useTranslations("workflows");
   const w = useWords();
   const router = useRouter();
-  const [open, setOpen] = useState<"edit" | "delete" | null>(null);
+  const [open, setOpen] = useState<"edit" | "delete" | "test" | null>(null);
   const { run, pending, error } = useRun();
   const f = d.workflow;
   return (
@@ -724,6 +900,9 @@ export function WorkflowView({ d }: { d: WorkflowDetail }) {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <EnabledSwitch id={f.id} enabled={f.enabled} name={f.name} />
+          <Button variant="secondary" onClick={() => setOpen("test")}>
+            <FlaskConical aria-hidden /> {t("test.button")}
+          </Button>
           <Button variant="secondary" onClick={() => setOpen("edit")}>
             <Pencil aria-hidden /> {t("edit")}
           </Button>
@@ -779,7 +958,10 @@ export function WorkflowView({ d }: { d: WorkflowDetail }) {
                       })}
                     </TD>
                     <TD>
-                      <RunStatusChip status={r.status} />
+                      <span className="inline-flex flex-wrap gap-1">
+                        <RunStatusChip status={r.status} />
+                        {r.test ? <StatusChip tone="violet">{t("testChip")}</StatusChip> : null}
+                      </span>
                     </TD>
                     <TD className="text-ink-soft text-[13px]">
                       {r.status === "waiting" && r.nextAt
@@ -799,6 +981,8 @@ export function WorkflowView({ d }: { d: WorkflowDetail }) {
       </section>
       {open === "edit" ? (
         <WorkflowDialog rule={f} o={d} onClose={() => setOpen(null)} />
+      ) : open === "test" ? (
+        <TestDialog id={f.id} onClose={() => setOpen(null)} />
       ) : open === "delete" ? (
         <Dialog open onOpenChange={(v) => !v && setOpen(null)}>
           <DialogContent title={t("deleteTitle")} description={t("deleteBody")}>
@@ -824,5 +1008,140 @@ export function WorkflowView({ d }: { d: WorkflowDetail }) {
         </Dialog>
       ) : null}
     </div>
+  );
+}
+
+// ---- Test on one lead (M17) ------------------------------------------------------------------------
+
+type TestResult = { status: RunStatus; stopReason: string | null; log: StepOutcome[] };
+
+function TestDialog({ id, onClose }: { id: string; onClose: () => void }) {
+  const t = useTranslations("workflows");
+  const [q, setQ] = useState("");
+  const [results, setResults] = useState<{ id: string; title: string; subtitle: string }[]>([]);
+  const [lead, setLead] = useState<{ id: string; title: string } | null>(null);
+  const [result, setResult] = useState<TestResult | null>(null);
+  const [searching, start] = useTransition();
+  const { run, pending, error } = useRun();
+  const seq = useRef(0);
+
+  useEffect(() => {
+    const query = q.trim();
+    if (query.length < 2) return;
+    const n = ++seq.current;
+    const timer = setTimeout(() => {
+      start(async () => {
+        const res = await commandSearch({ q: query });
+        if (n === seq.current)
+          setResults(res.ok ? res.data.filter((r) => r.type === "lead").slice(0, 6) : []);
+      });
+    }, 200);
+    return () => clearTimeout(timer);
+  }, [q]);
+
+  return (
+    <Dialog open onOpenChange={(v) => !v && onClose()}>
+      <DialogContent title={t("test.title")} description={t("test.body")}>
+        <div className="space-y-3">
+          {error ? <Alert tone="error">{error}</Alert> : null}
+          {result ? (
+            <div className="glass-inset space-y-2 rounded-2xl p-3" data-testid="wf-test-result">
+              <p className="text-ink flex flex-wrap items-center gap-2 text-[14px] font-semibold">
+                {t("test.result")} <RunStatusChip status={result.status} />
+              </p>
+              {result.stopReason ? (
+                <p className="text-ink-soft text-[13px]">
+                  {t("test.stopped", { reason: t(`stop.${result.stopReason}`) })}
+                </p>
+              ) : (
+                <p className="text-ink-soft text-[13px]">
+                  {t("test.done", { n: result.log.filter((l) => l.outcome === "done").length })}
+                </p>
+              )}
+              <ul className="space-y-1 text-[13px]">
+                {result.log.map((l) => (
+                  <li key={l.step} className="text-ink">
+                    {l.outcome === "done"
+                      ? t("test.stepDone", { n: l.step + 1 })
+                      : t("test.stepSkipped", {
+                          n: l.step + 1,
+                          reason: t(`skip.${l.reason ?? "other"}`),
+                        })}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex justify-end">
+                <Button onClick={onClose}>{t("test.close")}</Button>
+              </div>
+            </div>
+          ) : lead ? (
+            <div className="space-y-3">
+              <div className="glass-inset flex items-center justify-between gap-3 rounded-2xl p-3">
+                <span className="min-w-0">
+                  <span className="text-ink-muted block text-[12px]">{t("test.pickedLead")}</span>
+                  <span className="text-ink text-[14px] font-medium">{lead.title}</span>
+                </span>
+                <Button size="sm" variant="ghost" onClick={() => setLead(null)}>
+                  {t("test.change")}
+                </Button>
+              </div>
+              <div className="flex justify-end gap-2">
+                <Button variant="ghost" onClick={onClose}>
+                  {t("form.cancel")}
+                </Button>
+                <Button
+                  disabled={pending}
+                  onClick={() =>
+                    run(async () => {
+                      const r = await testWorkflowAction({ id, leadId: lead.id });
+                      if (r.ok) setResult(r.data);
+                      return r;
+                    })
+                  }
+                >
+                  <FlaskConical aria-hidden /> {t("test.run")}
+                </Button>
+              </div>
+            </div>
+          ) : (
+            <>
+              <label className="relative block">
+                <span className="sr-only">{t("test.search")}</span>
+                <Search
+                  className="text-ink-muted pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+                  aria-hidden
+                />
+                <Input
+                  autoFocus
+                  value={q}
+                  placeholder={t("test.search")}
+                  className="pl-9"
+                  onChange={(e) => setQ(e.target.value)}
+                />
+              </label>
+              <ul className="space-y-1" aria-busy={searching}>
+                {q.trim().length >= 2
+                  ? results.map((r) => (
+                      <li key={r.id}>
+                        <button
+                          type="button"
+                          onClick={() => setLead({ id: r.id, title: r.title })}
+                          className="hover:bg-brand-50 focus-visible:ring-brand-600 flex min-h-11 w-full items-center justify-between gap-3 rounded-xl px-3 text-left text-[14px] focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          <span className="text-ink font-medium">{r.title}</span>
+                          <span className="text-ink-muted text-[12px]">{r.subtitle}</span>
+                        </button>
+                      </li>
+                    ))
+                  : null}
+              </ul>
+              {q.trim().length >= 2 && !searching && !results.length ? (
+                <p className="text-ink-muted text-[13px]">{t("test.noLeads")}</p>
+              ) : null}
+            </>
+          )}
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
