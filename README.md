@@ -41,6 +41,7 @@ changing anything.
 | **M27 Lead scoring and hot list** | Every open lead gets a 0–100 score (Hot, Warm, Cold) from its stage, call outcomes, site-visit feedback, cost sheets opened, re-enquiries, WhatsApp reads, a complete requirement and recency, with the reasons shown; "Call these first" and "went cold this week" on Today; sort and filter the leads list by score; a bell when a hot lead goes cold      | **Done** |
 | **M28 Booking papers**            | From a booking, make the booking form and allotment letter as numbered PDFs from the firm's own wording (Settings → Buyer page), filled with the buyer, flat, value in words and payment schedule; send them to the buyer page, where the buyer accepts with a one-time code to their mobile or asks for changes                                             | **Done** |
 | **M29 WhatsApp inbox**            | One shared inbox for buyers' WhatsApp messages: each chat sits on its lead (new numbers become leads, with consent and routing), its owner is the lead's owner, free replies inside WhatsApp's 24-hour window and templates after it, unread counts, done and reopen                                                                                         | **Done** |
+| **M30 Portal listing feed**       | Write portal listings (headline, description, photos, price shown or hidden) for owners' resale and rental homes, publish or pause them, and give each property portal a secret feed link (XML or JSON) that carries the published, available homes with photos and the firm's contact, never owner details or flat numbers                                  | **Done** |
 
 ## Run it locally
 
@@ -509,6 +510,36 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M30 portal listing feed)
+
+**Write a listing.** Sign in as Pooja Trivedi (`agent2@…`) and open **Inventory → Portals**.
+
+- **Listings** shows every portal listing: green **On portals** means the portals get it now.
+- Under **Homes not on portals yet**, click **Write listing** next to the Shivalik Greens flat.
+- Type a headline and description and click **Write listing**. Phone numbers and emails are
+  refused here: portals show your firm's contact instead, and owner details and the flat number
+  are never sent.
+- Click **Add a photo** (JPG, PNG or WEBP, up to 4 MB, up to 12). The first photo is the cover;
+  the star makes another one the cover.
+- Click **Publish**. A home only goes out while it is available: when it is booked, sold, rented,
+  held or blocked it drops out of the feeds by itself, and comes back when it is free again.
+  **Pause** takes it off the portals.
+
+**Give a portal the feed.** Sign in as an owner or admin (feeds hold your listings, so only they
+can make them). In **Inventory → Portals → Portal feeds**, click **Add feed**, pick the portal,
+whether it carries resale, rental or both, and the name and mobile buyers should contact. Copy
+the **Feed link** and send it to the portal's listing team. **Switch off** stops the link at once.
+
+**Going live.** Each portal (99acres, MagicBricks, Housing.com, NoBroker) needs a broker or
+builder package and sets up the feed on their side once. All feeds use one documented format:
+XML by default, JSON with `?format=json`. Each `<listing ref="HZ-1004" type="sale|rent">` has
+`headline`, `description`, `propertyType`, `bedrooms`, `carpetAreaSqft`, `superAreaSqft`,
+`floor`, `totalFloors`, `facing`, `furnishing`, `ageYears`, `parkings`, `priceINR` (sale) or
+`rentMonthlyINR`, `depositINR`, `maintenanceMonthlyINR` and `availableFrom` (rent), `location`
+(`society`, `locality`, `city`, `lat`, `lng`), `photos` (links that work while the listing is in
+the feed) and `updatedAt`; `agency` holds your firm's name and the feed's contact. Enquiries from
+portals keep coming in through the portal email capture (M3).
 
 ## What to click (M29 WhatsApp inbox)
 

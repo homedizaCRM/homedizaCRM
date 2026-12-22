@@ -24,3 +24,4 @@ export * from "./quotes";
 export * from "./booking-papers";
 export * from "./wa-inbox";
 export * from "./lead-scores";
+export * from "./portal-listings";

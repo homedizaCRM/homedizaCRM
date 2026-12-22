@@ -42,7 +42,7 @@ test("owners and leases: record a lease on a rental home, see it under Leases, t
   expect(problems).toEqual([]);
 });
 
-test("rental money: bill the owner's brokerage for a lease and download the lease summary", async ({
+test("rental money: bill the owner's brokerage, download the lease summary, feed homes to a portal", async ({
   page,
 }) => {
   const problems = watchConsole(page);
@@ -62,5 +62,35 @@ test("rental money: bill the owner's brokerage for a lease and download the leas
   await expect(page.getByLabel("Description").first()).toHaveValue(/Brokerage for letting .*B-604/);
   await expect(page.getByLabel("Amount").first()).toHaveValue("19000");
   await expect(page.getByRole("link", { name: "Back to leases" }).first()).toBeVisible();
+
+  // M30: owners' homes go to property portals through a feed link.
+  await page.goto("/inventory?tab=portals");
+  const feeds = page.getByTestId("feeds");
+  await feeds.getByRole("button", { name: "Add feed" }).click();
+  const dialog = page.getByRole("dialog");
+  await dialog.getByLabel("Portal").selectOption("magicbricks");
+  await dialog.getByLabel("Rental").uncheck();
+  await dialog.getByLabel("Contact name").fill("Resale desk");
+  await dialog.getByLabel("Contact mobile").fill("98250 22222");
+  await dialog.getByRole("button", { name: "Make feed" }).click();
+  await expect(feeds.getByText(/Feed made/)).toBeVisible();
+  const feedRow = feeds.getByTestId("feed-row").filter({ hasText: "MagicBricks" });
+  const url = await feedRow.getByRole("textbox", { name: "Feed link" }).inputValue();
+  const xml = await (await page.request.get(url)).text();
+  expect(xml).toContain("<headline>Well-kept 2 BHK resale in Shilp Residency</headline>");
+  expect(xml).not.toContain("4 BHK bungalow for rent"); // rentals are not in this feed
+  expect(xml).not.toContain("C-202"); // never the flat number
+  expect(xml).toContain("<phone>+919825022222</phone>");
+  const photo = xml.match(/<photo>([^<]+)<\/photo>/)![1]!;
+  const img = await page.request.get(photo);
+  expect(img.status()).toBe(200);
+  expect(img.headers()["content-type"]).toBe("image/png");
+  const json = await (await page.request.get(`${url}?format=json`)).json();
+  expect(json.listings.length).toBeGreaterThan(0);
+
+  await feedRow.getByRole("button", { name: /Switch off/ }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Switch off" }).click();
+  await expect(feeds.getByTestId("feed-row").filter({ hasText: "MagicBricks" })).toHaveCount(0);
+  expect((await page.request.get(url)).status()).toBe(404);
   expect(problems).toEqual([]);
 });

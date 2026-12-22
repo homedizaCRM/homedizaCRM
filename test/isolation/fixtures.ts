@@ -75,8 +75,12 @@ import {
   dataRequests,
   invoicePayments,
   waThreads,
+  portalListings,
+  listingPhotos,
+  listingFeeds,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
+import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
 import { ensureSubscription, insertInvoice } from "@/server/billing/store";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
@@ -802,6 +806,39 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       previewEnc: await encryptField(tx, tenantId, THREAD_PREVIEW, `Is it available? ${marker}`),
       unread: 1,
     });
+    // M30: a live portal listing on the rental home, a photo and a feed.
+    const portalListingId = uuidv7();
+    await tx.insert(portalListings).values({
+      id: portalListingId,
+      tenantId,
+      unitId: rentalUnitId,
+      ref: "HZ-1001",
+      headline: `2 BHK for rent ${marker}`,
+      status: "live",
+      firstLiveAt: new Date(),
+    });
+    const listingPhotoId = uuidv7();
+    await tx.insert(listingPhotos).values({
+      id: listingPhotoId,
+      tenantId,
+      unitId: rentalUnitId,
+      contentType: "image/jpeg",
+      sizeBytes: 100,
+      storageKey: `tenant/${tenantId}/listings/${listingPhotoId}`,
+    });
+    const listingFeedId = uuidv7();
+    await tx.insert(listingFeeds).values({
+      id: listingFeedId,
+      tenantId,
+      portal: "99acres",
+      name: `Feed ${marker}`,
+      kinds: ["rental"],
+      tokenHash: `feedhash-${marker}`,
+      tokenEnc: await encryptField(tx, tenantId, FEED_TOKEN, `${tenantId}.feedtoken${marker}`),
+      contactName: "Sales desk",
+      contactPhoneEnc: await encryptField(tx, tenantId, FEED_PHONE, "+919800000000"),
+      createdBy: owner.userId,
+    });
     // M27: the buyer's lead score.
     await tx.insert(leadScores).values({
       tenantId,
@@ -998,6 +1035,9 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       quoteId,
       paperId,
       waThreadId,
+      portalListingId,
+      listingPhotoId,
+      listingFeedId,
       membershipId,
       teamId,
       inviteId,

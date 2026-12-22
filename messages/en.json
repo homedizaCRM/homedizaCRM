@@ -1045,7 +1045,8 @@
       "leases": "Leases",
       "mandates": "Mandates",
       "partners": "Partner inventory",
-      "developers": "Developers"
+      "developers": "Developers",
+      "portals": "Portals"
     },
     "addProject": "Add project",
     "editProject": "Edit project",
@@ -1394,7 +1395,8 @@
         "footer": "Downloaded by {by} on {at}. For the firm's clients; not an offer.",
         "page": "Page {n} of {of}"
       }
-    }
+    },
+    "portalsSubtitle": "Write listings for owners' homes and send them to property portals through a feed."
   },
   "roles": {
     "owner": "Owner",
@@ -4294,6 +4296,112 @@
       "text": "Message",
       "send": "Pretend the buyer wrote this",
       "cancel": "Cancel"
+    }
+  },
+  "portals": {
+    "countsLabel": "Portal listings at a glance",
+    "counts": {
+      "onPortals": "On portals now",
+      "live": "Published",
+      "draft": "Drafts"
+    },
+    "status": {
+      "draft": "Draft",
+      "live": "On portals",
+      "held": "Published, held back",
+      "paused": "Paused"
+    },
+    "block": {
+      "draft": "A draft. Add photos and click Publish to send it to the portals.",
+      "paused": "Paused: the portals drop it at their next read.",
+      "unavailable": "Published, but the home isn't available (booked, sold, rented, on hold or blocked), so it is left out of the feeds.",
+      "no_photos": "Published, but it has no photos, so it is left out of the feeds."
+    },
+    "blockShort": {
+      "draft": "Draft",
+      "paused": "Paused",
+      "unavailable": "Home not available",
+      "no_photos": "No photos"
+    },
+    "card": {
+      "title": "Portal listing",
+      "intro": "Write a headline and description for property portals. Owner details and the flat number are never sent.",
+      "onFeeds": "{n, plural, one {On # portal feed.} other {On # portal feeds.}} Portals pick up changes at their next read.",
+      "noFeeds": "Published. No portal feed carries this kind of home yet: an admin adds one under Inventory → Portals.",
+      "headline": "Headline",
+      "headlineHint": "Sunny 3 BHK near the stadium",
+      "description": "Description",
+      "descriptionHint": "What buyers should know: view, parking, society, nearby schools.",
+      "showPrice": "Show the price on portals",
+      "showRent": "Show the rent and deposit on portals",
+      "noContact": "Leave out phone numbers and emails: the portal shows your firm's contact.",
+      "create": "Write listing",
+      "save": "Save",
+      "saved": "Saved.",
+      "publish": "Publish",
+      "pause": "Pause"
+    },
+    "photos": {
+      "title": "Photos ({n} of {max})",
+      "alt": "Listing photo {n}",
+      "cover": "Cover",
+      "number": "Photo {n}",
+      "makeCover": "Make photo {n} the cover",
+      "remove": "Remove photo {n}",
+      "removeConfirm": "Remove this photo? Portals drop it at their next read.",
+      "none": "No photos yet. Portals need at least one.",
+      "noneShort": "No photo",
+      "add": "Add a photo"
+    },
+    "list": {
+      "title": "Listings",
+      "emptyTitle": "No portal listings yet",
+      "emptyBody": "Open a resale or rental home and click Write listing."
+    },
+    "unlisted": {
+      "title": "Homes not on portals yet",
+      "body": "Available resale and rental homes without a portal listing.",
+      "write": "Write listing"
+    },
+    "feeds": {
+      "title": "Portal feeds",
+      "body": "Each feed is a secret link a portal reads to pick up your published listings. Give the link to the portal's listing team; anyone with it can read the listings.",
+      "add": "Add feed",
+      "none": "No feeds yet.",
+      "made": "Feed made. Copy its link below and send it to the portal.",
+      "listings": "{n, plural, one {# listing} other {# listings}}",
+      "lastRead": "last read {at}",
+      "neverRead": "not read yet",
+      "contact": "Buyers contact {name} on {phone}",
+      "link": "Feed link",
+      "switchOff": "Switch off",
+      "switchOffNamed": "Switch off {name}",
+      "switchOffTitle": "Switch off {name}?",
+      "switchOffBody": "The link stops working at once and the portal drops your listings at its next read. You can make a new feed later.",
+      "keep": "Keep it"
+    },
+    "new": {
+      "title": "Add a portal feed",
+      "body": "One link per portal. All feeds use the same format; the portal's team sets it up once.",
+      "portal": "Portal",
+      "name": "Name (optional)",
+      "kinds": "Which homes",
+      "contactName": "Contact name",
+      "contactNameHint": "Sales desk",
+      "contactPhone": "Contact mobile",
+      "cancel": "Cancel",
+      "make": "Make feed"
+    },
+    "portal": {
+      "99acres": "99acres",
+      "magicbricks": "MagicBricks",
+      "housing": "Housing.com",
+      "nobroker": "NoBroker",
+      "other": "Other portal"
+    },
+    "kind": {
+      "resale": "Resale",
+      "rental": "Rental"
     }
   }
 }

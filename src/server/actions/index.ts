@@ -38,3 +38,4 @@ import "./loans";
 import "./quotes";
 import "./booking-papers";
 import "./wa-inbox";
+import "./portal-listings";

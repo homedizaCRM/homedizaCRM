@@ -52,6 +52,7 @@ import { buildQuote } from "@/lib/quotes";
 import { CostSheet } from "@/components/quotes/cost-sheet";
 import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
 import { InboxBubblesDemo } from "@/components/inbox/inbox";
+import { ListingChipsDemo } from "@/components/inventory/portals";
 import { PaperStatusChip } from "@/components/papers/papers";
 import { ScoreChip } from "@/components/scores/score";
 
@@ -700,6 +701,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Portal listing feed (M30)" id="portals">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Listing chips: sky = draft, emerald = on portals, amber = published but held back (the
+            home is not available or has no photos), neutral = paused. On a resale or rental home
+            the Portal listing card holds the headline, description, price switch and a photo grid
+            (16px inner radius, cover first). Inventory → Portals lists listings on a solid surface
+            (no blur) and, for admins, the feeds with their copyable links.
+          </p>
+          <ListingChipsDemo />
         </Section>
 
         <Section title="WhatsApp inbox (M29)" id="inbox">

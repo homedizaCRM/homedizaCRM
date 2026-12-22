@@ -51,6 +51,7 @@ import {
   leadScores,
   bookingPapers,
   waThreads,
+  portalListings,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -111,6 +112,14 @@ import { createQuote, quoteInput } from "@/server/domain/quotes";
 import { scoreSweep } from "@/server/domain/lead-scores";
 import { createPaper, sendPaper } from "@/server/domain/booking-papers";
 import { receiveInTx, replyInChat } from "@/server/domain/wa-inbox";
+import {
+  createFeed,
+  saveListing,
+  setListingStatus,
+  uploadListingPhoto,
+} from "@/server/domain/portal-listings";
+import { storageEnabled } from "@/server/storage";
+import { buildingPng } from "./seed-images";
 import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
@@ -1663,6 +1672,105 @@ async function seedInbox() {
     );
 }
 
+/** M30: portal listings on owners' homes (with drawn photos where storage is set up) and a feed. */
+async function seedPortals() {
+  const ownerId = await ensureUser(
+    SEED_USERS.find((u) => u.key === "owner")!.email,
+    SEED_USERS.find((u) => u.key === "owner")!.name,
+  );
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: portalListings.id }).from(portalListings).limit(1);
+    if (has) return null;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    const unitOf = async (society: string, unitNumber: string) =>
+      (
+        await tx
+          .select({ id: units.id })
+          .from(units)
+          .where(and(eq(units.society, society), eq(units.unitNumber, unitNumber)))
+          .limit(1)
+      )[0]?.id;
+    const plans = [
+      {
+        society: "Shyam Bungalows",
+        unit: "12",
+        headline: "4 BHK bungalow for rent in Thaltej",
+        description:
+          "Independent bungalow with a private garden, modular kitchen and two covered parkings. Close to SG Highway, schools and offices.",
+        photos: 3,
+        live: true,
+      },
+      {
+        society: "Shilp Residency",
+        unit: "C-202",
+        headline: "Well-kept 2 BHK resale in Shilp Residency",
+        description:
+          "Six-year-old society with lift, garden and security. East facing, airy rooms.",
+        photos: 2,
+        live: true,
+      },
+      {
+        society: "Orchid Heights",
+        unit: "A-1102",
+        headline: "Fully furnished 2 BHK on the 11th floor, Bodakdev",
+        description: "Ready to move in: furniture, AC in both bedrooms and a city view.",
+        photos: 0,
+        live: false,
+      },
+    ];
+    const withPhotos = storageEnabled();
+    let live = 0;
+    let n = 0;
+    for (const plan of plans) {
+      const unitId = await unitOf(plan.society, plan.unit);
+      if (!unitId) continue;
+      await saveListing(tx, ctx, actor, {
+        unitId,
+        headline: plan.headline,
+        description: plan.description,
+        showPrice: true,
+      });
+      if (!withPhotos) continue;
+      for (let i = 0; i < plan.photos; i++)
+        await uploadListingPhoto(tx, ctx, actor, {
+          unitId,
+          file: new File([Buffer.from(buildingPng(n++))], "photo.png", { type: "image/png" }),
+        });
+      const [u] = await tx.select({ status: units.status }).from(units).where(eq(units.id, unitId));
+      if (plan.live && plan.photos && u?.status === "available") {
+        await setListingStatus(tx, ctx, actor, { unitId, status: "live" });
+        live++;
+      }
+    }
+    await createFeed(
+      tx,
+      ctx,
+      actor,
+      {
+        portal: "99acres",
+        name: "99acres",
+        kinds: ["resale", "rental"],
+        contactName: "Sabarmati Realty sales desk",
+        contactPhone: "+917000000999",
+      },
+      process.env.APP_URL ?? "http://localhost:3000",
+    );
+    return live;
+  });
+  if (made !== null)
+    console.log(
+      `Added portal listings (${made} published, 1 draft) and a 99acres feed under Inventory → Portals.`,
+    );
+}
+
 async function seedBuyerPortal() {
   const ownerId = await ensureUser(
     SEED_USERS.find((u) => u.key === "owner")!.email,
@@ -2957,6 +3065,7 @@ async function main() {
     await seedQuotes();
     await seedPapers();
     await seedInbox();
+    await seedPortals();
     await seedScores();
     await seedDataRequests();
     await seedBilling();
@@ -3140,6 +3249,7 @@ async function main() {
   await seedQuotes();
   await seedPapers();
   await seedInbox();
+  await seedPortals();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

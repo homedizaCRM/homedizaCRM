@@ -6,7 +6,9 @@ import { EmptyState, PageHeader } from "@/components/crm/blocks";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-panel";
 import { ReasonChips, ScoreRing } from "@/components/matching/lead-matches";
+import { ListingCard } from "@/components/inventory/portals";
 import { load } from "@/server/ops/page";
+import { unitListing } from "@/server/queries/portal-listings";
 import { customPanel } from "@/server/queries/custom-fields";
 import { unitMatches } from "@/server/queries/matching";
 import {
@@ -24,9 +26,10 @@ export const metadata = { title: "Matching buyers" };
 export default async function UnitBuyersPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [d, custom] = await Promise.all([
+  const [d, custom, listing] = await Promise.all([
     load(() => unitMatches.run({ unitId: id })),
     customPanel("unit", id),
+    load(() => unitListing.run({ unitId: id })),
   ]);
   const t = await getTranslations("matching");
   const ti = await getTranslations("inventory");
@@ -84,6 +87,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
             .join(" · ")}
         </span>
       </div>
+      {listing ? <ListingCard d={listing} /> : null}
       {custom ? <CustomFieldsPanel entity="unit" id={id} data={custom} className="mb-6" /> : null}
       {!d.can.leads ? (
         <EmptyState icon={Users} title={t("buyers.title")} body={t("buyers.noLeads")} />

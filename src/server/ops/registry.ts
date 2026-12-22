@@ -90,6 +90,10 @@ export type IsolationFixture = {
   paperId: string;
   /** M29: B's lead has a WhatsApp chat with an unread buyer message. */
   waThreadId: string;
+  /** M30: a live portal listing on B's rental home, its photo and a portal feed. */
+  portalListingId: string;
+  listingPhotoId: string;
+  listingFeedId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

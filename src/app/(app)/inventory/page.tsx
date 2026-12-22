@@ -9,6 +9,7 @@ import { AddProjectButton, DeveloperTable, UnitBrowser } from "@/components/inve
 import { LeaseList } from "@/components/inventory/leases";
 import { MandateList } from "@/components/inventory/mandates";
 import { OwnerList } from "@/components/inventory/owners";
+import { PortalsView } from "@/components/inventory/portals";
 import { PartnerLinkList } from "@/components/inventory/sharing";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { getTenantContext } from "@/server/context";
@@ -18,6 +19,7 @@ import { developerList, projectList, unitList } from "@/server/queries/inventory
 import { LEASE_VIEWS, leaseList } from "@/server/queries/leases";
 import { MANDATE_VIEWS, mandateList } from "@/server/queries/mandates";
 import { ownerList } from "@/server/queries/owners";
+import { portalOverview } from "@/server/queries/portal-listings";
 import { partnerLinkList } from "@/server/queries/sharing";
 import { cn } from "@/lib/cn";
 import { formatBhk, formatDate } from "@/lib/format";
@@ -33,6 +35,7 @@ const TABS = [
   "leases",
   "mandates",
   "partners",
+  "portals",
   "developers",
 ] as const;
 type SP = Record<string, string | string[] | undefined>;
@@ -102,6 +105,21 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
             q,
           }}
         />
+      </>
+    );
+  }
+
+  if (tab === "portals") {
+    const data = await load(() => portalOverview.run({}));
+    return (
+      <>
+        <PageHeader
+          eyebrow={t("tabs.portals")}
+          title={t("title")}
+          description={t("portalsSubtitle")}
+        />
+        {tabs}
+        <PortalsView d={data} />
       </>
     );
   }

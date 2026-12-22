@@ -1,4 +1,5 @@
 import "server-only";
+import { pauseOwnerListings } from "./portal-listings";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { record, type AuditActor } from "@/server/audit";
@@ -357,6 +358,8 @@ export async function eraseForRequest(
 
   // As a landlord: lease notes about their homes go too.
   await tx.update(leases).set({ notes: null, endReason: null }).where(eq(leases.ownerId, c));
+  // M30: and their homes come off the portals.
+  await pauseOwnerListings(tx, c, now);
 
   await tx
     .update(dataRequests)

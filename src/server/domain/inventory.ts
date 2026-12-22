@@ -12,6 +12,7 @@ import {
   towers,
   units,
   type PriceCharge,
+  listingPhotos,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, canSaveListing, ForbiddenError, type PolicySubject } from "@/server/policy";
@@ -776,7 +777,15 @@ export async function deleteUnit(tx: Tx, actor: AuditActor, unitId: string) {
     .where(eq(leases.unitId, unitId))
     .limit(1);
   if (leased) throw new ValidationError("Homes with a lease stay on record.");
+  // M30: the home's portal photos go with it (rows cascade; the files are removed here).
+  const photoKeys = (
+    await tx
+      .select({ key: listingPhotos.storageKey })
+      .from(listingPhotos)
+      .where(eq(listingPhotos.unitId, unitId))
+  ).map((r) => r.key);
   await tx.delete(units).where(eq(units.id, unitId));
+  for (const key of photoKeys) await deleteObject(u.tenantId, key);
   await record(tx, actor, {
     action: "unit.delete",
     entityType: "unit",
