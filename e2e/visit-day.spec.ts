@@ -63,7 +63,8 @@ test("site visit day: on my way, check in at the site, finish with feedback, the
   await bp.getByLabel("5 stars").check({ force: true });
   await bp.getByLabel("Anything to tell us? (optional)").fill("Clear answers on the loan.");
   await bp.getByRole("button", { name: "Send rating" }).click();
-  await expect(bp.getByTestId("rating-thanks")).toContainText("5/5");
+  // The thank-you note, or the refreshed page that already shows the rating.
+  await expect(bp.getByRole("main")).toContainText("5/5");
   await bp.reload();
   await expect(bp.getByText("You rated this visit 5/5. Thank you!")).toBeVisible();
   await buyer.close();

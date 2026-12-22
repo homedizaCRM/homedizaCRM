@@ -43,6 +43,7 @@ changing anything.
 | **M29 WhatsApp inbox**            | One shared inbox for buyers' WhatsApp messages: each chat sits on its lead (new numbers become leads, with consent and routing), its owner is the lead's owner, free replies inside WhatsApp's 24-hour window and templates after it, unread counts, done and reopen                                                                                         | **Done** |
 | **M30 Portal listing feed**       | Write portal listings (headline, description, photos, price shown or hidden) for owners' resale and rental homes, publish or pause them, and give each property portal a secret feed link (XML or JSON) that carries the published, available homes with photos and the firm's contact, never owner details or flat numbers                                  | **Done** |
 | **M31 Site visit day**            | Agents tap On my way and Check in at the site from their phone (only the distance from the project is kept, never the location), finish with quick chips (liked, held back, next step) that make the follow-up task, and the buyer gets a one-time link to rate the visit; managers watch today's visits live                                                | **Done** |
+| **M32 Morning digest**            | Every morning at 7:30 each member gets a short email with their visits, follow-ups, new leads waiting, hot leads gone quiet and buyer payments due (managers also get the team's numbers from yesterday); the same summary sits on the Today page with an email preview and an on/off switch, and the firm can switch it off in Settings                     | **Done** |
 
 ## Run it locally
 
@@ -511,6 +512,29 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M32 morning digest)
+
+**On Today.** Sign in as anyone (for example Nidhi Mehta, `manager@…`) and look at **Your morning
+digest** under the numbers at the top.
+
+- **Needs attention** shows what is waiting on you: new leads waiting for a first call, hot leads
+  quiet for 3+ days, leads that went cold, and buyer payments due this week or overdue. Tap one to
+  open that list.
+- Managers also see **Your team: yesterday and today**: new leads, visits done, no-shows and
+  bookings from yesterday, and today's team visits and overdue follow-ups.
+- **See the email** shows the email exactly as it would go out now. It holds only counts, the
+  first visit's time and project, and a link back to Today: never a buyer's name, phone number or
+  email.
+- **Email me this every morning** switches your own email off or on.
+
+**For the firm.** Owners and admins can switch the email off for everyone in **Settings** (bottom
+of the firm page, **Morning digest email**).
+
+**When it goes out.** At 7:30 am IST every day (the worker sends between 7:30 and 11 am; on Vercel
+a daily cron runs at 7:31). Each person gets at most one a day, and nobody gets one on a day with
+nothing on. The live demo has no real email provider, so there the emails are only written to the
+server log; the Today card and preview work as normal.
 
 ## What to click (M31 site visit day)
 

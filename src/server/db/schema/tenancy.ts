@@ -87,6 +87,8 @@ export const tenantSettings = pgTable(
     /** M7: invoice number prefix, e.g. HDZ in HDZ/2026-27/0001 (1–3 letters or digits). */
     invoicePrefix: text().notNull().default("INV"),
     idleTimeoutMinutes: integer().notNull().default(30),
+    /** M32: send members the morning digest email (each member can still switch theirs off). */
+    digestEnabled: boolean().notNull().default(true),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),
     /** M3 routing: give a returning buyer to the owner of their earlier lead. */
@@ -153,6 +155,8 @@ export const memberships = pgTable(
     emailEnc: text(),
     /** M4: the member's own mobile for click-to-call bridging, encrypted. */
     phoneEnc: text(),
+    /** M32: the member wants the morning digest by email. */
+    digestEmail: boolean().notNull().default(true),
     invitedBy: uuid(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),

@@ -12,6 +12,7 @@ import { mandateNudges } from "@/server/domain/mandates";
 import { runDueWorkflows } from "@/server/domain/workflows";
 import { sweepSla } from "@/server/domain/inbound";
 import { expireHolds } from "@/server/domain/inventory";
+import { sendDigests } from "@/server/domain/digest";
 import { runAuditChainVerify, runRetentionSweep } from "./handlers";
 import { jobs, tenantJobPayload } from "./boss";
 import { QUEUES } from "./queues";
@@ -44,6 +45,24 @@ export async function scheduledTenantIds(): Promise<string[]> {
     }
   }
   return [...tenantIds];
+}
+
+/** M32: the morning digest for every firm, for the Vercel Cron at 7:31 IST (02:01 UTC). */
+export async function runDigests() {
+  const report = { tenants: 0, looked: 0, sent: 0, failures: 0 };
+  for (const tenantId of await scheduledTenantIds()) {
+    report.tenants++;
+    try {
+      const r = await sendDigests(tenantId);
+      report.looked += r.looked;
+      report.sent += r.sent;
+      report.failures += r.failed;
+    } catch (e) {
+      report.failures++;
+      console.error("[digest] tenant failed", e instanceof Error ? e.message : "unknown");
+    }
+  }
+  return report;
 }
 
 /** M21: buyer payment reminders for every firm, for the daytime Vercel Cron (10 am IST). */

@@ -4478,5 +4478,37 @@
       "resale": "Resale",
       "rental": "Rental"
     }
+  },
+  "digest": {
+    "title": "Your morning digest",
+    "subtitle": "What needs you today. The same summary reaches your inbox at 7:30 am.",
+    "preview": "See the email",
+    "attention": "Needs attention",
+    "allClear": "Nothing waiting on you. Nice.",
+    "items": {
+      "waiting": "{n, plural, one {# new lead} other {# new leads}} waiting for a first call",
+      "hotQuiet": "{n, plural, one {# hot lead} other {# hot leads}} quiet for {days}+ days",
+      "wentCold": "{n, plural, one {# lead} other {# leads}} went cold",
+      "paymentsDue": "{n, plural, one {# buyer payment} other {# buyer payments}} due this week",
+      "paymentsOverdue": "{n, plural, one {# buyer payment} other {# buyer payments}} overdue"
+    },
+    "teamYesterday": "Your team: yesterday and today",
+    "team": {
+      "newLeads": "New leads yesterday",
+      "visitsDone": "Visits done",
+      "noShows": "No-shows",
+      "bookings": "Bookings",
+      "visitsToday": "Visits today",
+      "overdueTasks": "Overdue follow-ups"
+    },
+    "emailMe": "Email me this every morning",
+    "lastSent": "Last sent {when}",
+    "notYet": "The first email goes out tomorrow at 7:30 am.",
+    "firmOff": "Your firm has switched the morning email off.",
+    "previewTitle": "Your morning email, with today's numbers",
+    "subject": "Subject:",
+    "previewNote": "The email names no buyer and holds no phone numbers: only counts and a link back here.",
+    "firmTitle": "Morning digest email",
+    "firmBody": "Every member gets a short email at 7:30 am with their visits, follow-ups and leads that need them; managers also get the team's numbers from yesterday. Members can switch theirs off on the Today page."
   }
 }

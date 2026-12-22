@@ -53,6 +53,7 @@ import {
   waThreads,
   portalListings,
   siteVisits,
+  dailyDigests,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -135,7 +136,7 @@ import { normalizePhone, maskPhone } from "@/lib/phone";
 import type { Role } from "@/server/policy/permissions";
 import { stopJobs } from "@/server/jobs/boss";
 import { uuidv7 } from "@/lib/uuid";
-import { parseIstLocal, toIstLocal } from "@/lib/ist";
+import { istDayStart, parseIstLocal, toIstLocal } from "@/lib/ist";
 import { resolvePermissions } from "@/server/policy";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import {
@@ -1677,6 +1678,49 @@ async function seedInbox() {
     );
 }
 
+/** M32: yesterday's morning digest went out to the sales team (so Today shows "Last sent"). */
+async function seedDigest() {
+  const userOf = (key: string) =>
+    ensureUser(
+      SEED_USERS.find((u) => u.key === key)!.email,
+      SEED_USERS.find((u) => u.key === key)!.name,
+    );
+  const ownerId = await userOf("owner");
+  const tenantId = SEED_TENANT_ID;
+  const ids = [ownerId, await userOf("manager"), await userOf("agent"), await userOf("agent2")];
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: dailyDigests.id }).from(dailyDigests).limit(1);
+    if (has) return false;
+    const yesterday = istDayStart(new Date(), -1);
+    const sentAt = new Date(yesterday.getTime() + (7 * 60 + 31) * 60_000);
+    for (const userId of ids)
+      await tx
+        .insert(dailyDigests)
+        .values({
+          id: uuidv7(),
+          tenantId,
+          userId,
+          day: istDateKey(yesterday),
+          status: "sent",
+          counts: {
+            visits: 1,
+            pickups: 0,
+            tasksToday: 2,
+            overdue: 1,
+            waiting: 0,
+            hotQuiet: 1,
+            wentCold: 0,
+            paymentsDue: 0,
+            paymentsOverdue: 0,
+          },
+          sentAt,
+        })
+        .onConflictDoNothing();
+    return true;
+  });
+  if (made) console.log("Added yesterday's morning digest for the sales team.");
+}
+
 /** M31: today's visit day: one agent at the site, one on the way, one to start, and a buyer's rating. */
 async function seedVisitDay() {
   const userOf = (key: string) =>
@@ -3185,6 +3229,7 @@ async function main() {
     await seedInbox();
     await seedPortals();
     await seedVisitDay();
+    await seedDigest();
     await seedScores();
     await seedDataRequests();
     await seedBilling();
@@ -3370,6 +3415,7 @@ async function main() {
   await seedInbox();
   await seedPortals();
   await seedVisitDay();
+  await seedDigest();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

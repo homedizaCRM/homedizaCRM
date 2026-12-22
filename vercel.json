@@ -5,7 +5,17 @@
   "buildCommand": "pnpm build",
   "regions": ["bom1"],
   "crons": [
-    { "path": "/api/cron/nightly", "schedule": "45 20 * * *" },
-    { "path": "/api/cron/reminders", "schedule": "31 4 * * *" }
+    {
+      "path": "/api/cron/nightly",
+      "schedule": "45 20 * * *"
+    },
+    {
+      "path": "/api/cron/reminders",
+      "schedule": "31 4 * * *"
+    },
+    {
+      "path": "/api/cron/digest",
+      "schedule": "1 2 * * *"
+    }
   ]
 }

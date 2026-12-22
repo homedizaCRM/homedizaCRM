@@ -94,6 +94,8 @@ export type IsolationFixture = {
   portalListingId: string;
   listingPhotoId: string;
   listingFeedId: string;
+  /** M32: B's owner's morning digest row. */
+  dailyDigestId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

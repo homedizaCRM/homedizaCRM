@@ -78,6 +78,7 @@ import {
   portalListings,
   listingPhotos,
   listingFeeds,
+  dailyDigests,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
@@ -839,6 +840,27 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       contactPhoneEnc: await encryptField(tx, tenantId, FEED_PHONE, "+919800000000"),
       createdBy: owner.userId,
     });
+    // M32: this morning's digest row for the owner (counts only).
+    const dailyDigestId = uuidv7();
+    await tx.insert(dailyDigests).values({
+      id: dailyDigestId,
+      tenantId,
+      userId: owner.userId,
+      day: "2030-01-02",
+      status: "sent",
+      counts: {
+        visits: 1,
+        pickups: 0,
+        tasksToday: 1,
+        overdue: 0,
+        waiting: 0,
+        hotQuiet: 1,
+        wentCold: 0,
+        paymentsDue: 0,
+        paymentsOverdue: 0,
+      },
+      sentAt: new Date(),
+    });
     // M27: the buyer's lead score.
     await tx.insert(leadScores).values({
       tenantId,
@@ -1038,6 +1060,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       portalListingId,
       listingPhotoId,
       listingFeedId,
+      dailyDigestId,
       membershipId,
       teamId,
       inviteId,

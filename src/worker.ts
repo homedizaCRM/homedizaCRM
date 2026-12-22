@@ -23,6 +23,7 @@ import { runAuditChainVerify, runRetentionSweep } from "@/server/jobs/handlers";
 import { importStatus, runImport } from "@/server/domain/imports";
 import { leadImportPayload } from "@/server/jobs/lead-import";
 import { QUEUES } from "@/server/jobs/queues";
+import { digestDue, sendDigests } from "@/server/domain/digest";
 
 const boss = createBoss({ worker: true });
 boss.on("error", (e) =>
@@ -116,6 +117,11 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     if (camp.sent) console.log(`[worker] campaigns job=${job.id}`, camp);
     const flows = await runDueWorkflows(tenantId);
     if (flows.runs) console.log(`[worker] workflows job=${job.id}`, flows);
+    // M32: the morning digest (7:30 to 11 am IST; each member once a day).
+    if (digestDue(new Date())) {
+      const digest = await sendDigests(tenantId);
+      if (digest.looked) console.log(`[worker] morning digest job=${job.id}`, digest);
+    }
   }
 });
 

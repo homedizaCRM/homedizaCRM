@@ -2,6 +2,7 @@ import "server-only";
 import { pruneSharing } from "@/server/domain/sharing";
 import { pruneBuyerPortal } from "@/server/domain/buyer-portal";
 import { prunePaymentReminders } from "@/server/domain/payment-reminders";
+import { pruneDigests } from "@/server/domain/digest";
 import { pruneInvoiceFollowups } from "@/server/domain/collections";
 import { pruneCampaignRecipients } from "@/server/domain/campaigns";
 import { pruneQuotes } from "@/server/domain/quotes";
@@ -299,6 +300,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
     const buyer = await pruneBuyerPortal(tx, now);
     // M21: reminder history (ids and dates) after two years.
     const reminders = await prunePaymentReminders(tx, now);
+    // M32: digest rows (counts only) after 90 days.
+    await pruneDigests(tx, now);
     const followupsGone = await pruneInvoiceFollowups(tx, now);
     // M24: who a campaign went to, two years after it finished.
     const campaignGone = await pruneCampaignRecipients(tx, now);

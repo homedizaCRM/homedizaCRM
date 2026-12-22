@@ -17,6 +17,8 @@ import { TodayScores } from "@/components/scores/score";
 import { MyMonth } from "@/components/team/team";
 import { thisMonth } from "@/server/domain/targets";
 import { formatDate } from "@/lib/format";
+import { DigestCard } from "@/components/today/digest";
+import { myDigestQuery } from "@/server/queries/digest";
 
 export const metadata = { title: "Today" };
 
@@ -68,7 +70,7 @@ export default async function TodayPage() {
     );
   }
   const month = thisMonth();
-  const [t, projects, day, board, scores] = await Promise.all([
+  const [t, projects, day, board, scores, digest] = await Promise.all([
     getTranslations("today"),
     can(ctx, "inventory.read") ? load(() => listProjects.run({})) : Promise.resolve([]),
     load(() => myDay.run({})),
@@ -76,6 +78,8 @@ export default async function TodayPage() {
     can(ctx, "target.read") ? load(() => teamBoardQuery.run({ month })) : Promise.resolve(null),
     // M27: leads to call first, and hot leads that went cold.
     can(ctx, "lead.read") ? load(() => todayScoresQuery.run({})) : Promise.resolve(null),
+    // M32: the morning digest card.
+    load(() => myDigestQuery.run({})),
   ]);
   const mine = board?.rows.find((r) => r.me && r.target) ?? null;
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
@@ -97,6 +101,8 @@ export default async function TodayPage() {
           icon={can(ctx, "lead.read") ? UserPlus : PhoneCall}
         />
       </section>
+
+      <DigestCard d={digest} />
 
       {mine ? <MyMonth row={mine} month={month} /> : null}
 

@@ -14,6 +14,7 @@ import { PerSqftText, PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples, VisitDaySamples } from "@/components/design/followup-samples";
+import { DigestSample } from "@/components/today/digest";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -701,6 +702,18 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Morning digest (M32)" id="digest">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            The Today card: &ldquo;Needs attention&rdquo; pills (40px, soft status tones: sky for
+            new leads, orange for hot leads gone quiet, amber for payments due, rose for overdue)
+            that open the matching list; for managers, six inset tiles with the team&rsquo;s numbers
+            (22px counts); and the member&rsquo;s email switch. &ldquo;See the email&rdquo; shows
+            the plain-text email, which holds counts and a link, never buyer names or numbers.
+            Settings has the firm&rsquo;s switch.
+          </p>
+          <DigestSample />
         </Section>
 
         <Section title="Site visit day (M31)" id="visit-day">
