@@ -45,6 +45,7 @@ import {
   invoiceFollowups,
   salesTargets,
   campaigns,
+  loanCases,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -99,6 +100,8 @@ import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
 import { monthStart } from "@/lib/targets";
 import { EMPTY_AUDIENCE } from "@/lib/campaigns";
+import { LOAN_DOCS } from "@/lib/loans";
+import { saveLoan, updateChecklist } from "@/server/domain/loans";
 import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
@@ -1119,6 +1122,85 @@ async function seedTargets() {
   if (made)
     console.log(
       "Added this month's sales targets, a 10% incentive plan and this month's incentives to approve.",
+    );
+}
+
+/**
+ * M25: Kiran's SBI loan is sanctioned and part paid out, with a follow-up due today; Rohan is
+ * still handing in documents. Bookings → Loans has something to show.
+ */
+async function seedLoans() {
+  const owner = SEED_USERS.find((u) => u.key === "owner")!;
+  const ownerId = await ensureUser(owner.email, owner.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: loanCases.id }).from(loanCases).limit(1);
+    if (has) return false;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    const bookingOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .innerJoin(leads, eq(leads.id, bookings.leadId))
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(eq(contacts.name, name))
+          .limit(1)
+      )[0]?.id;
+    const today = istDateKey(new Date());
+    const shift = (days: number) => istDateKey(new Date(Date.now() + days * 86_400_000));
+    const kiran = await bookingOf("Kiran Chauhan");
+    if (kiran) {
+      await saveLoan(tx, ctx, actor, {
+        bookingId: kiran,
+        status: "disbursing",
+        bank: "State Bank of India",
+        branch: "Gota",
+        bankerName: "Mr. Parikh",
+        applied: parseINR("55 L")!,
+        sanctioned: parseINR("52 L")!,
+        disbursed: parseINR("15 L")!,
+        ratePercent: 840,
+        tenureYears: 20,
+        appliedOn: shift(-30),
+        sanctionedOn: shift(-12),
+        sanctionValidTill: shift(160),
+        nextOn: today,
+        nextNote: "Send the second demand letter from the developer",
+        feePercent: 30,
+      });
+      for (const key of LOAN_DOCS)
+        if (key !== "developer_noc")
+          await updateChecklist(tx, ctx, actor, { op: "tick", bookingId: kiran, key, done: true });
+    }
+    const rohan = await bookingOf("Rohan Kapoor");
+    if (rohan) {
+      await saveLoan(tx, ctx, actor, {
+        bookingId: rohan,
+        status: "docs_pending",
+        bank: "HDFC Bank",
+        applied: parseINR("40 L")!,
+        ratePercent: 850,
+        tenureYears: 25,
+        nextOn: shift(2),
+        nextNote: "Collect salary slips and ITR",
+        feePercent: 35,
+      });
+      for (const key of ["pan", "aadhaar", "photos", "allotment_letter"])
+        await updateChecklist(tx, ctx, actor, { op: "tick", bookingId: rohan, key, done: true });
+    }
+    return true;
+  });
+  if (made)
+    console.log(
+      "Added home loan files: Kiran's SBI loan part paid out, Rohan collecting documents.",
     );
 }
 
@@ -2563,6 +2645,7 @@ async function main() {
     await seedCollections();
     await seedTargets();
     await seedCampaigns();
+    await seedLoans();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2741,6 +2824,7 @@ async function main() {
   await seedCollections();
   await seedTargets();
   await seedCampaigns();
+  await seedLoans();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

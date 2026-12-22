@@ -571,7 +571,8 @@
       "invoices": "Invoices",
       "rules": "Commission rules",
       "payouts": "Partner payouts",
-      "collections": "Collections"
+      "collections": "Collections",
+      "loans": "Loans"
     },
     "kpi": {
       "bookings": "Bookings in FY {fy}",
@@ -642,7 +643,8 @@
       "loanAmount": "Loan amount",
       "loanStatus": "Loan status",
       "loanNone": "No loan",
-      "datesTitle": "Dates and loan"
+      "datesTitle": "Dates and loan",
+      "loanOnFile": "This booking has a home loan file. Update the loan in the Home loan card."
     },
     "detail": {
       "eyebrow": "Booking",
@@ -1450,7 +1452,8 @@
     "target_manage": "Set team members' targets",
     "incentive_manage": "Approve and pay incentives",
     "campaign_manage": "Send WhatsApp and email campaigns",
-    "adspend_manage": "Record ad spend"
+    "adspend_manage": "Record ad spend",
+    "loan_manage": "Run home loan files"
   },
   "settings": {
     "title": "Settings",
@@ -1872,7 +1875,8 @@
       "message_failed": "A WhatsApp message didn't reach the buyer",
       "hold_request": "A partner firm asked to hold a flat",
       "partner_payout": "A buyer you registered booked: payout due",
-      "collection_followup": "Time to follow up on an invoice"
+      "collection_followup": "Time to follow up on an invoice",
+      "loan_followup": "Home loan file needs a follow-up"
     }
   },
   "publicForm": {
@@ -3788,6 +3792,117 @@
       "bodyGone": "It may be old or mistyped. Reply to the email to ask the sender to stop.",
       "confirm": "Stop marketing messages",
       "privacy": "We only use this link to record your choice."
+    }
+  },
+  "loans": {
+    "title": "Home loan",
+    "none": "No loan file yet. Start one to track the buyer's documents, sanction and payouts.",
+    "start": "Start loan file",
+    "update": "Update",
+    "startTitle": "Start a loan file",
+    "editTitle": "Update the loan file",
+    "stepsLabel": "Loan stage",
+    "status": {
+      "docs_pending": "Collecting documents",
+      "applied": "Applied",
+      "sanctioned": "Sanctioned",
+      "disbursing": "Paying out",
+      "disbursed": "Paid out",
+      "rejected": "Rejected",
+      "withdrawn": "Withdrawn"
+    },
+    "banker": "Contact: {name}",
+    "closed": "This loan file is closed.",
+    "closedWhy": "Closed: {reason}",
+    "applied": "Applied for",
+    "sanctioned": "Sanctioned",
+    "disbursed": "Paid out",
+    "paidOutBar": "Share of the sanctioned loan paid out",
+    "paidOutPct": "{pct}% of the sanctioned loan paid out",
+    "years": "{n, plural, one {# year} other {# years}}",
+    "emi": "EMI about {amount} a month",
+    "appliedOn": "Applied on {date}",
+    "sanctionedOn": "Sanctioned on {date}",
+    "validTill": "Sanction valid till {date}",
+    "expired": "Sanction expired",
+    "ending": "Sanction ends soon",
+    "nextOn": "Next follow-up {date}",
+    "nextOverdue": "Follow-up was due {date}",
+    "docsTitle": "Documents ({done} of {total} received)",
+    "docsHint": "Tick what the buyer has handed in. Only the tick is kept, never the document or its number.",
+    "doc": {
+      "pan": "PAN card",
+      "aadhaar": "Aadhaar (copy given to bank)",
+      "photos": "Photos",
+      "salary_slips": "Salary slips (3 months)",
+      "bank_statement": "Bank statement (6 months)",
+      "itr": "ITR or Form 16 (2 years)",
+      "allotment_letter": "Allotment letter",
+      "cost_sheet": "Cost sheet",
+      "own_contribution": "Own contribution receipts",
+      "developer_noc": "Developer NOC"
+    },
+    "addDoc": "Add",
+    "addDocLabel": "Another document",
+    "addDocPlaceholder": "Another document the bank asked for",
+    "removeDoc": "Remove {name}",
+    "feeTitle": "Referral fee from the bank",
+    "feeExpected": "Expected {amount} ({rate} of the amount paid out)",
+    "feeReceived": "{amount} received on {date}",
+    "feeMark": "Mark received",
+    "feeChange": "Change",
+    "feeDialogTitle": "Referral fee received",
+    "feeOn": "Received on",
+    "feeAmount": "Amount (₹)",
+    "feeSave": "Save",
+    "feeClear": "Not received yet",
+    "delete": "Delete loan file",
+    "deleteConfirm": "Delete this loan file? Its checklist and dates go too.",
+    "form": {
+      "status": "Stage",
+      "bank": "Bank or lender",
+      "bankPlaceholder": "e.g. HDFC Bank",
+      "branch": "Branch",
+      "bankerName": "Bank contact name",
+      "applied": "Applied for (₹)",
+      "sanctioned": "Sanctioned (₹)",
+      "disbursed": "Paid out so far (₹)",
+      "validTill": "Sanction valid till",
+      "rate": "Interest rate (%)",
+      "tenure": "Tenure (years)",
+      "closedReason": "Why it closed",
+      "nextOn": "Next follow-up",
+      "nextNote": "What to follow up",
+      "nextNotePlaceholder": "e.g. Ask for the valuation report",
+      "fee": "Bank's referral fee (%)",
+      "feeHint": "What the bank pays your firm on the amount paid out, if any. Leave empty if none.",
+      "save": "Save",
+      "start": "Start loan file"
+    },
+    "kpi": {
+      "open": "Open loan files",
+      "due": "{n} need a follow-up",
+      "awaiting": "Sanctioned, not paid out",
+      "disbursed": "Paid out on loans sanctioned in FY {fy}",
+      "fees": "Referral fees to collect"
+    },
+    "desk": {
+      "filter": "Show loan files",
+      "show": {
+        "open": "Open",
+        "due": "Needs attention",
+        "done": "Paid out",
+        "closed": "Closed"
+      },
+      "empty": "No loan files here. Start one from a booking's Home loan card.",
+      "buyer": "Buyer",
+      "bank": "Bank",
+      "stage": "Stage",
+      "docs": "Documents",
+      "docsCount": "{done}/{total}",
+      "next": "Next follow-up",
+      "owner": "Owner",
+      "overdue": "Due {date}"
     }
   }
 }

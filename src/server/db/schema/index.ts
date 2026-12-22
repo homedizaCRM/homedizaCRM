@@ -19,3 +19,4 @@ export * from "./buyer-portal";
 export * from "./payment-reminders";
 export * from "./targets";
 export * from "./campaigns";
+export * from "./loans";

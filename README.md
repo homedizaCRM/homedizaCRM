@@ -36,6 +36,7 @@ changing anything.
 | **M22 Brokerage collections** | One Collections tab: what each developer or client owes, by age (not due, 1–30, 31–60, 61–90, 90+ days late); follow-up notes with promised dates and a reminder; brokerage not billed yet; TDS certificates awaited; statement of account PDF per developer; CSV export for your CA                                                                         | **Done** |
 | **M23 Team targets**          | Monthly targets per person (site visits, bookings, booking value) with a leaderboard; agents see their month on Today; incentives worked out from confirmed bookings (a share of the brokerage plus an optional bonus), approved and marked paid by Accounts                                                                                                 | **Done** |
 | **M24 Campaigns and ad ROI**  | Send a WhatsApp marketing template or an email to leads you pick by filters, only to people who agreed to marketing, with a live count; stop link in every email and STOP replies on WhatsApp; scheduled sends; delivery, read and visits or bookings that followed; ad spend per month and source with cost per lead, visit and booking and return on spend | **Done** |
+| **M25 Home loan desk**        | One loan file per booking: bank, stage from documents to paid out, amounts applied, sanctioned and paid out, rate, tenure and EMI, a document checklist, follow-up reminders, sanction-expiry warnings and the bank's referral fee; Bookings → Loans lists every file                                                                                        | **Done** |
 
 ## Run it locally
 
@@ -504,6 +505,42 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M25 home loan desk)
+
+**On a booking.** Open any booking: the **Home loan** card sits under the payment schedule.
+
+1. Press **Start loan file**. Enter the bank, and if you know them the amount applied for, the
+   interest rate and the tenure (the card then shows the EMI).
+2. **Documents**: tick each document as the buyer hands it in. Add any other document the bank
+   asks for. Only the tick is kept, never the document or its number.
+3. Press **Update** as the loan moves on: **Applied**, **Sanctioned** (enter the sanctioned
+   amount and the date the sanction letter runs out), **Paying out** and **Paid out** (enter what
+   the bank has paid so far). Set a **Next follow-up** day and what to chase.
+4. **Rejected** or **Withdrawn** closes the file with a reason.
+
+The booking's own loan fields (shown to the buyer on their page) follow the file.
+
+**Reminders.** On the follow-up day, and once when a sanction letter runs out within 15 days
+with money still to pay out, the booking's owner gets a bell notification that opens the
+booking.
+
+**Referral fee.** If the bank pays your firm a fee, enter its rate (for example 0.35 %). The card
+shows the fee expected on what has been paid out. Accounts press **Mark received** when it comes
+in.
+
+**Bookings → Loans** lists every loan file you can see: open files, the ones needing attention
+(follow-up due or sanction running out), paid out and closed, with the amounts sanctioned but
+not yet paid out and the referral fees still to collect.
+
+Who can do what: Owner, Admin, Sales managers, Sales agents and Accounts update loan files on
+bookings they can see (agents: their own and their team's). Only Accounts (and Owner, Admin)
+record the referral fee.
+
+**Try it.** Sign in as `manager@sabarmati.example.com` and open **Bookings → Loans**: Kiran's
+SBI loan is part paid out with a follow-up due today; Rohan is still handing in documents.
+Sign in as `accounts@sabarmati.example.com`, open Kiran's booking and press **Mark received**.
+The live demo was updated without re-seeding, so there start a loan file from any booking.
 
 ## What to click (M24 campaigns and ad results)
 

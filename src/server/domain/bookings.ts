@@ -28,6 +28,7 @@ import {
   invoiceLines,
   invoicePayments,
   invoices,
+  loanCases,
   LOAN_STATUSES,
   leads,
   leases,
@@ -500,6 +501,12 @@ export async function updateBooking(
   if (b.stage === "cancelled") throw new ValidationError("This booking is cancelled.");
   const ownerId = input.ownerId ?? b.ownerId;
   if (ownerId && ownerId !== b.ownerId) await assertActiveMember(tx, ownerId, "ownerId");
+  // M25: once the booking has a loan file, its loan fields follow the file, not this form.
+  const [loanFile] = await tx
+    .select({ id: loanCases.id })
+    .from(loanCases)
+    .where(eq(loanCases.bookingId, b.id))
+    .limit(1);
   const values = {
     agreementValuePaise: input.agreementValue,
     commissionBps: input.commissionPercent,
@@ -509,9 +516,9 @@ export async function updateBooking(
     notes: input.notes ?? null,
     agreementOn: input.agreementOn ?? null,
     possessionOn: input.possessionOn ?? null,
-    loanBank: input.loanBank ?? null,
-    loanAmountPaise: input.loanAmount ?? null,
-    loanStatus: input.loanStatus ?? null,
+    loanBank: loanFile ? b.loanBank : (input.loanBank ?? null),
+    loanAmountPaise: loanFile ? b.loanAmountPaise : (input.loanAmount ?? null),
+    loanStatus: loanFile ? b.loanStatus : (input.loanStatus ?? null),
   };
   await tx.update(bookings).set(values).where(eq(bookings.id, b.id));
   const view = (x: typeof values) => ({

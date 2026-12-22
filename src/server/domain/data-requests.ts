@@ -8,6 +8,7 @@ import {
   activities,
   attachments,
   bookings,
+  loanCases,
   calls,
   consents,
   contacts,
@@ -301,11 +302,26 @@ export async function eraseForRequest(
         .where(inArray(leases.leadId, ids))
         .returning({ id: leases.id })
     ).length;
-    if (booked.length)
+    if (booked.length) {
       await tx
         .update(bookings)
         .set({ custom: {}, notes: null })
         .where(inArray(bookings.leadId, booked));
+      // M25: loan files stay with the booking (lender, amounts); free text and custom items go.
+      await tx
+        .update(loanCases)
+        .set({
+          nextNote: null,
+          closedReason: null,
+          checklist: sql`coalesce((select jsonb_agg(e) from jsonb_array_elements(${loanCases.checklist}) e where e->>'label' is null), '[]'::jsonb)`,
+        })
+        .where(
+          inArray(
+            loanCases.bookingId,
+            tx.select({ id: bookings.id }).from(bookings).where(inArray(bookings.leadId, booked)),
+          ),
+        );
+    }
     const removable = ids.filter((i) => !booked.includes(i));
     if (removable.length)
       await tx

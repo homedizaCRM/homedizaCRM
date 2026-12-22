@@ -11,6 +11,7 @@ import { BuyerLinkPanel } from "@/components/buyer/buyer-portal";
 import { BookingRemindersPanel } from "@/components/buyer/payment-reminders";
 import { CancelBookingButton, EditBookingButton } from "@/components/bookings/booking-forms";
 import { BookingStageChip } from "@/components/bookings/chips";
+import { HomeLoanPanel } from "@/components/bookings/loans";
 import { PageHeader } from "@/components/crm/blocks";
 import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-panel";
 import { buttonVariants } from "@/components/ui/button";
@@ -19,6 +20,7 @@ import { load } from "@/server/ops/page";
 import { bookingDetail, bookingOptions } from "@/server/queries/bookings";
 import { buyerLinkQuery } from "@/server/queries/buyer-portal";
 import { bookingRemindersQuery } from "@/server/queries/payment-reminders";
+import { bookingLoanQuery } from "@/server/queries/loans";
 import { customPanel } from "@/server/queries/custom-fields";
 import { formatDate, formatINR, istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
@@ -28,11 +30,12 @@ export const metadata = { title: "Booking" };
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [d, custom, buyer, reminders] = await Promise.all([
+  const [d, custom, buyer, reminders, loan] = await Promise.all([
     load(() => bookingDetail.run({ id })),
     customPanel("booking", id),
     load(() => buyerLinkQuery.run({ bookingId: id })),
     load(() => bookingRemindersQuery.run({ bookingId: id })),
+    load(() => bookingLoanQuery.run({ bookingId: id })),
   ]);
   const t = await getTranslations("bookings");
   const b = d.booking;
@@ -107,6 +110,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
                     loanBank: b.loanBank,
                     loanAmountPaise: b.loanAmountPaise,
                     loanStatus: b.loanStatus,
+                    hasLoanFile: !!loan.loan,
                   }}
                 />
                 <CancelBookingButton bookingId={b.id} />
@@ -137,6 +141,12 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             bookingId={b.id}
             payments={d.payments}
             canManage={d.can.manage && b.stage !== "cancelled"}
+            today={today}
+          />
+          <HomeLoanPanel
+            d={loan}
+            bookingId={b.id}
+            cancelled={b.stage === "cancelled"}
             today={today}
           />
           <section className="glass-shine rounded-[var(--radius-card)] p-5">

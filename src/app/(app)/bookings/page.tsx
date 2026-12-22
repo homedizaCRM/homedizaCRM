@@ -1,10 +1,20 @@
-import { AlertTriangle, FileClock, Handshake, IndianRupee, Receipt, Wallet } from "lucide-react";
+import {
+  AlertTriangle,
+  FileClock,
+  Handshake,
+  IndianRupee,
+  Landmark,
+  Receipt,
+  Wallet,
+} from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { BookingStageChip, InvoiceStatusChip } from "@/components/bookings/chips";
 import { BookingSearch } from "@/components/bookings/booking-search";
 import { CommissionRules, NewBookingButton } from "@/components/bookings/booking-forms";
 import { CollectionsBoard } from "@/components/bookings/collections";
+import { LoanDesk } from "@/components/bookings/loans";
+import { DESK_VIEWS } from "@/lib/loans";
 import { PartnerPayouts } from "@/components/channel/channel-partners";
 import { EmptyState, KpiCard, PageHeader } from "@/components/crm/blocks";
 import { StatusChip } from "@/components/crm/status-chip";
@@ -18,6 +28,7 @@ import {
 } from "@/server/queries/bookings";
 import { channelPayoutList } from "@/server/queries/channel-partners";
 import { collectionsQuery } from "@/server/queries/collections";
+import { loanDeskQuery } from "@/server/queries/loans";
 import { cn } from "@/lib/cn";
 import { financialYear, formatDate, formatINR, istDateKey } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
@@ -48,6 +59,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   );
   const tabs = [
     "bookings",
+    "loans",
     ...(list.can.invoices ? (["invoices", "collections"] as const) : []),
     ...(list.can.payouts ? (["payouts"] as const) : []),
     "rules",
@@ -269,6 +281,57 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </div>
         {nav}
         <CollectionsBoard data={data} />
+      </>
+    );
+  }
+
+  if (tab === "loans") {
+    const show = DESK_VIEWS.find((v) => v === sp.show) ?? "open";
+    const [data, tl] = await Promise.all([
+      load(() => loanDeskQuery.run({ show })),
+      getTranslations("loans"),
+    ]);
+    return (
+      <>
+        {header}
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KpiCard
+            label={tl("kpi.open")}
+            value={data.kpis.open}
+            icon={Landmark}
+            hint={tl("kpi.due", { n: data.kpis.due })}
+          />
+          <KpiCard
+            label={tl("kpi.awaiting")}
+            value={formatINR(data.kpis.awaiting)}
+            icon={FileClock}
+          />
+          <KpiCard
+            label={tl("kpi.disbursed", { fy: financialYear(new Date()) })}
+            value={formatINR(data.kpis.disbursedFy)}
+            icon={IndianRupee}
+          />
+          <KpiCard label={tl("kpi.fees")} value={formatINR(data.kpis.feesDue)} icon={Wallet} />
+        </div>
+        {nav}
+        <nav aria-label={tl("desk.filter")} className="mb-4 flex flex-wrap gap-2">
+          {DESK_VIEWS.map((v) => (
+            <Link
+              key={v}
+              href={v === "open" ? "/bookings?tab=loans" : `/bookings?tab=loans&show=${v}`}
+              aria-current={v === show ? "page" : undefined}
+              className={cn(
+                "focus-visible:ring-brand-600 inline-flex min-h-10 items-center rounded-full border px-4 text-[13px] font-medium focus-visible:ring-2 focus-visible:outline-none",
+                v === show
+                  ? "bg-brand-900 border-brand-900 text-white"
+                  : "border-line text-ink-soft hover:text-brand-900 bg-white/70",
+              )}
+            >
+              {tl(`desk.show.${v}`)}
+            </Link>
+          ))}
+        </nav>
+        <LoanDesk data={data} today={today} />
       </>
     );
   }

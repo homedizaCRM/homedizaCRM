@@ -53,6 +53,8 @@ export const PERMISSIONS = [
   "booking.manage",
   "invoice.read",
   "invoice.manage",
+  // Home loan desk (M25)
+  "loan.manage",
   // Reports (M8)
   "report.read",
   // Team targets and incentives (M23)
@@ -141,6 +143,7 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "booking.manage",
       "invoice.read",
       "invoice.manage",
+      "loan.manage",
       "channel.payout",
     ],
   },

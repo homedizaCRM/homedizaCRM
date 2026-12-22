@@ -319,6 +319,8 @@ export type BookingEditDraft = {
   loanBank: string | null;
   loanAmountPaise: bigint | null;
   loanStatus: LoanStatus | null;
+  /** M25: with a loan file, the loan is edited there, not here. */
+  hasLoanFile?: boolean;
 };
 
 export function EditBookingButton({
@@ -449,40 +451,50 @@ export function EditBookingButton({
                     onChange={(e) => set("possessionOn", e.target.value)}
                   />
                 </Field>
-                <Field label={t("form.loanBank")} htmlFor="eb-bank" error={fieldErr("loanBank")}>
-                  <Input
-                    id="eb-bank"
-                    maxLength={80}
-                    value={f.loanBank}
-                    onChange={(e) => set("loanBank", e.target.value)}
-                  />
-                </Field>
-                <Field
-                  label={t("form.loanAmount")}
-                  htmlFor="eb-loan"
-                  error={fieldErr("loanAmount")}
-                >
-                  <Input
-                    id="eb-loan"
-                    inputMode="decimal"
-                    value={f.loanAmount}
-                    onChange={(e) => set("loanAmount", e.target.value)}
-                  />
-                </Field>
-                <Field label={t("form.loanStatus")} htmlFor="eb-loanst">
-                  <Select
-                    id="eb-loanst"
-                    value={f.loanStatus}
-                    onChange={(e) => set("loanStatus", e.target.value)}
-                  >
-                    <option value="">{t("form.loanNone")}</option>
-                    {LOAN_STATUSES.map((x) => (
-                      <option key={x} value={x}>
-                        {t(`loanStatus.${x}`)}
-                      </option>
-                    ))}
-                  </Select>
-                </Field>
+                {b.hasLoanFile ? (
+                  <p className="text-ink-muted text-[13px] sm:col-span-2">{t("form.loanOnFile")}</p>
+                ) : (
+                  <>
+                    <Field
+                      label={t("form.loanBank")}
+                      htmlFor="eb-bank"
+                      error={fieldErr("loanBank")}
+                    >
+                      <Input
+                        id="eb-bank"
+                        maxLength={80}
+                        value={f.loanBank}
+                        onChange={(e) => set("loanBank", e.target.value)}
+                      />
+                    </Field>
+                    <Field
+                      label={t("form.loanAmount")}
+                      htmlFor="eb-loan"
+                      error={fieldErr("loanAmount")}
+                    >
+                      <Input
+                        id="eb-loan"
+                        inputMode="decimal"
+                        value={f.loanAmount}
+                        onChange={(e) => set("loanAmount", e.target.value)}
+                      />
+                    </Field>
+                    <Field label={t("form.loanStatus")} htmlFor="eb-loanst">
+                      <Select
+                        id="eb-loanst"
+                        value={f.loanStatus}
+                        onChange={(e) => set("loanStatus", e.target.value)}
+                      >
+                        <option value="">{t("form.loanNone")}</option>
+                        {LOAN_STATUSES.map((x) => (
+                          <option key={x} value={x}>
+                            {t(`loanStatus.${x}`)}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </>
+                )}
               </div>
             </fieldset>
             <Field label={t("form.notes")} htmlFor="eb-notes" error={fieldErr("notes")}>

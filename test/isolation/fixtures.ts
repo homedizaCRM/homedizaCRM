@@ -12,6 +12,7 @@ import {
   incentives,
   campaigns,
   campaignRecipients,
+  loanCases,
   adSpends,
   buyerPortalLinks,
   buyerPortalSessions,
@@ -744,6 +745,16 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       source: "social",
       label: `${marker} ads`,
       amountPaise: 5_000_000n,
+      createdBy: owner.userId,
+    });
+    // M25: a loan file on the booking.
+    await tx.insert(loanCases).values({
+      tenantId,
+      bookingId,
+      status: "applied",
+      bank: `${marker} Bank`,
+      appliedPaise: 5_000_000_00n,
+      checklist: [{ key: "pan", label: null, done: false, doneOn: null }],
       createdBy: owner.userId,
     });
     // M22: a collection follow-up note on the issued invoice.

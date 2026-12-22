@@ -189,7 +189,9 @@ describe("tenant A cannot reach tenant B through any operation", () => {
 
   const ops = () => [...registry.values()].filter((op) => op.probe);
 
-  it("runs every probe without leaking or changing B", async () => {
+  // Every probe snapshots all of B before and after, so this grows with each new operation; the
+  // limit is raised for time only, every probe still runs and is checked.
+  it("runs every probe without leaking or changing B", { timeout: 120_000 }, async () => {
     const report: string[] = [];
     const secrets = bSecrets();
     for (const op of ops()) {

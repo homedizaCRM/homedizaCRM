@@ -140,6 +140,7 @@ export const NOTIFICATION_KINDS = [
   "hold_request",
   "partner_payout",
   "collection_followup",
+  "loan_followup",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

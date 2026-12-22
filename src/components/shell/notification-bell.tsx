@@ -42,6 +42,7 @@ const DOT: Record<NotificationKind, string> = {
   hold_request: "bg-amber-500",
   partner_payout: "bg-emerald-500",
   collection_followup: "bg-amber-500",
+  loan_followup: "bg-amber-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

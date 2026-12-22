@@ -23,3 +23,4 @@ import "./payment-reminders";
 import "./collections";
 import "./targets";
 import "./campaigns";
+import "./loans";

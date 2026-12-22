@@ -24,6 +24,7 @@ import { BookingSamples } from "@/components/design/booking-samples";
 import { AgeChip, AgeingTiles } from "@/components/bookings/collections";
 import { IncentiveStatusChip, Progress } from "@/components/team/team";
 import { CampaignStatusChip, ChannelLabel, ReachCard } from "@/components/campaigns/campaigns";
+import { LoanStatusChip } from "@/components/bookings/loans";
 import { ReportSamples } from "@/components/design/report-samples";
 import { MatchingSamples } from "@/components/design/matching-samples";
 import { RentalSamples } from "@/components/design/rental-samples";
@@ -674,6 +675,24 @@ export default async function DesignPage() {
                 tooMany: false,
               }}
             />
+          </div>
+        </Section>
+
+        <Section title="Home loan files (M25)" id="loans">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Loan stage: amber = collecting documents, sky = applied, sanctioned or paying out,
+            emerald = paid out, rose = rejected, neutral = withdrawn. On the booking, the steps show
+            as pills (brand-900 for the current step, brand-100 with a tick for steps done) and the
+            paid-out share as a brand-green bar with its percentage in text.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <LoanStatusChip status="docs_pending" />
+            <LoanStatusChip status="applied" />
+            <LoanStatusChip status="sanctioned" />
+            <LoanStatusChip status="disbursing" />
+            <LoanStatusChip status="disbursed" />
+            <LoanStatusChip status="rejected" />
+            <LoanStatusChip status="withdrawn" />
           </div>
         </Section>
 
