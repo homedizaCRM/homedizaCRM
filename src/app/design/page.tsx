@@ -13,7 +13,7 @@ import { EmptyState, KpiCard, PageHeader, SectionTitle } from "@/components/crm/
 import { PerSqftText, PriceText } from "@/components/crm/price";
 import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
-import { FollowupSamples } from "@/components/design/followup-samples";
+import { FollowupSamples, VisitDaySamples } from "@/components/design/followup-samples";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -701,6 +701,19 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Site visit day (M31)" id="visit-day">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Today&rsquo;s live board (glass card, inset tiles with a coloured dot, 22px counts):
+            planned, on the way (amber), at site (emerald), done, no-show (rose) and the average
+            buyer rating. Visit rows add an amber &ldquo;On the way&rdquo; or emerald &ldquo;At
+            site&rdquo; chip, the check-in distance (green within 500 m, amber further), the
+            buyer&rsquo;s likes (+) and concerns (−), the next step and the buyer&rsquo;s own star
+            rating. Agents see On my way, Check in and Finish visit buttons (40px). The
+            buyer&rsquo;s rating page at /v/… has five 44px stars.
+          </p>
+          <VisitDaySamples />
         </Section>
 
         <Section title="Portal listing feed (M30)" id="portals">

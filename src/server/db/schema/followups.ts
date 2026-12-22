@@ -17,6 +17,7 @@ import {
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
+import type { VisitConcern, VisitLike, VisitNextStep, VisitStage } from "@/lib/visit-day";
 import {
   CALL_OUTCOMES,
   CALL_STATUSES,
@@ -100,10 +101,40 @@ export const siteVisits = pgTable(
     rating: smallint(),
     cancelReason: text(),
     completedAt: timestamp({ withTimezone: true }),
+    /** M31 visit day: live progress of an open visit (on the way, at the site). */
+    stage: text().$type<VisitStage>(),
+    startedAt: timestamp({ withTimezone: true }),
+    arrivedAt: timestamp({ withTimezone: true }),
+    /** Check-in: metres from the project's pin and the phone's accuracy. The position itself is never kept. */
+    checkinDistanceM: integer(),
+    checkinAccuracyM: integer(),
+    /** Checked in without sharing location (or the project has no pin). */
+    checkinNoLocation: boolean().notNull().default(false),
+    liked: text()
+      .array()
+      .$type<VisitLike[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    concerns: text()
+      .array()
+      .$type<VisitConcern[]>()
+      .notNull()
+      .default(sql`'{}'::text[]`),
+    nextStep: text().$type<VisitNextStep>(),
+    /** The buyer's own rating from the link sent after the visit (once). */
+    buyerRating: smallint(),
+    buyerComment: text(),
+    buyerRatedAt: timestamp({ withTimezone: true }),
+    ratingTokenHash: text(),
+    ratingTokenEnc: text(),
+    ratingExpiresAt: timestamp({ withTimezone: true }),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
   (t) => [
+    uniqueIndex("site_visits_rating_token_uq")
+      .on(t.tenantId, t.ratingTokenHash)
+      .where(sql`rating_token_hash IS NOT NULL`),
     index("site_visits_agent_idx").on(t.tenantId, t.agentId, t.scheduledAt),
     index("site_visits_when_idx").on(t.tenantId, t.scheduledAt),
     index("site_visits_lead_idx").on(t.tenantId, t.leadId),

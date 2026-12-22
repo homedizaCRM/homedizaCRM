@@ -29,3 +29,4 @@ import "./booking-papers";
 import "./wa-inbox";
 import "./lead-scores";
 import "./portal-listings";
+import "./visit-rating";

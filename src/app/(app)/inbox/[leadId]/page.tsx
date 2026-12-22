@@ -1,7 +1,8 @@
 import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
-import { AutoRefresh, ChatView, InboxList } from "@/components/inbox/inbox";
+import { ChatView, InboxList } from "@/components/inbox/inbox";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { fakeAllowed } from "@/server/integrations/whatsapp";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";

@@ -151,6 +151,7 @@ export const NOTIFICATION_KINDS = [
   "paper_answered",
   // M29: a buyer wrote on WhatsApp.
   "wa_message",
+  "visit_rated",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

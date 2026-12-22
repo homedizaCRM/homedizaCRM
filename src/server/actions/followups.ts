@@ -3,7 +3,7 @@ import { SCORE_BANDS } from "@/lib/lead-score";
 import { and, count, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { diff, record } from "@/server/audit";
-import { encryptField } from "@/server/crypto";
+import { decryptField, encryptField } from "@/server/crypto";
 import {
   memberships,
   messageTemplates,
@@ -44,6 +44,8 @@ import { newSourceToken } from "@/server/domain/inbound";
 import { env } from "@/server/env";
 import { placeholderCount } from "@/server/integrations/whatsapp";
 import { scheduleMessage } from "@/server/jobs/messages";
+import { checkIn, checkInInput, startVisit } from "@/server/domain/visit-day";
+import { RATING_TOKEN, ratingUrl } from "@/server/domain/visit-rating";
 import { defineAction } from "@/server/ops/define";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can } from "@/server/policy";
@@ -641,5 +643,58 @@ export const deleteSmartListAction = defineAction({
       before: { name: l.name, filters: l.filters, shared: l.userId === null },
     });
     return { ok: true };
+  },
+});
+
+// ---- M31 visit day ---------------------------------------------------------------------------------
+
+export const startVisitAction = defineAction({
+  name: "visits.start",
+  auth: "tenant",
+  permission: "visit.manage",
+  input: z.object({ visitId: z.uuid() }),
+  probe: (b) => ({ visitId: b.visitId }),
+  handler: ({ tx, ctx, input, actor }) => startVisit(tx, ctx, actor, input.visitId),
+});
+
+export const checkInAction = defineAction({
+  name: "visits.checkIn",
+  auth: "tenant",
+  permission: "visit.manage",
+  input: checkInInput,
+  probe: (b) => ({ visitId: b.visitId, position: null }),
+  rateLimit: { limit: 60, windowSeconds: 600 },
+  handler: ({ tx, ctx, input, actor }) => checkIn(tx, ctx, actor, input),
+});
+
+/** The buyer's rating link for a finished visit, to copy or send by hand. Audited. */
+export const visitRatingLinkAction = defineAction({
+  name: "visits.ratingLink",
+  auth: "tenant",
+  permission: "visit.manage",
+  input: z.object({ visitId: z.uuid() }),
+  probe: (b) => ({ visitId: b.visitId }),
+  rateLimit: { limit: 60, windowSeconds: 600 },
+  handler: async ({ tx, ctx, input, actor }) => {
+    const { visit } = await getVisibleVisit(tx, ctx, input.visitId);
+    if (
+      visit.status !== "done" ||
+      !visit.ratingTokenEnc ||
+      visit.buyerRatedAt ||
+      !visit.ratingExpiresAt ||
+      visit.ratingExpiresAt <= new Date()
+    )
+      throw new ValidationError("This visit has no open rating link.");
+    await record(tx, actor, {
+      action: "visit.rating_link",
+      entityType: "site_visit",
+      entityId: visit.id,
+    });
+    return {
+      url: ratingUrl(
+        env().APP_URL,
+        await decryptField(tx, ctx.tenantId, RATING_TOKEN, visit.ratingTokenEnc),
+      ),
+    };
   },
 });

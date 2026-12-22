@@ -13,6 +13,7 @@ import {
   setVisitStatusAction,
 } from "@/server/actions/followups";
 import { formatDate, formatDateTime, formatTime } from "@/lib/format";
+import type { VisitConcern, VisitLike, VisitNextStep, VisitStage } from "@/lib/visit-day";
 import type { TaskKind, TaskPriority, VisitInterest, VisitStatus } from "@/lib/followup-options";
 import { istDateKey, toIstLocal } from "@/lib/ist";
 import { cn } from "@/lib/cn";
@@ -24,6 +25,13 @@ import {
   type Person,
   type TemplateOption,
 } from "./dialogs";
+import {
+  BuyerRatingLine,
+  CheckinNote,
+  VisitDayButtons,
+  VisitFeedbackLine,
+  VisitStageChip,
+} from "@/components/visits/visit-day";
 
 export type TaskItem = {
   id: string;
@@ -158,6 +166,18 @@ export type VisitItem = {
   pickupNote: string | null;
   interest: VisitInterest | null;
   rating: number | null;
+  /** M31 visit day (absent where a list does not load them). */
+  mine?: boolean;
+  stage?: VisitStage | null;
+  arrivedAt?: Date | null;
+  checkinDistanceM?: number | null;
+  checkinNoLocation?: boolean;
+  liked?: VisitLike[];
+  concerns?: VisitConcern[];
+  nextStep?: VisitNextStep | null;
+  buyerRating?: number | null;
+  buyerComment?: string | null;
+  ratingOpen?: boolean;
 };
 
 export const VISIT_TONE: Record<VisitStatus, ChipTone> = {
@@ -201,6 +221,8 @@ export function VisitRow({
   const [edit, setEdit] = useState(false);
   const open = v.status === "scheduled" || v.status === "confirmed";
   const happened = v.scheduledAt <= now;
+  /** M31: on my way and check-in work within 12 hours of the visit (lists that load the stage). */
+  const dayOf = Math.abs(v.scheduledAt.getTime() - now.getTime()) <= 12 * 3_600_000;
   return (
     <li
       className={cn(
@@ -226,6 +248,7 @@ export function VisitRow({
             </Link>
           ) : null}
           <StatusChip tone={VISIT_TONE[v.status]}>{t(`status.${v.status}`)}</StatusChip>
+          {open && v.stage ? <VisitStageChip stage={v.stage} /> : null}
           {v.interest ? (
             <StatusChip tone={INTEREST_TONE[v.interest]} dot={false}>
               {t(`interest.${v.interest}`)}
@@ -244,7 +267,14 @@ export function VisitRow({
           {v.rating ? (
             <span className="text-ink-muted">· {t("rating", { n: v.rating })}</span>
           ) : null}
+          <CheckinNote v={v} />
         </p>
+        {v.status === "done" ? (
+          <>
+            <VisitFeedbackLine v={v} />
+            <BuyerRatingLine v={v} canManage={canManage} />
+          </>
+        ) : null}
         {v.pickup ? (
           <div className="text-ink-soft text-[13px]">
             <p className="inline-flex items-center gap-1">
@@ -274,12 +304,15 @@ export function VisitRow({
       </div>
       {canManage && open ? (
         <div className={cn("flex flex-wrap gap-2", !compact && "sm:justify-end")}>
-          {happened ? (
+          {dayOf && v.mine && v.stage !== "at_site" && v.stage !== undefined ? (
+            <VisitDayButtons v={v} />
+          ) : null}
+          {happened || v.stage === "at_site" ? (
             <>
-              <Button size="sm" onClick={() => setOutcome("done")}>
-                {t("complete")}
+              <Button onClick={() => setOutcome("done")} data-testid="visit-finish">
+                {v.stage === "at_site" ? t("finish") : t("complete")}
               </Button>
-              <Button size="sm" variant="secondary" onClick={() => setOutcome("no_show")}>
+              <Button variant="secondary" onClick={() => setOutcome("no_show")}>
                 {t("noShow")}
               </Button>
             </>
@@ -296,7 +329,7 @@ export function VisitRow({
             </Button>
           ) : null}
           {editContext ? (
-            <Button size="sm" variant="ghost" onClick={() => setEdit(true)}>
+            <Button variant="ghost" onClick={() => setEdit(true)}>
               {t("reschedule")}
             </Button>
           ) : null}

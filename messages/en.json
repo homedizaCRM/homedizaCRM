@@ -568,7 +568,75 @@
     "cancelConfirm": "Cancel this visit?",
     "duration": "{min} min",
     "lead": "Lead",
-    "rating": "Rating {n}/5"
+    "rating": "Rating {n}/5",
+    "stage": {
+      "on_the_way": "On the way",
+      "at_site": "At site"
+    },
+    "onMyWay": "On my way",
+    "checkIn": "Check in",
+    "checkingIn": "Finding you…",
+    "finish": "Finish visit",
+    "near": "Checked in {distance} from the site",
+    "far": "Checked in {distance} away",
+    "noLocation": "Checked in without location",
+    "locationDenied": "Location is off, so we checked you in without it.",
+    "buyerRated": "Buyer rated {n}/5",
+    "ratingSent": "Rating link ready",
+    "copyRating": "Copy rating link",
+    "copied": "Copied",
+    "liked": {
+      "location": "Location",
+      "price": "Price",
+      "layout": "Layout",
+      "amenities": "Amenities",
+      "view": "View",
+      "builder": "Builder"
+    },
+    "concern": {
+      "price": "Price",
+      "location": "Location",
+      "size": "Size",
+      "possession": "Possession date",
+      "loan": "Loan",
+      "family": "Family to decide"
+    },
+    "nextStep": {
+      "book": "Ready to book",
+      "second_visit": "Second visit",
+      "family_visit": "Visit with family",
+      "think": "Needs time",
+      "not_interested": "Not interested"
+    },
+    "nextLabel": "Next: {step}",
+    "live": {
+      "title": "Today, live",
+      "subtitle": "Updates every 30 seconds.",
+      "planned": "Planned",
+      "on_the_way": "On the way",
+      "at_site": "At site",
+      "done": "Done",
+      "no_show": "No-show",
+      "rated": "Buyer rating",
+      "noRatings": "No ratings yet",
+      "avg": "from {n, plural, one {# buyer} other {# buyers}}"
+    },
+    "rate": {
+      "title": "Thanks for visiting, {name}",
+      "titleNoName": "Thanks for visiting",
+      "subtitle": "How was your visit to {project} with {agent}?",
+      "subtitleShort": "How was your site visit?",
+      "stars": "Your rating",
+      "star": "{n, plural, one {# star} other {# stars}}",
+      "comment": "Anything to tell us? (optional)",
+      "commentHint": "Please leave out phone numbers and emails.",
+      "send": "Send rating",
+      "thanks": "Thank you! Your {n}/5 rating reached the team.",
+      "already": "You rated this visit {n}/5. Thank you!",
+      "goneTitle": "This link has ended",
+      "gone": "This rating link no longer works. Your agent will be happy to hear from you directly.",
+      "visitOn": "Visit on {date}"
+    }
   },
   "bookings": {
     "title": "Bookings",
@@ -1890,7 +1958,8 @@
       "loan_followup": "Home loan file needs a follow-up",
       "lead_cooled": "A hot lead is going cold. Call them today",
       "paper_answered": "A buyer answered a booking paper",
-      "wa_message": "A buyer wrote on WhatsApp"
+      "wa_message": "A buyer wrote on WhatsApp",
+      "visit_rated": "Buyer rated a visit"
     }
   },
   "publicForm": {
@@ -1973,7 +2042,12 @@
       "rating": "Rating (1–5)",
       "feedback": "Notes",
       "save_outcome": "Save outcome",
-      "noShowNote": "What happened? (optional)"
+      "noShowNote": "What happened? (optional)",
+      "liked": "What they liked",
+      "concerns": "What held them back",
+      "nextStep": "What's next",
+      "nextHint": "We add a follow-up task for you.",
+      "yourRating": "Your rating of the visit (1–5)"
     },
     "call": {
       "call": "Call",
@@ -2116,7 +2190,8 @@
         },
         "visit": {
           "date": "Visit date",
-          "time": "Visit time"
+          "time": "Visit time",
+          "rating_link": "Visit rating link (for the buyer)"
         },
         "custom": "Typed by the agent",
         "share": {

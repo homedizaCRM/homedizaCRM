@@ -39,3 +39,4 @@ import "./quotes";
 import "./booking-papers";
 import "./wa-inbox";
 import "./portal-listings";
+import "./visit-rating";

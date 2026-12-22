@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -52,6 +52,7 @@ import {
   bookingPapers,
   waThreads,
   portalListings,
+  siteVisits,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -144,6 +145,7 @@ import {
   scheduleVisit,
   setVisitStatus,
 } from "@/server/domain/followups";
+import { checkIn, startVisit } from "@/server/domain/visit-day";
 import {
   SEED_DEVELOPERS,
   SEED_LEADS,
@@ -707,6 +709,9 @@ async function seedFollowups() {
         await setVisitStatus(tx, as(ids.agent2), actor, id, {
           status: "done",
           interest: "warm",
+          liked: ["location", "amenities"],
+          concerns: ["price"],
+          nextStep: "family_visit",
           rating: 4,
           feedback: "Liked the garden-facing units; wants to compare with Chandkheda.",
         });
@@ -1672,6 +1677,116 @@ async function seedInbox() {
     );
 }
 
+/** M31: today's visit day: one agent at the site, one on the way, one to start, and a buyer's rating. */
+async function seedVisitDay() {
+  const userOf = (key: string) =>
+    ensureUser(
+      SEED_USERS.find((u) => u.key === key)!.email,
+      SEED_USERS.find((u) => u.key === key)!.name,
+    );
+  const ownerId = await userOf("owner");
+  const [agent, agent2] = [await userOf("agent"), await userOf("agent2")];
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx
+      .select({ id: siteVisits.id })
+      .from(siteVisits)
+      .where(or(isNotNull(siteVisits.stage), isNotNull(siteVisits.buyerRating)))
+      .limit(1);
+    if (has) return false;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    const leadOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(eq(contacts.name, name))
+          .limit(1)
+      )[0]?.id ?? null;
+    const projectOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: projects.id, lat: projects.lat, lng: projects.lng })
+          .from(projects)
+          .where(eq(projects.name, name))
+      )[0] ?? null;
+    const at = (min: number) => new Date(Date.now() + min * 60_000);
+    const visit = async (
+      lead: string,
+      agentId: string | null,
+      project: string,
+      min: number,
+    ): Promise<{ id: string; pin: { lat: number | null; lng: number | null } } | null> => {
+      const leadId = await leadOf(lead);
+      const p = await projectOf(project);
+      if (!leadId || !agentId || !p) return null;
+      const { id } = await scheduleVisit(tx, ctx, actor, leadId, {
+        scheduledAt: at(min),
+        durationMinutes: 60,
+        projectId: p.id,
+        agentId,
+        pickup: false,
+        pickupAddress: null,
+        pickupAt: null,
+        pickupNote: null,
+      });
+      await setVisitStatus(tx, ctx, actor, id, { status: "confirmed" });
+      return { id, pin: { lat: p.lat, lng: p.lng } };
+    };
+    // Aakash is at Koteshwar Greens with Pooja right now (checked in about 80 m from the gate).
+    const here = await visit("Aakash Thakkar", agent2, "Koteshwar Greens", -20);
+    if (here) {
+      const pos =
+        here.pin.lat != null && here.pin.lng != null
+          ? { lat: here.pin.lat + 0.0007, lng: here.pin.lng, accuracy: 20 }
+          : null;
+      await checkIn(
+        tx,
+        { ...ctx, userId: agent2 },
+        actor,
+        { visitId: here.id, position: pos },
+        at(-25),
+      );
+    }
+    // Sneha's agent is on the way to Sabarmati Skyline.
+    const going = await visit("Sneha Kapadia", agent, "Sabarmati Skyline", 40);
+    if (going) await startVisit(tx, { ...ctx, userId: agent }, actor, going.id, at(-5));
+    // Priya's visit later today has not started yet (agent2 tries the buttons in the E2E test).
+    await visit("Priya Soni", agent2, "Sabarmati Skyline", 90);
+    // Neel rated his finished Koteshwar visit from the link.
+    const neel = await leadOf("Neel Pandya");
+    if (neel) {
+      const [done] = await tx
+        .select({ id: siteVisits.id })
+        .from(siteVisits)
+        .where(and(eq(siteVisits.leadId, neel), eq(siteVisits.status, "done")))
+        .limit(1);
+      if (done)
+        await tx
+          .update(siteVisits)
+          .set({
+            buyerRating: 5,
+            buyerComment: "Very patient with our questions about the garden units.",
+            buyerRatedAt: at(-24 * 60),
+          })
+          .where(eq(siteVisits.id, done.id));
+    }
+    return true;
+  });
+  if (made)
+    console.log(
+      "Added today's visit day: Aakash at Koteshwar Greens, Sneha's agent on the way, Priya later today, and Neel's 5-star rating.",
+    );
+}
+
 /** M30: portal listings on owners' homes (with drawn photos where storage is set up) and a feed. */
 async function seedPortals() {
   const ownerId = await ensureUser(
@@ -2525,6 +2640,9 @@ async function seedPhase1Gaps() {
           await setVisitStatus(tx, owner, actor, id, {
             status: "done",
             interest: "hot",
+            liked: [],
+            concerns: [],
+            nextStep: null,
             rating: null,
             feedback: null,
           });
@@ -3066,6 +3184,7 @@ async function main() {
     await seedPapers();
     await seedInbox();
     await seedPortals();
+    await seedVisitDay();
     await seedScores();
     await seedDataRequests();
     await seedBilling();
@@ -3250,6 +3369,7 @@ async function main() {
   await seedPapers();
   await seedInbox();
   await seedPortals();
+  await seedVisitDay();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

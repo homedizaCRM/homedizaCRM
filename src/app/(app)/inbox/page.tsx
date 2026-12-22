@@ -1,7 +1,8 @@
 import { MessageCircle } from "lucide-react";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
-import { AutoRefresh, InboxList } from "@/components/inbox/inbox";
+import { InboxList } from "@/components/inbox/inbox";
+import { AutoRefresh } from "@/components/ui/auto-refresh";
 import { Card } from "@/components/ui/card";
 import { fakeAllowed } from "@/server/integrations/whatsapp";
 import { getTenantContext } from "@/server/context";

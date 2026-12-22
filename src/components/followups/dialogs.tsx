@@ -1,4 +1,12 @@
 "use client";
+import {
+  VISIT_CONCERNS,
+  VISIT_LIKES,
+  VISIT_NEXT_STEPS,
+  type VisitConcern,
+  type VisitLike,
+  type VisitNextStep,
+} from "@/lib/visit-day";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { useRun } from "@/components/leads/lead-panels";
@@ -423,6 +431,9 @@ export function VisitOutcomeDialog({
   const [interest, setInterest] = useState<VisitInterest>("warm");
   const [rating, setRating] = useState("");
   const [text, setText] = useState("");
+  const [liked, setLiked] = useState<VisitLike[]>([]);
+  const [concerns, setConcerns] = useState<VisitConcern[]>([]);
+  const [nextStep, setNextStep] = useState<VisitNextStep | null>(null);
   const save = () =>
     run(
       () =>
@@ -435,6 +446,9 @@ export function VisitOutcomeDialog({
                   interest,
                   rating: rating ? Number(rating) : null,
                   feedback: text.trim() || null,
+                  liked,
+                  concerns,
+                  nextStep,
                 }
               : mode === "no_show"
                 ? { status: "no_show", feedback: text.trim() || null }
@@ -480,7 +494,47 @@ export function VisitOutcomeDialog({
                   ))}
                 </div>
               </fieldset>
-              <Field label={t("rating")} htmlFor="visit-rating">
+              <ChipPicker
+                legend={t("liked")}
+                name="liked"
+                options={VISIT_LIKES}
+                label={(k) => tv(`liked.${k}`)}
+                value={liked}
+                onChange={setLiked}
+              />
+              <ChipPicker
+                legend={t("concerns")}
+                name="concerns"
+                options={VISIT_CONCERNS}
+                label={(k) => tv(`concern.${k}`)}
+                value={concerns}
+                onChange={setConcerns}
+              />
+              <fieldset>
+                <legend className="text-ink-soft mb-1.5 text-[13px] font-medium">
+                  {t("nextStep")}
+                </legend>
+                <div className="flex flex-wrap gap-2">
+                  {VISIT_NEXT_STEPS.map((k) => (
+                    <label
+                      key={k}
+                      className={`focus-within:ring-brand-600 inline-flex min-h-10 cursor-pointer items-center rounded-full px-3.5 text-[13px] focus-within:ring-2 ${nextStep === k ? "bg-brand-900 text-white" : "glass-inset text-brand-900"}`}
+                    >
+                      <input
+                        type="radio"
+                        name="nextStep"
+                        value={k}
+                        checked={nextStep === k}
+                        onChange={() => setNextStep(k)}
+                        className="sr-only"
+                      />
+                      {tv(`nextStep.${k}`)}
+                    </label>
+                  ))}
+                </div>
+                <p className="text-ink-muted mt-1 text-[12px]">{t("nextHint")}</p>
+              </fieldset>
+              <Field label={t("yourRating")} htmlFor="visit-rating">
                 <Select
                   id="visit-rating"
                   value={rating}
@@ -752,5 +806,49 @@ export function WhatsappDialog({
         </form>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** Toggle chips for a short fixed list (what the buyer liked, what held them back). */
+function ChipPicker<K extends string>({
+  legend,
+  name,
+  options,
+  label,
+  value,
+  onChange,
+}: {
+  legend: string;
+  name: string;
+  options: readonly K[];
+  label: (k: K) => string;
+  value: K[];
+  onChange: (v: K[]) => void;
+}) {
+  return (
+    <fieldset>
+      <legend className="text-ink-soft mb-1.5 text-[13px] font-medium">{legend}</legend>
+      <div className="flex flex-wrap gap-2">
+        {options.map((k) => {
+          const on = value.includes(k);
+          return (
+            <label
+              key={k}
+              className={`focus-within:ring-brand-600 inline-flex min-h-10 cursor-pointer items-center rounded-full px-3.5 text-[13px] focus-within:ring-2 ${on ? "bg-brand-900 text-white" : "glass-inset text-brand-900"}`}
+            >
+              <input
+                type="checkbox"
+                name={name}
+                value={k}
+                checked={on}
+                onChange={() => onChange(on ? value.filter((x) => x !== k) : [...value, k])}
+                className="sr-only"
+              />
+              {label(k)}
+            </label>
+          );
+        })}
+      </div>
+    </fieldset>
   );
 }

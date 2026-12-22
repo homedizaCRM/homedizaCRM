@@ -50,18 +50,6 @@ function when(d: Date | string) {
   return istDateKey(d) === istDateKey(new Date()) ? formatTime(d) : formatDate(d);
 }
 
-/** Refresh the screen every 10 s while it is visible, so new buyer messages show up. */
-export function AutoRefresh({ seconds = 10 }: { seconds?: number }) {
-  const router = useRouter();
-  useEffect(() => {
-    const id = setInterval(() => {
-      if (document.visibilityState === "visible") router.refresh();
-    }, seconds * 1000);
-    return () => clearInterval(id);
-  }, [router, seconds]);
-  return null;
-}
-
 // ---- List ------------------------------------------------------------------------------------------
 
 export function InboxList({

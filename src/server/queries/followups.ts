@@ -345,6 +345,17 @@ export const listVisits = defineQuery({
         done: rows.filter((v) => v.status === "done").length,
         open: rows.filter((v) => v.status === "scheduled" || v.status === "confirmed").length,
       },
+      /** M31: today's visits as they happen, for the live board. */
+      live: {
+        planned: rows.filter(
+          (v) => (v.status === "scheduled" || v.status === "confirmed") && !v.stage,
+        ).length,
+        on_the_way: rows.filter((v) => v.stage === "on_the_way").length,
+        at_site: rows.filter((v) => v.stage === "at_site").length,
+        done: rows.filter((v) => v.status === "done").length,
+        no_show: rows.filter((v) => v.status === "no_show").length,
+        ratings: rows.flatMap((v) => (v.buyerRating ? [v.buyerRating] : [])),
+      },
       can: { manage: can(ctx, "visit.manage") },
     };
   },

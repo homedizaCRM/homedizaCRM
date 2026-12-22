@@ -46,6 +46,7 @@ const DOT: Record<NotificationKind, string> = {
   lead_cooled: "bg-orange-500",
   paper_answered: "bg-emerald-500",
   wa_message: "bg-[#1FAF38]",
+  visit_rated: "bg-violet-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

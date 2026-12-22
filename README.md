@@ -42,6 +42,7 @@ changing anything.
 | **M28 Booking papers**            | From a booking, make the booking form and allotment letter as numbered PDFs from the firm's own wording (Settings → Buyer page), filled with the buyer, flat, value in words and payment schedule; send them to the buyer page, where the buyer accepts with a one-time code to their mobile or asks for changes                                             | **Done** |
 | **M29 WhatsApp inbox**            | One shared inbox for buyers' WhatsApp messages: each chat sits on its lead (new numbers become leads, with consent and routing), its owner is the lead's owner, free replies inside WhatsApp's 24-hour window and templates after it, unread counts, done and reopen                                                                                         | **Done** |
 | **M30 Portal listing feed**       | Write portal listings (headline, description, photos, price shown or hidden) for owners' resale and rental homes, publish or pause them, and give each property portal a secret feed link (XML or JSON) that carries the published, available homes with photos and the firm's contact, never owner details or flat numbers                                  | **Done** |
+| **M31 Site visit day**            | Agents tap On my way and Check in at the site from their phone (only the distance from the project is kept, never the location), finish with quick chips (liked, held back, next step) that make the follow-up task, and the buyer gets a one-time link to rate the visit; managers watch today's visits live                                                | **Done** |
 
 ## Run it locally
 
@@ -510,6 +511,31 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M31 site visit day)
+
+**On the agent's phone.** Sign in as Pooja Trivedi (`agent2@…`) and open **Visits**
+(bottom bar) → **Today**.
+
+- **Today, live** at the top counts today's visits: planned, on the way, at site, done, no-show,
+  and the average buyer rating. It updates by itself every 30 seconds.
+- Aakash Thakkar is already **At site**, checked in about 80 m from Koteshwar Greens.
+- On Priya Soni's visit, tap **On my way** (the chip turns amber), then **Check in** when you
+  reach the site. The phone asks to share location once: allow it and the card says how far you
+  are from the project. Say no and you are still checked in, marked "without location". Only the
+  agent on the visit sees these two buttons.
+- Tap **Finish visit**. Pick the buyer's interest, what they liked, what held them back and
+  **What's next**. Every next step except "Not interested" adds a follow-up task for you
+  (for example "Ready to book" → "Send the cost sheet and booking steps", due tomorrow).
+
+**The buyer's rating.** On the finished visit tap **Copy rating link** and send it to the buyer
+on WhatsApp (or add `{{visit.rating_link}}` to a WhatsApp template in **Settings → WhatsApp**).
+The buyer opens it without signing in, taps 1–5 stars and can add a note. The link works once
+and for 7 days. The agent and the lead owner get a notification, and the stars show on the
+visit card. Neel Pandya's visit already has a 5-star rating.
+
+**For managers.** Sign in as Nidhi Mehta (`manager@…`) → **Visits → Today** to watch your
+team's visits as they happen.
 
 ## What to click (M30 portal listing feed)
 

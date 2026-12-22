@@ -62,6 +62,7 @@ export type SweepResult = {
   messageTextCleared: number;
   callNotesCleared: number;
   pickupAddressesCleared: number;
+  visitCommentsCleared: number;
   shareLinksDeleted: number;
   workflowRunsDeleted: number;
   holdRequestsDeleted: number;
@@ -263,6 +264,16 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
         ),
       )
       .returning({ id: siteVisits.id });
+    // M31: buyers' visit comments follow the call-notes setting; old rating links go.
+    const ratings = await tx
+      .update(siteVisits)
+      .set({ buyerComment: null })
+      .where(and(isNotNull(siteVisits.buyerComment), lt(siteVisits.scheduledAt, callCutoff)))
+      .returning({ id: siteVisits.id });
+    await tx
+      .update(siteVisits)
+      .set({ ratingTokenHash: null, ratingTokenEnc: null })
+      .where(and(isNotNull(siteVisits.ratingTokenEnc), lt(siteVisits.ratingExpiresAt, days(30))));
     const oldNotes = await tx
       .delete(notifications)
       .where(lt(notifications.createdAt, days(NOTIFICATION_DAYS)))
@@ -315,6 +326,7 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       messageTextCleared: msgText.length,
       callNotesCleared: callNotes.length,
       pickupAddressesCleared: pickups.length,
+      visitCommentsCleared: ratings.length,
       shareLinksDeleted: shares.length,
       workflowRunsDeleted: oldRuns.length,
       holdRequestsDeleted: sharing.requests,

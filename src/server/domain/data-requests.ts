@@ -314,7 +314,14 @@ export async function eraseForRequest(
       .where(inArray(calls.leadId, ids));
     await tx
       .update(siteVisits)
-      .set({ pickupAddressEnc: null, pickupNote: null, feedback: null })
+      .set({
+        pickupAddressEnc: null,
+        pickupNote: null,
+        feedback: null,
+        buyerComment: null,
+        ratingTokenHash: null,
+        ratingTokenEnc: null,
+      })
       .where(inArray(siteVisits.leadId, ids));
     await tx
       .update(leads)

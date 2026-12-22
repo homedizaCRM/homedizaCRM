@@ -1,4 +1,7 @@
 import "server-only";
+import { env } from "@/server/env";
+import { issueRatingLink, nextStepTask, ratingUrlForLead } from "./visit-rating";
+import { VISIT_CONCERNS, VISIT_LIKES, VISIT_NEXT_STEPS } from "@/lib/visit-day";
 import { and, asc, eq, gte, inArray, isNull, lt, sql, type SQL } from "drizzle-orm";
 import { z } from "zod";
 import { record, type AuditActor } from "@/server/audit";
@@ -319,6 +322,9 @@ const visitAudit = (v: typeof siteVisits.$inferSelect) => ({
   pickupAt: v.pickupAt?.toISOString() ?? null,
   interest: v.interest,
   rating: v.rating,
+  liked: v.liked,
+  concerns: v.concerns,
+  nextStep: v.nextStep,
 });
 
 async function assertProject(tx: Tx, projectId: string | null) {
@@ -437,6 +443,18 @@ export const visitOutcome = z.discriminatedUnion("status", [
     interest: z.enum(VISIT_INTEREST),
     rating: z.coerce.number().int().min(1).max(5).nullable().default(null),
     feedback: freeText(1000).nullable().default(null),
+    /** M31: quick chips and what happens next (which makes the follow-up task). */
+    liked: z
+      .array(z.enum(VISIT_LIKES))
+      .max(VISIT_LIKES.length)
+      .default([])
+      .transform((v) => [...new Set(v)]),
+    concerns: z
+      .array(z.enum(VISIT_CONCERNS))
+      .max(VISIT_CONCERNS.length)
+      .default([])
+      .transform((v) => [...new Set(v)]),
+    nextStep: z.enum(VISIT_NEXT_STEPS).nullable().default(null),
   }),
   z.object({ status: z.literal("no_show"), feedback: freeText(500).nullable().default(null) }),
   z.object({ status: z.literal("cancelled"), reason: freeText(300).nullable().default(null) }),
@@ -452,17 +470,27 @@ export async function setVisitStatus(
   const { visit, lead } = await getVisibleVisit(tx, ctx, visitId);
   if (!OPEN_VISIT_STATUSES.includes(visit.status))
     throw new ValidationError("This visit is already closed.");
-  if ((input.status === "done" || input.status === "no_show") && visit.scheduledAt > new Date())
+  // M31: a visit the agent has checked in at may finish before its booked time.
+  const early = visit.scheduledAt > new Date();
+  if (
+    (input.status === "no_show" && early) ||
+    (input.status === "done" && early && visit.stage !== "at_site")
+  )
     throw new ValidationError("This visit hasn't happened yet.");
   const [v] = await tx
     .update(siteVisits)
     .set({
       status: input.status,
+      // M31: the live stage ends with the visit.
+      ...(input.status === "confirmed" ? {} : { stage: null }),
       ...(input.status === "done"
         ? {
             interest: input.interest,
             rating: input.rating,
             feedback: input.feedback,
+            liked: input.liked,
+            concerns: input.concerns,
+            nextStep: input.nextStep,
             completedAt: new Date(),
           }
         : input.status === "no_show"
@@ -473,11 +501,17 @@ export async function setVisitStatus(
     })
     .where(eq(siteVisits.id, visitId))
     .returning();
+  if (input.status === "done") {
+    await issueRatingLink(tx, ctx.tenantId, visitId);
+    await nextStepTask(tx, ctx.tenantId, visit, input.nextStep, ctx.userId);
+  }
   await addActivity(tx, ctx.tenantId, lead.id, ctx.userId, "visit_updated", {
     visitId,
     status: input.status,
     at: visit.scheduledAt.toISOString(),
-    ...(input.status === "done" ? { interest: input.interest, rating: input.rating } : {}),
+    ...(input.status === "done"
+      ? { interest: input.interest, rating: input.rating, nextStep: input.nextStep }
+      : {}),
   });
   await record(tx, actor, {
     action: `visit.${input.status === "confirmed" ? "confirm" : input.status === "done" ? "complete" : input.status === "no_show" ? "no_show" : "cancel"}`,
@@ -518,6 +552,8 @@ type FillContext = {
   buyerUrl?: string | null;
   /** M26: set only when a quote is sent. */
   quoteUrl?: string | null;
+  /** M31: the buyer's rating link for their last finished visit. */
+  ratingUrl?: string | null;
 };
 
 /** Resolve template variables on the server; the browser only sends a template id and custom text. */
@@ -555,7 +591,9 @@ export function fillVariables(
                               ? (f.buyerUrl ?? null)
                               : v.field === "quote.link"
                                 ? (f.quoteUrl ?? null)
-                                : (custom[k++] ?? null);
+                                : v.field === "visit.rating_link"
+                                  ? (f.ratingUrl ?? null)
+                                  : (custom[k++] ?? null);
     return (value || v.fallback || "").slice(0, 200);
   });
 }
@@ -643,6 +681,9 @@ export async function queueMessageForLead(
       payment: extra.payment ?? null,
       buyerUrl: extra.buyerUrl ?? null,
       quoteUrl: extra.quoteUrl ?? null,
+      ratingUrl: tpl.variables.some((x) => x.field === "visit.rating_link")
+        ? await ratingUrlForLead(tx, tenantId, lead.id, env().APP_URL)
+        : null,
     },
     input.custom,
   );
@@ -1200,6 +1241,19 @@ export async function visitsBetween(
       interest: siteVisits.interest,
       rating: siteVisits.rating,
       feedback: siteVisits.feedback,
+      // M31 visit day.
+      mine: sql<boolean>`${siteVisits.agentId} = ${ctx.userId}`,
+      stage: siteVisits.stage,
+      startedAt: siteVisits.startedAt,
+      arrivedAt: siteVisits.arrivedAt,
+      checkinDistanceM: siteVisits.checkinDistanceM,
+      checkinNoLocation: siteVisits.checkinNoLocation,
+      liked: siteVisits.liked,
+      concerns: siteVisits.concerns,
+      nextStep: siteVisits.nextStep,
+      buyerRating: siteVisits.buyerRating,
+      buyerComment: siteVisits.buyerComment,
+      ratingOpen: sql<boolean>`(${siteVisits.ratingTokenEnc} IS NOT NULL AND ${siteVisits.buyerRatedAt} IS NULL AND ${siteVisits.ratingExpiresAt} > now())`,
       stageName: pipelineStages.name,
       stageTone: pipelineStages.tone,
     })
