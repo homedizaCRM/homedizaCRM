@@ -25,4 +25,5 @@ import "./targets";
 import "./campaigns";
 import "./loans";
 import "./quotes";
+import "./booking-papers";
 import "./lead-scores";

@@ -21,4 +21,5 @@ export * from "./targets";
 export * from "./campaigns";
 export * from "./loans";
 export * from "./quotes";
+export * from "./booking-papers";
 export * from "./lead-scores";

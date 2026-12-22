@@ -51,6 +51,7 @@ import { maskPhone } from "@/lib/phone";
 import { buildQuote } from "@/lib/quotes";
 import { CostSheet } from "@/components/quotes/cost-sheet";
 import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
+import { PaperStatusChip } from "@/components/papers/papers";
 import { ScoreChip } from "@/components/scores/score";
 
 export const metadata = { title: "Design system" };
@@ -697,6 +698,22 @@ export default async function DesignPage() {
             <LoanStatusChip status="disbursed" />
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
+          </div>
+        </Section>
+
+        <Section title="Booking papers (M28)" id="papers">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Paper status chips: sky = draft, amber = waiting for the buyer, emerald = accepted, rose
+            = changes asked, neutral = withdrawn. On the booking, a card lists each paper with PDF,
+            Send and Withdraw. On the buyer page the card gets a brand-200 ring while a paper waits;
+            accepting opens a glass-inset panel with the code field and the agree box.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <PaperStatusChip status="draft" />
+            <PaperStatusChip status="sent" />
+            <PaperStatusChip status="accepted" />
+            <PaperStatusChip status="declined" />
+            <PaperStatusChip status="withdrawn" />
           </div>
         </Section>
 

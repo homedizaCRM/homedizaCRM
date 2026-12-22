@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, ne, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -49,6 +49,7 @@ import {
   loanCases,
   quotes,
   leadScores,
+  bookingPapers,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -107,6 +108,7 @@ import { LOAN_DOCS } from "@/lib/loans";
 import { saveLoan, updateChecklist } from "@/server/domain/loans";
 import { createQuote, quoteInput } from "@/server/domain/quotes";
 import { scoreSweep } from "@/server/domain/lead-scores";
+import { createPaper, sendPaper } from "@/server/domain/booking-papers";
 import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
@@ -1525,6 +1527,46 @@ async function seedCollections() {
     console.log("Added a part payment with TDS and a follow-up note on Kiran Chauhan's invoice.");
 }
 
+/**
+ * M28: Kiran Chauhan's booking form, sent to her buyer page and waiting for her to accept; the
+ * allotment letter is a draft. Idempotent.
+ */
+async function seedPapers() {
+  const ownerId = await ensureUser(
+    SEED_USERS.find((u) => u.key === "owner")!.email,
+    SEED_USERS.find((u) => u.key === "owner")!.name,
+  );
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: bookingPapers.id }).from(bookingPapers).limit(1);
+    if (has) return false;
+    const [kiran] = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .innerJoin(leads, eq(leads.id, bookings.leadId))
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(and(eq(contacts.name, "Kiran Chauhan"), ne(bookings.stage, "cancelled")))
+      .limit(1);
+    if (!kiran) return false;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    const form = await createPaper(tx, ctx, actor, { bookingId: kiran.id, kind: "booking_form" });
+    await sendPaper(tx, ctx, actor, form.id, process.env.APP_URL ?? "http://localhost:3000");
+    await createPaper(tx, ctx, actor, { bookingId: kiran.id, kind: "allotment_letter" });
+    return true;
+  });
+  if (made)
+    console.log(
+      "Sent Kiran Chauhan's booking form to her buyer page; her allotment letter is a draft.",
+    );
+}
+
 async function seedBuyerPortal() {
   const ownerId = await ensureUser(
     SEED_USERS.find((u) => u.key === "owner")!.email,
@@ -2817,6 +2859,7 @@ async function main() {
     await seedCampaigns();
     await seedLoans();
     await seedQuotes();
+    await seedPapers();
     await seedScores();
     await seedDataRequests();
     await seedBilling();
@@ -2998,6 +3041,7 @@ async function main() {
   await seedCampaigns();
   await seedLoans();
   await seedQuotes();
+  await seedPapers();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

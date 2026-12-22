@@ -295,6 +295,13 @@
       "when": 1797917979556,
       "tag": "0041_m27_lead_scores",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797920132514,
+      "tag": "0042_m28_booking_papers",
+      "breakpoints": true
     }
   ]
 }

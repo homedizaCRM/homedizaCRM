@@ -9,6 +9,8 @@ import {
 } from "@/components/bookings/booking-detail";
 import { BuyerLinkPanel } from "@/components/buyer/buyer-portal";
 import { BookingRemindersPanel } from "@/components/buyer/payment-reminders";
+import { BookingPapersPanel } from "@/components/papers/papers";
+import { bookingPapersQuery } from "@/server/queries/booking-papers";
 import { CancelBookingButton, EditBookingButton } from "@/components/bookings/booking-forms";
 import { BookingStageChip } from "@/components/bookings/chips";
 import { HomeLoanPanel } from "@/components/bookings/loans";
@@ -30,12 +32,13 @@ export const metadata = { title: "Booking" };
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [d, custom, buyer, reminders, loan] = await Promise.all([
+  const [d, custom, buyer, reminders, loan, papers] = await Promise.all([
     load(() => bookingDetail.run({ id })),
     customPanel("booking", id),
     load(() => buyerLinkQuery.run({ bookingId: id })),
     load(() => bookingRemindersQuery.run({ bookingId: id })),
     load(() => bookingLoanQuery.run({ bookingId: id })),
+    load(() => bookingPapersQuery.run({ bookingId: id })),
   ]);
   const t = await getTranslations("bookings");
   const b = d.booking;
@@ -143,6 +146,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             canManage={d.can.manage && b.stage !== "cancelled"}
             today={today}
           />
+          <BookingPapersPanel d={papers} />
           <HomeLoanPanel
             d={loan}
             bookingId={b.id}

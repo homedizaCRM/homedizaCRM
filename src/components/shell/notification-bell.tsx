@@ -44,6 +44,7 @@ const DOT: Record<NotificationKind, string> = {
   collection_followup: "bg-amber-500",
   loan_followup: "bg-amber-500",
   lead_cooled: "bg-orange-500",
+  paper_answered: "bg-emerald-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

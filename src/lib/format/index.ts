@@ -205,3 +205,69 @@ export function parseINR(input: string): bigint | null {
   const r = Math.round(n * mult * 100);
   return Number.isFinite(r) && r > 0 ? BigInt(r) : null;
 }
+
+const ONES = [
+  "",
+  "One",
+  "Two",
+  "Three",
+  "Four",
+  "Five",
+  "Six",
+  "Seven",
+  "Eight",
+  "Nine",
+  "Ten",
+  "Eleven",
+  "Twelve",
+  "Thirteen",
+  "Fourteen",
+  "Fifteen",
+  "Sixteen",
+  "Seventeen",
+  "Eighteen",
+  "Nineteen",
+];
+const TENS = ["", "", "Twenty", "Thirty", "Forty", "Fifty", "Sixty", "Seventy", "Eighty", "Ninety"];
+
+function upTo99(n: number): string {
+  if (n < 20) return ONES[n]!;
+  const t = TENS[Math.floor(n / 10)]!;
+  return n % 10 ? `${t}-${ONES[n % 10]}` : t;
+}
+function upTo999(n: number): string {
+  const h = Math.floor(n / 100);
+  const rest = n % 100;
+  return [h ? `${ONES[h]} Hundred` : "", rest ? upTo99(rest) : ""].filter(Boolean).join(" ");
+}
+
+/** Whole rupees in words, the Indian way: 1,85,20,000 -> "One Crore Eighty-Five Lakh Twenty Thousand". */
+function rupeeWords(r: bigint): string {
+  if (r === 0n) return "Zero";
+  const parts: string[] = [];
+  const crore = r / 10_000_000n;
+  let rest = Number(r % 10_000_000n);
+  if (crore > 0n) parts.push(`${rupeeWords(crore)} Crore`);
+  const lakh = Math.floor(rest / 100_000);
+  rest %= 100_000;
+  const thousand = Math.floor(rest / 1000);
+  rest %= 1000;
+  if (lakh) parts.push(`${upTo99(lakh)} Lakh`);
+  if (thousand) parts.push(`${upTo99(thousand)} Thousand`);
+  if (rest) parts.push(upTo999(rest));
+  return parts.join(" ");
+}
+
+/**
+ * An amount in words for papers and cheques: "Rupees One Crore Eighty-Five Lakh only", or
+ * "Rupees Ten and Fifty Paise only".
+ */
+export function formatINRWords(p: Paise): string {
+  const paise = typeof p === "bigint" ? p : BigInt(Math.round(p));
+  const neg = paise < 0n;
+  const abs = neg ? -paise : paise;
+  const r = abs / 100n;
+  const ps = Number(abs % 100n);
+  const words = `Rupees ${rupeeWords(r)}${ps ? ` and ${upTo99(ps)} Paise` : ""} only`;
+  return neg ? `Minus ${words}` : words;
+}

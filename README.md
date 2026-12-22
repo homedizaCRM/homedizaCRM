@@ -39,6 +39,7 @@ changing anything.
 | **M25 Home loan desk**            | One loan file per booking: bank, stage from documents to paid out, amounts applied, sanctioned and paid out, rate, tenure and EMI, a document checklist, follow-up reminders, sanction-expiry warnings and the bank's referral fee; Bookings → Loans lists every file                                                                                        | **Done** |
 | **M26 Cost sheets and quotes**    | Price any flat for a buyer from the project price list: basic price, floor rise, PLC, parking and club, discount, GST, stamp duty and registration (Gujarat, waived for women buyers) and the total; a numbered quote with a buyer link and PDF, sent on WhatsApp or email, view count, and Book this flat                                                   | **Done** |
 | **M27 Lead scoring and hot list** | Every open lead gets a 0–100 score (Hot, Warm, Cold) from its stage, call outcomes, site-visit feedback, cost sheets opened, re-enquiries, WhatsApp reads, a complete requirement and recency, with the reasons shown; "Call these first" and "went cold this week" on Today; sort and filter the leads list by score; a bell when a hot lead goes cold      | **Done** |
+| **M28 Booking papers**            | From a booking, make the booking form and allotment letter as numbered PDFs from the firm's own wording (Settings → Buyer page), filled with the buyer, flat, value in words and payment schedule; send them to the buyer page, where the buyer accepts with a one-time code to their mobile or asks for changes                                             | **Done** |
 
 ## Run it locally
 
@@ -507,6 +508,45 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M28 booking papers)
+
+**On a booking.** Sign in as Accounts (`accounts@…`) or an owner or admin, open **Bookings** and
+then **Kiran Chauhan**. The **Booking papers** card is under the payment schedule:
+
+- The **booking form** (`BF/2026-27/0001`) was already sent and is **Waiting for buyer**.
+- The **allotment letter** is a **Draft**. Click **PDF** to see it (it has a large DRAFT mark),
+  then **Send to buyer**.
+- **Withdraw** takes a paper back. A new one of that kind can then be made with **Make booking
+  form** or **Make allotment letter**.
+
+Each paper is a snapshot: the particulars (buyer, project and RERA, flat, area, agreement value in
+figures and words, dates), the payment schedule, and the firm's wording. Changing the booking
+later does not change a paper already made. Phone, email and PAN are never printed.
+
+**As the buyer.** Copy the **Buyer link** from the Buyer page card and open it in a private
+window. Type the last 4 digits of Kiran's mobile (`0108`). **Papers to read** lists both papers:
+
+- **Read the booking form** opens the PDF.
+- **Accept**, then **Send me a code**. The demo and your own computer have no real SMS service
+  (`SMS_PROVIDER=console`), so the 6-digit code is written to the server log instead of a phone:
+  in the `pnpm dev` terminal locally, or on the live demo in Vercel → the project → **Logs**
+  (search for `is your code`). Type it, tick "I have read…", and click **Accept now**. With a real
+  SMS provider set up (`msg91`), the buyer gets it on their mobile, or by email when there is no
+  mobile on file.
+- **Ask for changes** on the allotment letter, type what to change and click **Send**.
+
+Back on the booking (refresh), the form shows **Accepted** with the time and how it was confirmed,
+the letter shows **Changes asked** with the buyer's words, and the agent who owns the booking gets a
+bell: "A buyer answered a booking paper". The accepted PDF ends with the acceptance and a content
+fingerprint.
+
+On the live demo (updated without re-seeding) there are no sample papers yet: on Kiran Chauhan's
+booking click **Make booking form**, then **Send to buyer**.
+
+**Your wording.** As the owner, open **Settings → Buyer page** and scroll to **Booking papers**.
+Edit the wording using the placeholders listed (like `{{buyer.name}}` or `{{booking.value_words}}`)
+and click **Save wording**. A misspelt placeholder is refused. **Use built-in wording** goes back.
 
 ## What to click (M27 lead scores and hot list)
 

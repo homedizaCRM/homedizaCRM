@@ -2,6 +2,7 @@ import { Building2, CalendarDays, Download, FileText, Receipt, UserRound } from 
 import { useTranslations } from "next-intl";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { Card, CardBody } from "@/components/ui/card";
+import { BuyerPapers } from "@/components/papers/papers";
 import { formatArea, formatDate, formatINRFull } from "@/lib/format";
 import type { BuyerPayment, BuyerPortalView } from "@/server/domain/buyer-portal";
 
@@ -103,6 +104,8 @@ export function BuyerPortalBody({
           </dl>
         </CardBody>
       </Card>
+
+      <BuyerPapers token={token} papers={view.papers} />
 
       <Card data-testid="buyer-payments">
         <CardBody className="space-y-4">

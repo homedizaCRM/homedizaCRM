@@ -15,6 +15,8 @@ import {
   loanCases,
   quotes,
   leadScores,
+  bookingPapers,
+  paperTemplates,
   adSpends,
   buyerPortalLinks,
   buyerPortalSessions,
@@ -81,6 +83,7 @@ import { newShareToken } from "@/server/domain/matching";
 import { PARTNER_TOKEN, SHARE_TOKEN, liveHash, partnerHash } from "@/server/domain/sharing";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import type { IsolationFixture } from "@/server/ops/registry";
+import { PAPER_FIELDS, type PaperValues } from "@/lib/booking-papers";
 import { uuidv7 } from "@/lib/uuid";
 import { asAdmin, TEST_PASSWORD } from "../helpers";
 
@@ -749,6 +752,31 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       amountPaise: 5_000_000n,
       createdBy: owner.userId,
     });
+    // M28: a sent booking form on the booking, and the firm's own allotment letter wording.
+    const paperId = uuidv7();
+    await tx.insert(bookingPapers).values({
+      id: paperId,
+      tenantId,
+      bookingId,
+      leadId,
+      kind: "booking_form",
+      number: "BF/2026-27/0001",
+      status: "sent",
+      snapshot: {
+        values: Object.fromEntries(PAPER_FIELDS.map((f) => [f, `${marker} ${f}`])) as PaperValues,
+        body: `${marker} wording {{buyer.name}}`,
+        payments: [],
+      },
+      contentHash: `${marker}-paper-hash`,
+      sentAt: new Date(),
+      sentBy: owner.userId,
+      createdBy: owner.userId,
+    });
+    await tx.insert(paperTemplates).values({
+      tenantId,
+      kind: "allotment_letter",
+      body: `${marker} allotment wording for {{buyer.name}}`,
+    });
     // M27: the buyer's lead score.
     await tx.insert(leadScores).values({
       tenantId,
@@ -943,6 +971,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       campaignId,
       adSpendId,
       quoteId,
+      paperId,
       membershipId,
       teamId,
       inviteId,

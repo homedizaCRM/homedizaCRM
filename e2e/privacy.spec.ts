@@ -60,5 +60,22 @@ test("an owner records a data request from a lead, downloads the report, then er
   await page.goto(`/leads?q=${encodeURIComponent(name)}`);
   await expect(page.getByRole("link", { name })).toHaveCount(0);
 
+  // M28: the firm's wording for booking papers (here to keep the owner's sign-ins within the
+  // per-account limit across the suite).
+  await page.goto("/settings/buyers");
+  const tpl = page.getByTestId("paper-templates");
+  await expect(tpl.getByRole("heading", { name: "Booking papers" })).toBeVisible();
+  const letter = tpl.getByTestId("tpl-allotment_letter");
+  await expect(letter).toContainText("Built-in wording");
+  const box = letter.getByLabel("Wording");
+  await box.fill("Dear {{buyer.pan}}, welcome.");
+  await letter.getByRole("button", { name: "Save wording" }).click();
+  await expect(letter.getByText("Unknown placeholder: {{buyer.pan}}")).toBeVisible();
+  await box.fill(
+    "Dear {{buyer.name}},\n\nWelcome to {{project.name}}. Your flat is {{unit.number}}.",
+  );
+  await letter.getByRole("button", { name: "Save wording" }).click();
+  await expect(tpl.getByTestId("tpl-allotment_letter")).toContainText("Your wording, version 1");
+
   expect(problems).toEqual([]);
 });

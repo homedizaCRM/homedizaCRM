@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { revokeLinksForBooking } from "./buyer-portal";
 import { cancelBookingIncentive } from "./targets";
+import { withdrawPapersForBooking } from "./booking-papers";
 import { cancelBookingPayout, payoutForBooking, repriceBookingPayout } from "./channel-partners";
 import { diff, record, type AuditActor } from "@/server/audit";
 import { withTenant, type Tx } from "@/server/db/client";
@@ -659,6 +660,7 @@ export async function cancelBooking(
   await cancelBookingPayout(tx, actor, b.id);
   await revokeLinksForBooking(tx, actor, b.id, ctx.userId);
   await cancelBookingIncentive(tx, actor, b.id);
+  await withdrawPapersForBooking(tx, actor, b.id);
   return { id: b.id };
 }
 

@@ -114,3 +114,20 @@ export function watchConsole(page: Page) {
   page.on("pageerror", (e) => problems.push(`${e.message} @ ${page.url()}`));
   return problems;
 }
+
+/** Wait for the newest SMS to `to` (E.164) sent after `since`. */
+export async function waitForSms(to: string, since: number): Promise<OutboxEntry> {
+  let found: OutboxEntry | undefined;
+  await expect
+    .poll(
+      async () => {
+        found = (await outbox())
+          .filter((e) => e.kind === "sms" && e.to === to && Date.parse(e.at) >= since)
+          .at(-1);
+        return Boolean(found);
+      },
+      { timeout: 15_000 },
+    )
+    .toBe(true);
+  return found!;
+}

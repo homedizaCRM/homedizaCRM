@@ -28,14 +28,17 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const options = await load(() => reportOptions.run({}));
 
   const nav = (
-    <nav aria-label={t("title")} className="glass-inset mb-5 inline-flex rounded-full p-1">
+    <nav
+      aria-label={t("title")}
+      className="glass-inset mb-5 inline-flex max-w-full overflow-x-auto rounded-full p-1"
+    >
       {TABS.map((k) => (
         <Link
           key={k}
           href={k === "dashboard" ? "/reports" : `/reports?tab=${k}`}
           aria-current={k === tab ? "page" : undefined}
           className={cn(
-            "focus-visible:ring-brand-600 inline-flex h-9 min-w-24 items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+            "focus-visible:ring-brand-600 inline-flex h-10 min-w-24 shrink-0 items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
             k === tab ? "bg-brand-900 text-white shadow" : "text-ink-soft hover:text-brand-900",
           )}
         >

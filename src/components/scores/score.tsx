@@ -148,9 +148,9 @@ export function TodayScores({ data }: { data: TodayScoresData }) {
   const t = useTranslations("scores");
   if (!data.callFirst.length && !data.wentCold.length) return null;
   return (
-    <div className="grid gap-5 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
       <section
-        className="glass-shine space-y-3 rounded-[var(--radius-card)] p-5"
+        className="glass-shine min-w-0 space-y-3 rounded-[var(--radius-card)] p-5"
         aria-labelledby="call-first-title"
         data-testid="call-first"
       >
@@ -184,7 +184,7 @@ export function TodayScores({ data }: { data: TodayScoresData }) {
         )}
       </section>
       <section
-        className="glass-shine space-y-3 rounded-[var(--radius-card)] p-5"
+        className="glass-shine min-w-0 space-y-3 rounded-[var(--radius-card)] p-5"
         aria-labelledby="went-cold-title"
         data-testid="went-cold"
       >

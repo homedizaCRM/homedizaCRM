@@ -143,6 +143,8 @@ export const NOTIFICATION_KINDS = [
   "loan_followup",
   // M27: a Hot lead cooled down.
   "lead_cooled",
+  // M28: a buyer accepted or declined a booking paper.
+  "paper_answered",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

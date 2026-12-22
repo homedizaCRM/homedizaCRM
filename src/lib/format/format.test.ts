@@ -3,6 +3,7 @@ import {
   financialYear,
   formatBhk,
   formatDate,
+  formatINRWords,
   formatDateTime,
   formatINR,
   formatINRFull,
@@ -68,5 +69,20 @@ describe("parseINR", () => {
     expect(parseINR("80 lakh")).toBe(8_000_000_00n);
     expect(parseINR("abc")).toBeNull();
     expect(parseINR("0")).toBeNull();
+  });
+});
+
+describe("formatINRWords", () => {
+  it("writes amounts the Indian way", () => {
+    expect(formatINRWords(0n)).toBe("Rupees Zero only");
+    expect(formatINRWords(18_520_000_00n)).toBe(
+      "Rupees One Crore Eighty-Five Lakh Twenty Thousand only",
+    );
+    expect(formatINRWords(9_600_000_00n)).toBe("Rupees Ninety-Six Lakh only");
+    expect(formatINRWords(1_050n)).toBe("Rupees Ten and Fifty Paise only");
+    expect(formatINRWords(123_456_789_00n)).toBe(
+      "Rupees Twelve Crore Thirty-Four Lakh Fifty-Six Thousand Seven Hundred Eighty-Nine only",
+    );
+    expect(formatINRWords(1_250_000_000_00n)).toBe("Rupees One Hundred Twenty-Five Crore only");
   });
 });

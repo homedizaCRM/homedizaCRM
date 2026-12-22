@@ -7,6 +7,7 @@ import type { Tx } from "@/server/db/client";
 import {
   activities,
   attachments,
+  bookingPapers,
   bookings,
   loanCases,
   quotes,
@@ -271,6 +272,17 @@ export async function eraseForRequest(
       .update(quotes)
       .set({ note: null, tokenHash: null, tokenEnc: null })
       .where(inArray(quotes.leadId, ids));
+    // M28: booking papers keep their numbers, dates and answers (the firm's record); the buyer's
+    // name in the snapshot, their decline reason and any pending code go.
+    await tx
+      .update(bookingPapers)
+      .set({
+        snapshot: sql`jsonb_set(${bookingPapers.snapshot}, '{values,buyer.name}', to_jsonb(${ERASED_NAME}::text))`,
+        declineReason: null,
+        codeHash: null,
+        codeExpiresAt: null,
+      })
+      .where(inArray(bookingPapers.leadId, ids));
     // M27: an erased buyer is not scored.
     await tx.delete(leadScores).where(inArray(leadScores.leadId, ids));
     // The buyer page shows the person's booking: its links (and sessions, codes) go.

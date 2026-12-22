@@ -38,6 +38,7 @@ import {
 import { istDateKey } from "@/lib/format";
 import { uuidv7 } from "@/lib/uuid";
 import { getVisibleBooking } from "./bookings";
+import { papersForBuyer, type BuyerPaper } from "./booking-papers";
 import { filesFor } from "./files";
 import { F } from "./leads";
 import { shareTokenTenant } from "./matching";
@@ -273,9 +274,10 @@ export async function setSharedWithBuyer(
 // ---- Public: link, checks and sessions ------------------------------------------------------------
 
 type LinkRow = typeof buyerPortalLinks.$inferSelect;
-type Meta = RequestMeta | { ip: string | null; userAgent: string | null; requestId: string | null };
+export type Meta =
+  RequestMeta | { ip: string | null; userAgent: string | null; requestId: string | null };
 
-const systemActor = (tenantId: string, meta: Meta): AuditActor => ({
+export const systemActor = (tenantId: string, meta: Meta): AuditActor => ({
   tenantId,
   userId: null,
   kind: "system",
@@ -285,7 +287,7 @@ const systemActor = (tenantId: string, meta: Meta): AuditActor => ({
 });
 
 /** The live link for a token, with its booking still standing; null for anything else. */
-async function liveLink(tx: Tx, tenantId: string, token: string) {
+export async function liveLink(tx: Tx, tenantId: string, token: string) {
   const [l] = await tx
     .select({ link: buyerPortalLinks, stage: bookings.stage, leadId: bookings.leadId })
     .from(buyerPortalLinks)
@@ -301,7 +303,7 @@ async function liveLink(tx: Tx, tenantId: string, token: string) {
   return l;
 }
 
-async function buyerContact(tx: Tx, leadId: string) {
+export async function buyerContact(tx: Tx, leadId: string) {
   const [c] = await tx
     .select({
       name: contacts.name,
@@ -317,10 +319,10 @@ async function buyerContact(tx: Tx, leadId: string) {
   return c && !c.anonymizedAt ? c : null;
 }
 
-const isLocked = (l: LinkRow, now: Date) => !!l.lockedUntil && l.lockedUntil > now;
+export const isLocked = (l: LinkRow, now: Date) => !!l.lockedUntil && l.lockedUntil > now;
 
 /** A wrong answer: count it, and lock the link for a while after too many. */
-async function failCheck(tx: Tx, tenantId: string, l: LinkRow, meta: Meta, now: Date) {
+export async function failCheck(tx: Tx, tenantId: string, l: LinkRow, meta: Meta, now: Date) {
   const [u] = await tx
     .update(buyerPortalLinks)
     .set({ failedChecks: sql`${buyerPortalLinks.failedChecks} + 1`, updatedAt: now })
@@ -509,7 +511,7 @@ export async function verifyBuyerCode(
 }
 
 /** The session a cookie names, if it is for this link and still good. */
-async function liveSession(
+export async function liveSession(
   tx: Tx,
   tenantId: string,
   linkId: string,
@@ -590,6 +592,8 @@ export type BuyerPortalView = {
   payments: BuyerPayment[];
   totals: { duePaise: string; receivedPaise: string; pendingPaise: string; overduePaise: string };
   documents: { id: string; name: string; createdAt: Date }[];
+  /** M28: booking papers sent to the buyer, and their answers. */
+  papers: BuyerPaper[];
 };
 
 export type BuyerGate =
@@ -758,6 +762,7 @@ export async function portalView(
       overduePaise: overdue.toString(),
     },
     documents: docs.map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt })),
+    papers: await papersForBuyer(tx, bookingId),
   };
 }
 
@@ -843,7 +848,7 @@ export async function pruneBuyerPortal(tx: Tx, now = new Date()) {
 
 // ---- M21: payment statement --------------------------------------------------------------------
 
-async function firmForPdf(tx: Tx) {
+export async function firmForPdf(tx: Tx) {
   const [firm] = await tx
     .select({
       name: tenants.name,

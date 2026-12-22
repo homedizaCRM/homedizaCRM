@@ -86,6 +86,8 @@ export type IsolationFixture = {
   campaignId: string;
   adSpendId: string;
   quoteId: string;
+  /** M28: a sent booking form on B's booking. */
+  paperId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

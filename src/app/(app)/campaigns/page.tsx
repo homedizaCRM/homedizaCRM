@@ -45,7 +45,7 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
     `/campaigns?${new URLSearchParams({ ...(k === tabs[0] ? {} : { tab: k }), ...extra })}`;
   const pill = (active: boolean) =>
     cn(
-      "focus-visible:ring-brand-600 inline-flex h-9 min-w-24 items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
+      "focus-visible:ring-brand-600 inline-flex h-10 min-w-24 shrink-0 items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none",
       active ? "bg-brand-900 text-white shadow" : "text-ink-soft hover:text-brand-900",
     );
 
@@ -63,7 +63,10 @@ export default async function CampaignsPage({ searchParams }: { searchParams: Pr
         }
       />
       {tabs.length > 1 ? (
-        <nav aria-label={t("title")} className="glass-inset mb-5 inline-flex rounded-full p-1">
+        <nav
+          aria-label={t("title")}
+          className="glass-inset mb-5 inline-flex max-w-full overflow-x-auto rounded-full p-1"
+        >
           {tabs.map((k) => (
             <Link
               key={k}
