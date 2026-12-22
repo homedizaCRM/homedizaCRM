@@ -18,6 +18,7 @@ import { DigestSample } from "@/components/today/digest";
 import { CalendarSample } from "@/components/visits/calendar-link";
 import { HandoverSample } from "@/components/team/handover";
 import { DuplicatesSample } from "@/components/leads/duplicates";
+import { WinbackSample } from "@/components/winback/winback";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -705,6 +706,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Win-back (M36)" id="winback">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Leads &rarr; Worth another try: one glass card per lost lead with the rose lost-reason
+            chip, the old requirement, an inset panel of units that fit now (brand-50
+            &ldquo;New&rdquo; pill for units added since the loss, prices in brand-900), then
+            Reopen, WhatsApp check-in (WhatsApp green), Snooze and No more tries. Lost stages now
+            ask for a reason from a short list.
+          </p>
+          <WinbackSample />
         </Section>
 
         <Section title="Duplicate cleanup (M35)" id="duplicates">

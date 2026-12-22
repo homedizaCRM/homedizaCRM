@@ -154,6 +154,8 @@ import { checkIn, startVisit } from "@/server/domain/visit-day";
 import {
   SEED_DEVELOPERS,
   SEED_LEADS,
+  cr,
+  lakh,
   SEED_PROJECTS,
   SEED_TENANT_ID,
   PARTNER_OWNER,
@@ -307,6 +309,7 @@ async function seedLeads() {
         tags: [...l.tags],
         closedAt: stage.category === "open" ? null : at,
         lostReason: stage.category === "lost" ? "Bought elsewhere" : null,
+        lostReasonCode: stage.category === "lost" ? "bought_elsewhere" : null,
         createdAt: at,
         lastActivityAt: at,
         stageChangedAt: at,
@@ -1680,6 +1683,120 @@ async function seedInbox() {
     console.log(
       "Added WhatsApp chats: Sneha Kapadia (new message), Rohan Bhatt (window closed), Priya Soni, and a new buyer, Harsh Vyas.",
     );
+}
+
+/** M36: three buyers lost a few months ago who are worth another try (fictional). */
+async function seedWinback() {
+  const tenantId = SEED_TENANT_ID;
+  const people = [
+    {
+      key: "agent",
+      name: "Rekha Iyer",
+      phone: "7000000611",
+      days: 110,
+      reason: "budget",
+      note: "Liked Tower B but the price was too much",
+      bhk: [3],
+      loc: ["Motera"],
+      min: lakh(85),
+      max: cr(1.1),
+    },
+    {
+      key: "agent2",
+      name: "Sanjay Kapoor",
+      phone: "7000000612",
+      days: 96,
+      reason: "not_ready",
+      note: "Waiting for his transfer to be confirmed",
+      bhk: [2, 3],
+      loc: ["Chandkheda"],
+      min: lakh(60),
+      max: lakh(80),
+    },
+    {
+      key: "agent2",
+      name: "Farhan Sheikh",
+      phone: "7000000613",
+      days: 135,
+      reason: "loan",
+      note: null,
+      bhk: [2],
+      loc: ["Sabarmati"],
+      min: lakh(55),
+      max: lakh(70),
+    },
+  ] as const;
+  const ids: Record<string, string> = {};
+  for (const p of people) {
+    const u = SEED_USERS.find((x) => x.key === p.key)!;
+    ids[p.key] = await ensureUser(u.email, u.name);
+  }
+  const made = await withTenant({ tenantId, userId: ids.agent }, async (tx) => {
+    const [has] = await tx
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(eq(contacts.name, "Rekha Iyer"))
+      .limit(1);
+    if (has) return 0;
+    const pipeline = await ensureDefaultPipeline(tx, tenantId);
+    const lost = pipeline.stages.find((x) => x.category === "lost")!;
+    for (const p of people) {
+      const by = ids[p.key]!;
+      const at = new Date(Date.now() - p.days * 86_400_000);
+      const contactId = await insertContact(tx, tenantId, by, {
+        name: p.name,
+        phone: normalizePhone(p.phone)!,
+        altPhone: null,
+        email: null,
+        pan: null,
+        aadhaarLast4: null,
+        language: null,
+        city: "Ahmedabad",
+      });
+      await recordConsents(
+        tx,
+        tenantId,
+        contactId,
+        by,
+        { source: "call", purposes: ["servicing", "whatsapp"] },
+        { via: "seed" },
+      );
+      const leadId = uuidv7();
+      await tx.insert(leads).values({
+        id: leadId,
+        tenantId,
+        contactId,
+        pipelineId: pipeline.id,
+        stageId: lost.id,
+        ownerId: by,
+        createdBy: by,
+        source: "website",
+        budgetMinPaise: p.min,
+        budgetMaxPaise: p.max,
+        bhk: [...p.bhk],
+        propertyTypes: ["apartment"],
+        localities: [...p.loc],
+        closedAt: at,
+        lostReason: p.note,
+        lostReasonCode: p.reason,
+        createdAt: new Date(at.getTime() - 21 * 86_400_000),
+        lastActivityAt: at,
+        stageChangedAt: at,
+        firstRespondedAt: new Date(at.getTime() - 20 * 86_400_000),
+      });
+      await tx.insert(activities).values({
+        id: uuidv7(),
+        tenantId,
+        leadId,
+        actorUserId: by,
+        kind: "stage_changed",
+        data: { from: "Site visit", to: lost.name, lostReason: p.reason },
+        createdAt: at,
+      });
+    }
+    return people.length;
+  });
+  if (made) console.log(`Added ${made} lost leads worth another try.`);
 }
 
 /** M35: run the duplicate scan so the repeat enquiries show up on Leads → Possible duplicates. */
@@ -3300,6 +3417,7 @@ async function main() {
     await seedCalendar();
     await seedHandover();
     await seedDuplicates();
+    await seedWinback();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -3489,6 +3607,7 @@ async function main() {
   await seedVisitDay();
   await seedDigest();
   await seedDuplicates();
+  await seedWinback();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

@@ -19,6 +19,8 @@ import { thisMonth } from "@/server/domain/targets";
 import { formatDate } from "@/lib/format";
 import { DigestCard } from "@/components/today/digest";
 import { myDigestQuery } from "@/server/queries/digest";
+import { winbackCountQuery } from "@/server/queries/winback";
+import { WinbackTodayCard } from "@/components/winback/winback";
 
 export const metadata = { title: "Today" };
 
@@ -81,6 +83,8 @@ export default async function TodayPage() {
     // M32: the morning digest card.
     load(() => myDigestQuery.run({})),
   ]);
+  // M36: lost leads worth another try.
+  const winback = can(ctx, "lead.update") ? (await load(() => winbackCountQuery.run({}))).n : 0;
   const mine = board?.rows.find((r) => r.me && r.target) ?? null;
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
   return (
@@ -103,6 +107,8 @@ export default async function TodayPage() {
       </section>
 
       <DigestCard d={digest} />
+
+      <WinbackTodayCard n={winback} />
 
       {mine ? <MyMonth row={mine} month={month} /> : null}
 

@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInToToday, watchConsole } from "./helpers";
 
-test("quick actions on a lead row: note, stage change and history without leaving the list", async ({
+test("quick actions on a lead row, then win-back: reopen and snooze lost leads, and a lost stage asks why", async ({
   page,
 }) => {
   const problems = watchConsole(page);
@@ -45,5 +45,45 @@ test("quick actions on a lead row: note, stage change and history without leavin
   await panel.getByRole("button", { name: "Close" }).click();
   await expect(panel).toBeHidden();
   await expect(page).toHaveURL(/\/leads(\?.*)?$/);
+
+  // M36, same sign-in (the suite stays under the per-IP sign-in limit): win-back.
+  await page.goto("/today");
+  await expect(page.getByTestId("winback-today")).toContainText("worth another try");
+  await page.getByTestId("winback-today").click();
+  await page.waitForURL(/\/leads\/win-back$/);
+  await expect(page.getByRole("heading", { name: "Worth another try" })).toBeVisible();
+
+  // Only the agent's own lost leads, with the reason and units that fit now.
+  const farhan = page.getByTestId("winback-item").filter({ hasText: "Farhan Sheikh" });
+  await expect(farhan).toContainText("Loan didn't work out");
+  await expect(farhan.getByTestId("winback-matches")).toContainText("fit now");
+  await expect(page.getByTestId("winback-item").filter({ hasText: "Rekha Iyer" })).toHaveCount(0);
+
+  // Reopen: back in play with a call-back.
+  await farhan.getByTestId("winback-reopen").click();
+  await expect(page.getByTestId("winback-done")).toContainText("Farhan Sheikh is back in play");
+  const sanjay = page.getByTestId("winback-item").filter({ hasText: "Sanjay Kapoor" });
+  await sanjay.getByRole("combobox", { name: "Snooze for" }).selectOption("30");
+  await sanjay.getByTestId("winback-snooze").click();
+  await expect(page.getByTestId("winback-done").filter({ hasText: "Sanjay Kapoor" })).toContainText(
+    "snoozed",
+  );
+  await expect(page.getByTestId("winback-tally")).toContainText("1");
+  await page.reload();
+  await expect(page.getByTestId("winback-item")).toHaveCount(0);
+
+  // The reopened lead has its call-back; moving it to Lost asks for a reason.
+  await page.goto("/leads?view=open");
+  await page.getByRole("link", { name: "Farhan Sheikh" }).first().click();
+  await page.waitForURL(/\/leads\/[0-9a-f-]+$/);
+  await expect(page.getByText("Call back: worth another try")).toBeVisible();
+  const railStage = page.locator("#rail-stage");
+  const lost = await railStage.locator("option", { hasText: "Lost" }).getAttribute("value");
+  await railStage.selectOption(lost!);
+  await expect(page.getByTestId("lost-confirm")).toBeDisabled();
+  await page.getByTestId("lost-reason").selectOption("bought_elsewhere");
+  await page.getByLabel("Note (optional)").fill("Booked with another builder");
+  await page.getByTestId("lost-confirm").click();
+  await expect(page.getByText("Bought elsewhere · Booked with another builder")).toBeVisible();
   expect(problems).toEqual([]);
 });

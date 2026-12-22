@@ -154,6 +154,8 @@ export const NOTIFICATION_KINDS = [
   "visit_rated",
   // M34: leads handed over to you, or handed back after leave.
   "handover",
+  // M36: a lost lead of yours was reopened for another try.
+  "winback",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

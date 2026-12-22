@@ -1,5 +1,6 @@
 "use server";
 import { and, eq, inArray, isNull } from "drizzle-orm";
+import { LOST_REASONS } from "@/lib/winback";
 import { z } from "zod";
 import { diff, record } from "@/server/audit";
 import { decryptOptional, encryptField, encryptOptional, blindIndex } from "@/server/crypto";
@@ -153,6 +154,8 @@ export const changeStageAction = defineAction({
     leadId: z.uuid(),
     stageId: z.uuid(),
     lostReason: freeText(200).optional().nullable(),
+    /** M36: the picked reason; win-back skips the ones the firm marks as not worth a try. */
+    lostReasonCode: z.enum(LOST_REASONS).optional().nullable(),
   }),
   probe: (b) => ({ leadId: b.leadId, stageId: b.stageId }),
   handler: async ({ tx, ctx, input, actor }) => {
@@ -174,19 +177,27 @@ export const changeStageAction = defineAction({
         stageChangedAt: now,
         closedAt: stage.category === "open" ? null : now,
         lostReason: stage.category === "lost" ? (input.lostReason ?? null) : null,
+        lostReasonCode: stage.category === "lost" ? (input.lostReasonCode ?? null) : null,
         firstRespondedAt: l.firstRespondedAt ?? now,
       })
       .where(eq(leads.id, l.id));
     await addActivity(tx, ctx.tenantId, l.id, ctx.userId, "stage_changed", {
       from: from?.name ?? null,
       to: stage.name,
+      ...(stage.category === "lost" && input.lostReasonCode
+        ? { lostReason: input.lostReasonCode }
+        : {}),
     });
     await record(tx, actor, {
       action: "lead.stage_change",
       entityType: "lead",
       entityId: l.id,
       before: { stageId: l.stageId },
-      after: { stageId: stage.id, lostReason: input.lostReason ?? null },
+      after: {
+        stageId: stage.id,
+        lostReason: input.lostReason ?? null,
+        lostReasonCode: stage.category === "lost" ? (input.lostReasonCode ?? null) : null,
+      },
     });
     return { id: l.id };
   },

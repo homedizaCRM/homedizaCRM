@@ -93,6 +93,13 @@ export const tenantSettings = pgTable(
     calendarEnabled: boolean().notNull().default(true),
     /** M35: when the duplicate scan last ran. */
     duplicateScanAt: timestamp({ withTimezone: true }),
+    /** M36: lost leads come back on "Worth another try" after this many days. */
+    winbackEnabled: boolean().notNull().default(true),
+    winbackAfterDays: integer().notNull().default(90),
+    winbackSkip: text()
+      .array()
+      .notNull()
+      .default(sql`'{bought_elsewhere,not_interested}'::text[]`),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),
     /** M3 routing: give a returning buyer to the owner of their earlier lead. */

@@ -1,4 +1,5 @@
 "use client";
+import { LostReasonFields, type LostPick } from "@/components/winback/lost-reason";
 import {
   CalendarPlus,
   ExternalLink,
@@ -15,7 +16,7 @@ import { TaskDialog, VisitDialog } from "@/components/followups/dialogs";
 import { LeadContactActions } from "@/components/followups/lead-followups";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Input, Select, Textarea } from "@/components/ui/input";
+import { Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { leadQuickPanel, type LeadQuickPanel } from "@/server/actions/lead-quick";
 import { addNoteAction, changeStageAction } from "@/server/actions/leads";
@@ -161,7 +162,7 @@ function PanelBody({
   const label = useActivityLabel();
   const { run, pending, error } = useRun();
   const [stageId, setStageId] = useState(d.stageId);
-  const [lostReason, setLostReason] = useState("");
+  const [lost, setLost] = useState<LostPick>({ code: null, note: "" });
   const [note, setNote] = useState("");
   const [saved, setSaved] = useState<string | null>(null);
   const [taskOpen, setTaskOpen] = useState(false);
@@ -213,7 +214,9 @@ function PanelBody({
                   changeStageAction({
                     leadId: lead.id,
                     stageId,
-                    lostReason: picked?.category === "lost" ? lostReason.trim() || null : null,
+                    ...(picked?.category === "lost"
+                      ? { lostReasonCode: lost.code, lostReason: lost.note.trim() || null }
+                      : {}),
                   }),
                 done(t("stageSaved")),
               );
@@ -230,16 +233,17 @@ function PanelBody({
               </Select>
             </label>
             {picked?.category === "lost" ? (
-              <label className="flex-1 space-y-1">
-                <span className="text-ink-soft text-[13px]">{t("lostReason")}</span>
-                <Input
-                  value={lostReason}
-                  onChange={(e) => setLostReason(e.target.value)}
-                  maxLength={200}
-                />
-              </label>
+              <div className="flex-1 space-y-2">
+                <LostReasonFields value={lost} onChange={setLost} idPrefix={`qa-lost-${lead.id}`} />
+              </div>
             ) : null}
-            <Button type="submit" disabled={pending || stageId === d.stageId} loading={pending}>
+            <Button
+              type="submit"
+              disabled={
+                pending || stageId === d.stageId || (picked?.category === "lost" && !lost.code)
+              }
+              loading={pending}
+            >
               {t("saveStage")}
             </Button>
           </form>

@@ -6,6 +6,7 @@
  * blind-index *_hash columns. A full Aadhaar number is never stored.
  */
 import { sql } from "drizzle-orm";
+import type { LostReason } from "@/lib/winback";
 import {
   bigint,
   boolean,
@@ -70,6 +71,8 @@ export const activityKind = pgEnum("activity_kind", [
   "quote",
   // M29: the buyer wrote on WhatsApp.
   "whatsapp_in",
+  // M36: a lost lead got another try (reopened, checked in, snoozed or dropped).
+  "winback",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",
@@ -209,6 +212,8 @@ export const leads = pgTable(
     stageChangedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     closedAt: timestamp({ withTimezone: true }),
     lostReason: text(),
+    /** M36: the picked reason (LOST_REASONS); `lost_reason` keeps the optional note. */
+    lostReasonCode: text().$type<LostReason>(),
     importId: uuid(),
     mergedIntoId: uuid(),
     /** Soft delete. Retention purges deleted and long-closed leads. */

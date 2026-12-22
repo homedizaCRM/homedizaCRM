@@ -1,4 +1,5 @@
 "use client";
+import type { ActionResult } from "@/server/ops/errors";
 import {
   VISIT_CONCERNS,
   VISIT_LIKES,
@@ -720,12 +721,15 @@ export function WhatsappDialog({
   templates,
   testMode,
   preview,
+  send,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   leadId: string;
   templates: TemplateOption[];
   testMode: boolean;
+  /** M36: send through another action (a win-back check-in) instead of a plain message. */
+  send?: (templateId: string, custom: string[]) => Promise<ActionResult<unknown>>;
   /** Known values for the preview (first name, agent, firm). The server fills the real message. */
   preview: Partial<Record<TemplateVariable["field"], string>>;
 }) {
@@ -757,7 +761,8 @@ export function WhatsappDialog({
           onSubmit={(e) => {
             e.preventDefault();
             run(
-              () => sendMessageAction({ leadId, templateId: id, custom }),
+              () =>
+                send ? send(id, custom) : sendMessageAction({ leadId, templateId: id, custom }),
               () => onOpenChange(false),
             );
           }}

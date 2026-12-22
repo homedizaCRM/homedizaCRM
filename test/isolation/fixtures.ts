@@ -83,6 +83,7 @@ import {
   handovers,
   handoverMoves,
   duplicatePairs,
+  winbacks,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
@@ -845,6 +846,17 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       contactPhoneEnc: await encryptField(tx, tenantId, FEED_PHONE, "+919800000000"),
       createdBy: owner.userId,
     });
+    // M36: someone snoozed a win-back on the second lead.
+    const winbackId = uuidv7();
+    await tx.insert(winbacks).values({
+      id: winbackId,
+      tenantId,
+      leadId: leadId2,
+      lostAt: new Date(Date.now() - 100 * 86_400_000),
+      decision: "snoozed",
+      quietUntil: new Date(Date.now() + 30 * 86_400_000),
+      decidedBy: owner.userId,
+    });
     // M35: the two leads look like the same buyer.
     const duplicatePairId = uuidv7();
     await tx.insert(duplicatePairs).values({
@@ -1112,6 +1124,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       calendarFeedId,
       handoverId,
       duplicatePairId,
+      winbackId,
       membershipId,
       teamId,
       inviteId,

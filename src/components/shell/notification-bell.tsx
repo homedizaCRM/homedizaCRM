@@ -48,6 +48,7 @@ const DOT: Record<NotificationKind, string> = {
   wa_message: "bg-[#1FAF38]",
   visit_rated: "bg-violet-500",
   handover: "bg-sky-500",
+  winback: "bg-sky-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

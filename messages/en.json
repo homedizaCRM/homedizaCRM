@@ -523,7 +523,8 @@
       "noHistory": "Nothing here yet.",
       "openLead": "Open full lead"
     },
-    "duplicatesButton": "{n, plural, one {# possible duplicate} other {# possible duplicates}}"
+    "duplicatesButton": "{n, plural, one {# possible duplicate} other {# possible duplicates}}",
+    "winbackButton": "{n, plural, one {# worth another try} other {# worth another try}}"
   },
   "visits": {
     "title": "Site visits",
@@ -4663,5 +4664,72 @@
     "mergeNote": "{name}'s notes, timeline, follow-ups, visits, quotes, bookings and chats move over; nothing is deleted.",
     "merged": "Merged into {name}.",
     "dismissed": "Kept apart. This pair won't come back."
+  },
+  "winback": {
+    "eyebrow": "Leads",
+    "title": "Worth another try",
+    "subtitle": "Lost leads come back here after a while. Budgets change, new units open, plans move. Reopen the ones worth a call.",
+    "lostOn": "Lost {date} · {days} days ago",
+    "noReason": "No reason given",
+    "wanted": "Wanted",
+    "matches": "{n, plural, one {# unit fits now} other {# units fit now}}",
+    "newMatches": "{n, plural, one {# new unit since they left} other {# new units since they left}} · {all} fit now",
+    "new": "New",
+    "seeMatches": "Open the lead",
+    "noMatches": "No units fit their old requirement yet.",
+    "reopen": "Reopen",
+    "checkIn": "WhatsApp check-in",
+    "snoozeFor": "Snooze for",
+    "snooze": "Snooze",
+    "drop": "No more tries",
+    "days": "{n} days",
+    "noConsent": "No WhatsApp consent on file, so only a call or reopen.",
+    "tally": {
+      "due": "Worth another try",
+      "reopened": "Reopened in FY {fy}",
+      "booked": "Booked after reopening"
+    },
+    "rule": "Lost leads show up here {days} days after they were lost.",
+    "off": "Win-back is switched off for your firm.",
+    "change": "Change",
+    "done": {
+      "reopened": "{name} is back in play. A call-back is on tomorrow's list.",
+      "checked_in": "Check-in sent to {name}. They come back in 30 days if nothing happens.",
+      "snoozed": "{name} is snoozed.",
+      "dropped": "No more tries for {name}."
+    },
+    "open": "Open lead",
+    "empty": "Nothing to retry right now. Lost leads appear here once enough time has passed.",
+    "today": {
+      "title": "{n, plural, one {# lost lead worth another try} other {# lost leads worth another try}}",
+      "sub": "Budgets change and new units open. Reopen, check in or let go."
+    },
+    "lost": {
+      "title": "Move to {stage}",
+      "why": "Why was it lost? This decides whether it comes back for another try later.",
+      "reason": "Reason",
+      "pick": "Pick a reason",
+      "note": "Note (optional)",
+      "notePlaceholder": "e.g. wants to wait till Diwali",
+      "confirm": "Mark as lost",
+      "reasons": {
+        "budget": "Over budget",
+        "location": "Location didn't suit",
+        "not_ready": "Not ready yet",
+        "loan": "Loan didn't work out",
+        "unreachable": "Couldn't reach them",
+        "bought_elsewhere": "Bought elsewhere",
+        "not_interested": "Not interested",
+        "other": "Other"
+      }
+    },
+    "settings": {
+      "title": "Win-back for lost leads",
+      "body": "Bring lost leads back to 'Worth another try' after a while, with units that fit them now.",
+      "after": "Show them",
+      "days": "{n} days after they were lost",
+      "skip": "Never bring back leads lost because:",
+      "saved": "Saved."
+    }
   }
 }

@@ -482,6 +482,7 @@ export const getLead = defineQuery({
         ownerId: l.ownerId,
         ownerName: owner,
         lostReason: l.lostReason,
+        lostReasonCode: l.lostReasonCode,
         createdAt: l.createdAt,
         lastActivityAt: l.lastActivityAt,
         firstResponseDueAt: l.firstResponseDueAt,

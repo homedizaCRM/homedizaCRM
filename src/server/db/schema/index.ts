@@ -29,3 +29,4 @@ export * from "./digest";
 export * from "./calendar";
 export * from "./handover";
 export * from "./duplicates";
+export * from "./winback";

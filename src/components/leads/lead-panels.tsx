@@ -89,6 +89,7 @@ export function RequirementPanel({
 }) {
   const t = useTranslations("leads");
   const td = useTranslations("leads.detail");
+  const tw = useTranslations("winback.lost");
   const tf = useTranslations("leads.form");
   const tc = useTranslations("common");
   const l = d.lead;
@@ -332,7 +333,13 @@ export function RequirementPanel({
             notSet
           )}
         </Row>
-        {l.lostReason ? <Row label={td("lostReason")}>{l.lostReason}</Row> : null}
+        {l.lostReasonCode || l.lostReason ? (
+          <Row label={td("lostReason")}>
+            {[l.lostReasonCode ? tw(`reasons.${l.lostReasonCode}`) : null, l.lostReason]
+              .filter(Boolean)
+              .join(" · ")}
+          </Row>
+        ) : null}
       </dl>
     </Card>
   );

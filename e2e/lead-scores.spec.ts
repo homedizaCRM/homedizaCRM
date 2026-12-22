@@ -41,12 +41,11 @@ test("lead scores and duplicates: a manager sees the hottest and cold leads, why
   const sides = manish.getByTestId("dup-side");
   await sides.nth(1).getByRole("radio").check();
   await expect(manish.getByTestId("dup-merge")).toBeEnabled();
-  // The same name with different numbers: two real people, kept apart (a rerun finds it gone).
+  // The same name with different numbers: two real people, kept apart.
   const harsh = page.getByTestId("dup-pair").filter({ hasText: "Harsh Vyas" });
-  if (await harsh.count()) {
-    await harsh.getByTestId("dup-dismiss").click();
-    await expect(page.getByTestId("dup-done")).toContainText("won't come back");
-  }
+  await expect(harsh).toBeVisible();
+  await harsh.getByTestId("dup-dismiss").click();
+  await expect(page.getByTestId("dup-done")).toContainText("won't come back");
   await page.getByTestId("dup-scan").click();
   await page.waitForLoadState("networkidle");
   await page.reload();

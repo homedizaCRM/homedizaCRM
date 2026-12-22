@@ -42,7 +42,7 @@ test("owner browses a project, uploads units and finds a resale flat", async ({ 
 
 test("an agent holds a unit but cannot edit the project", async ({ page }) => {
   const problems = watchConsole(page);
-  await signIn(page, "agent@sabarmati.example.com");
+  await signIn(page, "agent2@sabarmati.example.com");
   await page.waitForURL((u) => u.pathname === "/today");
   await page.goto("/inventory");
   await page.locator("a:visible", { hasText: "Visat Heights" }).first().click();

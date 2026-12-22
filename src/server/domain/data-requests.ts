@@ -325,7 +325,7 @@ export async function eraseForRequest(
       .where(inArray(siteVisits.leadId, ids));
     await tx
       .update(leads)
-      .set({ custom: {}, tags: [], lostReason: null })
+      .set({ custom: {}, tags: [], lostReason: null, lostReasonCode: null })
       .where(inArray(leads.id, ids));
     // Leases stay as the firm's record of the let (rent, term, brokerage); free text goes.
     counts.leases = (

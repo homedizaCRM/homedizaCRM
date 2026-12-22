@@ -77,6 +77,8 @@ const unitColumns = {
   depositPaise: units.depositPaise,
   furnishing: units.furnishing,
   availableFrom: units.availableFrom,
+  /** M36: lets win-back say which matches are new since the lead was lost. */
+  createdAt: units.createdAt,
   projectStatus: projects.status,
   possessionDate: sql<
     string | null
@@ -84,6 +86,7 @@ const unitColumns = {
 };
 type UnitRow = {
   id: string;
+  createdAt: Date;
   unitNumber: string;
   listingKind: "primary" | "resale" | "rental";
   projectId: string | null;

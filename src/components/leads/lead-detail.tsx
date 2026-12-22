@@ -28,6 +28,7 @@ import type { LeadDetail } from "@/server/queries/leads";
 import { LeadContactActions, LeadFollowupRail } from "@/components/followups/lead-followups";
 import { formatDate } from "@/lib/format";
 import { SlaChip, StageChip } from "./bits";
+import { LostReasonDialog } from "@/components/winback/lost-reason";
 import {
   ConsentPanel,
   ContactPanel,
@@ -72,11 +73,32 @@ export function LeadDetailView({
   const { run, pending, error } = useRun();
   const [owner, setOwner] = useState(d.lead.ownerId ?? "");
 
+  // M36: a lost stage asks why (from a short list) before it saves.
+  const [losing, setLosing] = useState<{ id: string; name: string } | null>(null);
   const changeStage = (stageId: string) => {
     const s = d.stages.find((x) => x.id === stageId);
-    const lostReason = s?.category === "lost" ? (prompt(td("lostReasonPrompt")) ?? null) : null;
-    run(() => changeStageAction({ leadId: d.lead.id, stageId, lostReason }));
+    if (s?.category === "lost") return setLosing({ id: s.id, name: s.name });
+    run(() => changeStageAction({ leadId: d.lead.id, stageId }));
   };
+  const lostDialog = (
+    <LostReasonDialog
+      open={!!losing}
+      onOpenChange={(o) => !o && setLosing(null)}
+      stageName={losing?.name ?? ""}
+      onConfirm={(v) => {
+        const stageId = losing!.id;
+        setLosing(null);
+        run(() =>
+          changeStageAction({
+            leadId: d.lead.id,
+            stageId,
+            lostReasonCode: v.code,
+            lostReason: v.note.trim() || null,
+          }),
+        );
+      }}
+    />
+  );
 
   const deleteButton = d.can.remove ? (
     <Button
@@ -96,6 +118,7 @@ export function LeadDetailView({
   ) : null;
   return (
     <div className="space-y-5">
+      {lostDialog}
       {/* Sticky header: name, stage, owner, call, WhatsApp */}
       <div className="glass-shine sticky top-2 z-20 rounded-[var(--radius-card)] p-4 sm:p-5">
         <Link
