@@ -15,6 +15,7 @@ import {
   notifications,
   calls,
   messages,
+  waThreads,
   siteVisits,
   attachments,
   contacts,
@@ -230,6 +231,11 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       .set({ bodyEnc: null, paramsEnc: null })
       .where(and(lt(messages.createdAt, inboundCutoff), isNotNull(messages.bodyEnc)))
       .returning({ id: messages.id });
+    // M29: a quiet chat's preview goes with its message text.
+    await tx
+      .update(waThreads)
+      .set({ previewEnc: null })
+      .where(and(lt(waThreads.lastMessageAt, inboundCutoff), isNotNull(waThreads.previewEnc)));
     // Call notes and recordings, by the firm's call-recording setting.
     const callCutoff = new Date(now);
     callCutoff.setMonth(

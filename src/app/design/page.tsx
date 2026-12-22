@@ -51,6 +51,7 @@ import { maskPhone } from "@/lib/phone";
 import { buildQuote } from "@/lib/quotes";
 import { CostSheet } from "@/components/quotes/cost-sheet";
 import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
+import { InboxBubblesDemo } from "@/components/inbox/inbox";
 import { PaperStatusChip } from "@/components/papers/papers";
 import { ScoreChip } from "@/components/scores/score";
 
@@ -698,6 +699,18 @@ export default async function DesignPage() {
             <LoanStatusChip status="disbursed" />
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
+          </div>
+        </Section>
+
+        <Section title="WhatsApp inbox (M29)" id="inbox">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Chats list on a solid surface (no blur, it can be long): name, last message, time, and
+            an unread count in WhatsApp green. Buyer messages sit left on white; the firm&rsquo;s
+            replies sit right on brand-50 with ticks (grey = sent or delivered, green = read). The
+            Send button is WhatsApp green because it sends on WhatsApp.
+          </p>
+          <div className="max-w-md">
+            <InboxBubblesDemo />
           </div>
         </Section>
 

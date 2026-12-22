@@ -26,7 +26,10 @@ import {
   tenantSettings,
   tenants,
   users,
+  waThreads,
 } from "@/server/db/schema";
+import { windowOpen } from "@/lib/whatsapp-inbox";
+import { touchThreadOut } from "./wa-threads";
 import {
   bridgeCall,
   CallError,
@@ -37,6 +40,7 @@ import {
   pickSender,
   renderTemplate,
   sendTemplate,
+  sendText,
   WaError,
   type WaStatusUpdate,
 } from "@/server/integrations/whatsapp";
@@ -643,17 +647,21 @@ export async function queueMessageForLead(
     input.custom,
   );
   const id = uuidv7();
+  const rendered = renderTemplate(tpl.body, params);
   await tx.insert(messages).values({
     id,
     tenantId,
     leadId: lead.id,
     templateId: tpl.id,
     templateName: tpl.name,
-    bodyEnc: await encryptField(tx, tenantId, MESSAGE_BODY, renderTemplate(tpl.body, params)),
+    bodyEnc: await encryptField(tx, tenantId, MESSAGE_BODY, rendered),
     paramsEnc: await encryptField(tx, tenantId, MESSAGE_PARAMS, JSON.stringify(params)),
     sentBy: senderId,
     visitId: visit?.id ?? null,
   });
+  // M29: a template in a chat the buyer started shows in the inbox (a campaign stays out of it).
+  if (!extra.campaign)
+    await touchThreadOut(tx, tenantId, lead.id, rendered, { markRead: !extra.automated });
   await addActivity(
     tx,
     tenantId,
@@ -721,25 +729,35 @@ export async function processMessage(tenantId: string, messageId: string) {
       params: m.paramsEnc
         ? (JSON.parse(await decryptField(tx, tenantId, MESSAGE_PARAMS, m.paramsEnc)) as string[])
         : [],
+      // M29: a free reply sends its own text (the 24-hour window was checked when it was queued).
+      text:
+        m.kind === "text" && m.bodyEnc
+          ? await decryptField(tx, tenantId, MESSAGE_BODY, m.bodyEnc)
+          : null,
       language: tpl?.language ?? "en",
       sender: await waSender(tx, tenantId),
     };
   });
   if (!claimed) return { status: "skipped" as const };
-  const { m, to, params, language, sender } = claimed;
+  const { m, to, params, language, sender, text } = claimed;
   let outcome:
     { ok: true; providerMessageId: string } | { ok: false; error: string; retry: boolean };
   if (!to) outcome = { ok: false, error: "no_phone", retry: false };
+  else if (m.direction !== "out" || m.kind === "media")
+    outcome = { ok: false, error: "not_sendable", retry: false };
   else {
     try {
       outcome = {
         ok: true,
-        providerMessageId: await sendTemplate(sender, {
-          to,
-          template: m.templateName,
-          language,
-          params,
-        }),
+        providerMessageId:
+          m.kind === "text"
+            ? await sendText(sender, { to, body: text ?? "" })
+            : await sendTemplate(sender, {
+                to,
+                template: m.templateName ?? "",
+                language,
+                params,
+              }),
       };
     } catch (e) {
       outcome =
@@ -811,6 +829,17 @@ export async function retryMessage(
   if (!m) throw new NotFoundError();
   const lead = await getVisibleLead(tx, ctx, m.leadId);
   if (m.status !== "failed") throw new ValidationError("Only a failed message can be sent again.");
+  // M29: a free reply may only go inside WhatsApp's 24-hour window after the buyer's last message.
+  if (m.kind === "text") {
+    const [th] = await tx
+      .select({ lastInboundAt: waThreads.lastInboundAt })
+      .from(waThreads)
+      .where(eq(waThreads.leadId, m.leadId));
+    if (!windowOpen(th?.lastInboundAt ?? null))
+      throw new ValidationError(
+        "More than 24 hours have passed since the buyer's last message. Send a template instead.",
+      );
+  }
   const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0];
   if (!contact?.phoneEnc || contact.anonymizedAt)
     throw new ValidationError("This lead has no mobile number.");
@@ -830,7 +859,8 @@ export async function retryMessage(
     "whatsapp",
     {
       messageId: m.id,
-      template: m.templateName,
+      template: m.templateName ?? null,
+      ...(m.kind === "text" ? { reply: true } : {}),
       retry: 1,
     },
     false,

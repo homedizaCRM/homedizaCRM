@@ -29,6 +29,7 @@ import {
   VISIT_STATUSES,
   type TemplateVariable,
 } from "@/lib/followup-options";
+import type { MediaType, MessageDirection, MessageKind } from "@/lib/whatsapp-inbox";
 import { createdAt, pk, tenantId, tenantIsolation, updatedAt } from "./_helpers";
 import { leads } from "./crm";
 
@@ -144,8 +145,14 @@ export const messages = pgTable(
       .notNull()
       .references(() => leads.id, { onDelete: "cascade" }),
     templateId: uuid(),
-    /** Template name at send time, for the timeline (no PII). */
-    templateName: text().notNull(),
+    /** Template name at send time, for the timeline (no PII). Null for M29 free replies and buyer messages. */
+    templateName: text(),
+    /** M29: "out" from the firm, "in" from the buyer. */
+    direction: text().$type<MessageDirection>().notNull().default("out"),
+    /** M29: template, free text reply, or a buyer's media message. */
+    kind: text().$type<MessageKind>().notNull().default("template"),
+    /** M29: for kind "media", what it was (image, document…). The file itself is not kept. */
+    mediaType: text().$type<MediaType>(),
     channel: text().notNull().default("whatsapp"),
     /** Rendered text and parameters (names, times): encrypted. Phone is read from the contact at send. */
     bodyEnc: text(),

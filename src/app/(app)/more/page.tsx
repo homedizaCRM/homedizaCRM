@@ -3,6 +3,7 @@ import {
   ChevronRight,
   Handshake,
   Megaphone,
+  MessageCircle,
   Palette,
   Settings,
   Trophy,
@@ -13,7 +14,7 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
 import { getTenantContext } from "@/server/context";
 import { load } from "@/server/ops/page";
-import { can, canSeeAdRoi } from "@/server/policy";
+import { can, canSeeAdRoi, canUseInbox } from "@/server/policy";
 import { env } from "@/server/env";
 
 export const metadata = { title: "More" };
@@ -22,6 +23,7 @@ export default async function MorePage() {
   const ctx = await load(() => getTenantContext());
   const t = await getTranslations("nav");
   const items = [
+    canUseInbox(ctx) && { href: "/inbox", label: t("inbox"), icon: MessageCircle },
     can(ctx, "booking.read") && { href: "/bookings", label: t("bookings"), icon: Handshake },
     can(ctx, "target.read") && { href: "/team", label: t("team"), icon: Trophy },
     (can(ctx, "campaign.manage") || can(ctx, "adspend.manage") || canSeeAdRoi(ctx)) && {

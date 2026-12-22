@@ -57,6 +57,8 @@ export const MESSAGE_STATUSES = [
   "delivered",
   "read",
   "failed",
+  // M29: a buyer's message that reached the firm.
+  "received",
 ] as const;
 export type MessageStatus = (typeof MESSAGE_STATUSES)[number];
 /** Status only moves forward (a late "delivered" never overwrites "read"). */
@@ -67,6 +69,7 @@ export const MESSAGE_RANK: Record<MessageStatus, number> = {
   delivered: 3,
   read: 4,
   failed: 5,
+  received: 0,
 };
 
 export const TEMPLATE_CATEGORIES = ["utility", "marketing"] as const;

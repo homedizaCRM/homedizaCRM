@@ -5,13 +5,15 @@ import { TopBar } from "@/components/shell/topbar";
 import type { NavKey } from "@/components/shell/nav-config";
 import { getTenantContext, getUserContext, listMyTenants } from "@/server/context";
 import { load } from "@/server/ops/page";
-import { can, canSeeAdRoi, type PolicySubject } from "@/server/policy";
+import { can, canSeeAdRoi, canUseInbox, type PolicySubject } from "@/server/policy";
+import { inboxUnreadQuery } from "@/server/queries/wa-inbox";
 
 export const dynamic = "force-dynamic";
 
 function allowedNav(s: PolicySubject): NavKey[] {
   const out: NavKey[] = ["today"];
   if (can(s, "lead.read") || can(s, "channel.lead.register")) out.push("leads");
+  if (canUseInbox(s)) out.push("inbox");
   if (can(s, "inventory.read")) out.push("inventory");
   if (can(s, "visit.read")) out.push("visits");
   if (can(s, "booking.read")) out.push("bookings");
@@ -38,6 +40,8 @@ export default async function AppLayout({ children }: { children: React.ReactNod
     getTranslations(),
   ]);
   const allowed = allowedNav(ctx);
+  // M29: chats with unread buyer messages, for the Inbox badge.
+  const inboxUnread = allowed.includes("inbox") ? await load(() => inboxUnreadQuery.run({})) : 0;
   return (
     <div className="app-backdrop flex min-h-dvh">
       <a
@@ -46,7 +50,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       >
         {t("nav.skipToContent")}
       </a>
-      <Sidebar allowed={allowed} firmName={ctx.tenant.name} />
+      <Sidebar allowed={allowed} firmName={ctx.tenant.name} badges={{ inbox: inboxUnread }} />
       <div className="flex min-w-0 flex-1 flex-col">
         <TopBar
           firms={firms}
@@ -62,7 +66,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           {children}
         </main>
       </div>
-      <MobileNav allowed={allowed} />
+      <MobileNav allowed={allowed} moreBadge={inboxUnread > 0} />
     </div>
   );
 }

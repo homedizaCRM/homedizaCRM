@@ -57,7 +57,7 @@ async function assigneeOptions(tx: Tx, ctx: PolicySubject, ownerId: string | nul
     .sort((a, b) => a.name.localeCompare(b.name));
 }
 
-async function templateOptions(tx: Tx) {
+export async function templateOptions(tx: Tx) {
   return tx
     .select({
       id: messageTemplates.id,
@@ -73,7 +73,7 @@ async function templateOptions(tx: Tx) {
     .orderBy(asc(messageTemplates.label));
 }
 
-async function whatsappMode(tx: Tx): Promise<"cloud" | "test" | "off"> {
+export async function whatsappMode(tx: Tx): Promise<"cloud" | "test" | "off"> {
   const s = (await tx.select().from(tenantSettings).limit(1))[0];
   if (s?.waPhoneNumberId && s.waTokenEnc) return "cloud";
   return pickSender(null).kind === "fake" ? "test" : "off";
@@ -129,6 +129,7 @@ export async function followupsFor(tx: Tx, ctx: TenantContext, leadId: string) {
     .select({
       id: messages.id,
       templateName: messages.templateName,
+      direction: messages.direction,
       status: messages.status,
       error: messages.error,
       createdAt: messages.createdAt,

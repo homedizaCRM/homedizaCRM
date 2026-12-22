@@ -9,6 +9,8 @@ export const LEAD_SOURCES = [
   "cold_call",
   "campaign",
   "missed_call",
+  // M29: the buyer wrote to the firm's WhatsApp number first.
+  "whatsapp",
   "other",
 ] as const;
 export type LeadSource = (typeof LEAD_SOURCES)[number];
@@ -46,6 +48,8 @@ export const CONSENT_SOURCES = [
   "portal",
   "import",
   "channel_partner",
+  // M29: the buyer wrote to the firm on WhatsApp.
+  "whatsapp",
 ] as const;
 export type ConsentSource = (typeof CONSENT_SOURCES)[number];
 
@@ -145,6 +149,8 @@ export const NOTIFICATION_KINDS = [
   "lead_cooled",
   // M28: a buyer accepted or declined a booking paper.
   "paper_answered",
+  // M29: a buyer wrote on WhatsApp.
+  "wa_message",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

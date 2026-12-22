@@ -50,6 +50,7 @@ import {
   quotes,
   leadScores,
   bookingPapers,
+  waThreads,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -109,6 +110,7 @@ import { saveLoan, updateChecklist } from "@/server/domain/loans";
 import { createQuote, quoteInput } from "@/server/domain/quotes";
 import { scoreSweep } from "@/server/domain/lead-scores";
 import { createPaper, sendPaper } from "@/server/domain/booking-papers";
+import { receiveInTx, replyInChat } from "@/server/domain/wa-inbox";
 import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
@@ -1567,6 +1569,100 @@ async function seedPapers() {
     );
 }
 
+/** M29: a few WhatsApp chats in the inbox (buyer messages, a reply, a closed window, a new number). */
+async function seedInbox() {
+  const ownerId = await ensureUser(
+    SEED_USERS.find((u) => u.key === "owner")!.email,
+    SEED_USERS.find((u) => u.key === "owner")!.name,
+  );
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: waThreads.id }).from(waThreads).limit(1);
+    if (has) return false;
+    const actor: AuditActor = { tenantId, userId: null, kind: "webhook", requestId: "seed" };
+    const ago = (min: number) => new Date(Date.now() - min * 60_000);
+    let n = 0;
+    const said = (
+      phone: string,
+      text: string | null,
+      at: Date,
+      extra: { profileName?: string; mediaType?: "image" } = {},
+    ) => ({
+      providerMessageId: `wamid.SEED${String(++n).padStart(4, "0")}`,
+      from: `91${phone}`,
+      at,
+      profileName: extra.profileName ?? null,
+      kind: extra.mediaType ? ("media" as const) : ("text" as const),
+      text,
+      mediaType: extra.mediaType ?? null,
+    });
+    const leadOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: leads.id, ownerId: leads.ownerId })
+          .from(leads)
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(and(eq(contacts.name, name), isNull(leads.deletedAt)))
+          .limit(1)
+      )[0];
+    const sneha = await leadOf("Sneha Kapadia");
+    const rohan = await leadOf("Rohan Bhatt");
+    if (!sneha?.ownerId || !rohan) return false;
+    // Sneha asked, her agent answered, and she wrote again (unread).
+    await receiveInTx(tx, tenantId, actor, [
+      said("7000000102", "Hi, is the 2 BHK in Koteshwar Greens still available?", ago(180)),
+    ]);
+    const agentCtx = {
+      userId: sneha.ownerId,
+      role: "sales_agent" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("sales_agent", [], []),
+      tenantId,
+    };
+    const reply = await replyInChat(
+      tx,
+      agentCtx,
+      { tenantId, userId: sneha.ownerId, kind: "system", requestId: "seed" },
+      {
+        leadId: sneha.id,
+        text: "Yes, two are open on the 6th and 9th floors. Would you like to see them this weekend?",
+      },
+    );
+    await tx
+      .update(messages)
+      .set({ status: "read", createdAt: ago(170), sentAt: ago(170), readAt: ago(160) })
+      .where(eq(messages.id, reply.id));
+    await receiveInTx(tx, tenantId, actor, [
+      said("7000000102", "Saturday 11 am works. Can you share the location?", ago(20)),
+    ]);
+    // Rohan sent a photo and a question yesterday; the 24-hour window has closed.
+    await receiveInTx(tx, tenantId, actor, [
+      said("7000000103", "Is this the view from the 14th floor?", ago(31 * 60), {
+        mediaType: "image",
+      }),
+      said("7000000103", "Please send the 4 BHK floor plan.", ago(30 * 60)),
+    ]);
+    await tx.update(waThreads).set({ unread: 0 }).where(eq(waThreads.leadId, rohan.id));
+    // Priya sent a photo an hour ago.
+    await receiveInTx(tx, tenantId, actor, [
+      said("7000000104", "Saw this ad. Same price for the corner flat?", ago(60), {
+        mediaType: "image",
+      }),
+    ]);
+    // A new number: a new lead, made and routed the way any WhatsApp enquiry would be.
+    await receiveInTx(tx, tenantId, actor, [
+      said("9898012345", "Hello, do you have 3 BHK flats near SG Highway under 1 Cr?", ago(45), {
+        profileName: "Harsh Vyas",
+      }),
+    ]);
+    return true;
+  });
+  if (made)
+    console.log(
+      "Added WhatsApp chats: Sneha Kapadia (new message), Rohan Bhatt (window closed), Priya Soni, and a new buyer, Harsh Vyas.",
+    );
+}
+
 async function seedBuyerPortal() {
   const ownerId = await ensureUser(
     SEED_USERS.find((u) => u.key === "owner")!.email,
@@ -2860,6 +2956,7 @@ async function main() {
     await seedLoans();
     await seedQuotes();
     await seedPapers();
+    await seedInbox();
     await seedScores();
     await seedDataRequests();
     await seedBilling();
@@ -3042,6 +3139,7 @@ async function main() {
   await seedLoans();
   await seedQuotes();
   await seedPapers();
+  await seedInbox();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

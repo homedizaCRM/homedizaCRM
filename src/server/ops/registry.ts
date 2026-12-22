@@ -88,6 +88,8 @@ export type IsolationFixture = {
   quoteId: string;
   /** M28: a sent booking form on B's booking. */
   paperId: string;
+  /** M29: B's lead has a WhatsApp chat with an unread buyer message. */
+  waThreadId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

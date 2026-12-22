@@ -781,7 +781,10 @@ export function useActivityLabel() {
             : o,
         });
       }
+      case "whatsapp_in":
+        return ta("whatsapp_in");
       case "whatsapp":
+        if (data.reply === true) return ta("whatsappReply");
         return str("campaign")
           ? ta("whatsappCampaign", { template: str("template"), campaign: str("campaign") })
           : ta("whatsapp", { template: str("template") });

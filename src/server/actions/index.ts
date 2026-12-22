@@ -37,3 +37,4 @@ import "./campaigns";
 import "./loans";
 import "./quotes";
 import "./booking-papers";
+import "./wa-inbox";

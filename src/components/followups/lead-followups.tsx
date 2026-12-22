@@ -14,7 +14,7 @@ import { useNow, useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { useRun } from "@/components/leads/lead-panels";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";
 import type { LeadFollowups } from "@/server/queries/followups";
@@ -32,6 +32,7 @@ const MSG_TONE: Record<MessageStatus, ChipTone> = {
   delivered: "sky",
   read: "emerald",
   failed: "rose",
+  received: "emerald",
 };
 
 type Phone = { tel?: string | null; wa?: string | null; masked?: boolean } | null;
@@ -272,9 +273,19 @@ export function LeadFollowupRail({ leadId, f }: { leadId: string; f: LeadFollowu
 
       {f.messages.length ? (
         <Card className="p-5">
-          <h2 className="text-brand-900 mb-2 flex items-center gap-2 text-[17px] font-semibold">
-            <MessageCircle className="text-whatsapp size-5" aria-hidden /> {t("whatsapp.messages")}
-          </h2>
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <h2 className="text-brand-900 flex items-center gap-2 text-[17px] font-semibold">
+              <MessageCircle className="text-whatsapp size-5" aria-hidden />{" "}
+              {t("whatsapp.messages")}
+            </h2>
+            <Link
+              href={`/inbox/${leadId}`}
+              className={buttonVariants({ variant: "ghost" })}
+              data-testid="open-chat"
+            >
+              {t("whatsapp.openChat")}
+            </Link>
+          </div>
           <ul className="space-y-2">
             {f.messages.slice(0, 5).map((m) => (
               <li
@@ -283,7 +294,10 @@ export function LeadFollowupRail({ leadId, f }: { leadId: string; f: LeadFollowu
                 className="flex items-center justify-between gap-2 text-[13px]"
               >
                 <span className="min-w-0">
-                  <span className="text-ink block truncate">{m.templateName}</span>
+                  <span className="text-ink block truncate">
+                    {m.templateName ??
+                      (m.direction === "in" ? t("whatsapp.fromBuyer") : t("whatsapp.reply"))}
+                  </span>
                   <span className="text-ink-muted text-[11px]">{formatDateTime(m.createdAt)}</span>
                   {m.status === "failed" ? (
                     <span className="block text-[12px] text-rose-700" data-testid="fail-reason">

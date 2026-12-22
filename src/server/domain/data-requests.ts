@@ -21,6 +21,7 @@ import {
   leads,
   leases,
   messages,
+  waThreads,
   notes,
   notifications,
   pipelineStages,
@@ -299,6 +300,8 @@ export async function eraseForRequest(
       .update(messages)
       .set({ bodyEnc: null, paramsEnc: null })
       .where(inArray(messages.leadId, ids));
+    // M29: the chat's last-message preview goes with the message text.
+    await tx.update(waThreads).set({ previewEnc: null }).where(inArray(waThreads.leadId, ids));
     const rec = await tx
       .select({ key: calls.recordingKey })
       .from(calls)

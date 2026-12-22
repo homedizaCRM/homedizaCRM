@@ -5,6 +5,7 @@ import {
   Handshake,
   MapPinned,
   Megaphone,
+  MessageCircle,
   Settings,
   Trophy,
   Users,
@@ -14,6 +15,7 @@ import {
 export type NavKey =
   | "today"
   | "leads"
+  | "inbox"
   | "inventory"
   | "visits"
   | "bookings"
@@ -25,6 +27,7 @@ export type NavKey =
 export const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: "today", href: "/today", icon: CalendarCheck2 },
   { key: "leads", href: "/leads", icon: Users },
+  { key: "inbox", href: "/inbox", icon: MessageCircle },
   { key: "inventory", href: "/inventory", icon: Building2 },
   { key: "visits", href: "/visits", icon: MapPinned },
   { key: "bookings", href: "/bookings", icon: Handshake },

@@ -230,6 +230,9 @@ export const canCreateLead = (s: PolicySubject) =>
 export const isPartnerOnly = (s: PolicySubject) =>
   can(s, "channel.lead.register") && !can(s, "lead.create");
 
+/** M29: the WhatsApp inbox is staff work on leads in scope; outside channel partners don't get it. */
+export const canUseInbox = (s: PolicySubject) => can(s, "lead.read") && !isPartnerOnly(s);
+
 /** Whether phone numbers are shown in full to this subject. */
 export const canRevealPhone = (s: PolicySubject) => can(s, "contact.phone.reveal");
 

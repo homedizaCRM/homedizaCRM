@@ -28,6 +28,8 @@ import {
   privacyNotices,
   projects,
   tenantSettings,
+  messages,
+  waThreads,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, canRevealPhone, contactScope, leadScope, type PolicySubject } from "@/server/policy";
@@ -799,6 +801,35 @@ export async function createLead(
 
 // ---- Merge -------------------------------------------------------------------------------------------
 
+/** M29: one chat per lead. The merged lead's chat moves over, or folds into the survivor's. */
+async function mergeThreads(tx: Tx, survivorId: string, mergedId: string) {
+  const [from] = await tx.select().from(waThreads).where(eq(waThreads.leadId, mergedId));
+  if (!from) return;
+  const [to] = await tx.select().from(waThreads).where(eq(waThreads.leadId, survivorId));
+  if (!to) {
+    await tx.update(waThreads).set({ leadId: survivorId }).where(eq(waThreads.id, from.id));
+    return;
+  }
+  const newer = from.lastMessageAt > to.lastMessageAt ? from : to;
+  const lastIn = [from.lastInboundAt, to.lastInboundAt]
+    .filter((d): d is Date => !!d)
+    .sort((a, b) => b.getTime() - a.getTime())[0];
+  const unread = from.unread + to.unread;
+  await tx.delete(waThreads).where(eq(waThreads.id, from.id));
+  await tx
+    .update(waThreads)
+    .set({
+      lastMessageAt: newer.lastMessageAt,
+      lastDirection: newer.lastDirection,
+      previewEnc: newer.previewEnc,
+      lastInboundAt: lastIn ?? null,
+      unread,
+      ...(unread > 0 || !from.doneAt || !to.doneAt ? { doneAt: null, doneBy: null } : {}),
+      updatedAt: new Date(),
+    })
+    .where(eq(waThreads.id, to.id));
+}
+
 /**
  * Merge `mergedId` into `survivorId`. Notes, timeline, documents and interested projects move to
  * the survivor; empty requirement fields are filled; list fields are united. When the contacts
@@ -847,7 +878,16 @@ export async function mergeLeads(
         .where(eq(bookings.leadId, merged.id))
         .returning({ id: bookings.id })
     ).length,
+    // M29: the WhatsApp conversation follows the buyer, so no chat is lost with the merged lead.
+    messages: (
+      await tx
+        .update(messages)
+        .set({ leadId: survivor.id })
+        .where(eq(messages.leadId, merged.id))
+        .returning({ id: messages.id })
+    ).length,
   };
+  await mergeThreads(tx, survivor.id, merged.id);
   const mergedProjects = await tx
     .select({ projectId: leadProjects.projectId })
     .from(leadProjects)

@@ -68,6 +68,8 @@ export const activityKind = pgEnum("activity_kind", [
   "campaign",
   // M26: a quote (cost sheet) was made for this lead.
   "quote",
+  // M29: the buyer wrote on WhatsApp.
+  "whatsapp_in",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

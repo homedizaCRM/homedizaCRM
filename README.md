@@ -40,6 +40,7 @@ changing anything.
 | **M26 Cost sheets and quotes**    | Price any flat for a buyer from the project price list: basic price, floor rise, PLC, parking and club, discount, GST, stamp duty and registration (Gujarat, waived for women buyers) and the total; a numbered quote with a buyer link and PDF, sent on WhatsApp or email, view count, and Book this flat                                                   | **Done** |
 | **M27 Lead scoring and hot list** | Every open lead gets a 0–100 score (Hot, Warm, Cold) from its stage, call outcomes, site-visit feedback, cost sheets opened, re-enquiries, WhatsApp reads, a complete requirement and recency, with the reasons shown; "Call these first" and "went cold this week" on Today; sort and filter the leads list by score; a bell when a hot lead goes cold      | **Done** |
 | **M28 Booking papers**            | From a booking, make the booking form and allotment letter as numbered PDFs from the firm's own wording (Settings → Buyer page), filled with the buyer, flat, value in words and payment schedule; send them to the buyer page, where the buyer accepts with a one-time code to their mobile or asks for changes                                             | **Done** |
+| **M29 WhatsApp inbox**            | One shared inbox for buyers' WhatsApp messages: each chat sits on its lead (new numbers become leads, with consent and routing), its owner is the lead's owner, free replies inside WhatsApp's 24-hour window and templates after it, unread counts, done and reopen                                                                                         | **Done** |
 
 ## Run it locally
 
@@ -508,6 +509,32 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M29 WhatsApp inbox)
+
+**Your chats.** Sign in as Pooja Trivedi (`agent2@…`). **Inbox** is in the menu (under **More** on
+a phone) with a count of chats that have new messages. **Mine** lists chats on your own leads;
+**Unassigned** is chats on leads with no owner yet; **All** is every chat you can see; **Done** is
+chats you put away.
+
+- Click **Priya Soni**. Her photo and question show on the left. Opening the chat clears its
+  unread count.
+- Type a reply and click **Send on WhatsApp**. It shows on the right with ticks (green when read).
+- Under the box it says until when free replies are allowed: WhatsApp allows them for 24 hours
+  after the buyer's last message. After that, use **Send a template** (open **Rohan Bhatt** in
+  **All** as a manager to see this).
+- **Mark done** puts the chat away until the buyer writes again; **Reopen** brings it back.
+- **Open lead** goes to the lead; on the lead, **Open chat** comes back.
+
+**Try it without WhatsApp.** The demo has no WhatsApp Business number, so nothing really goes
+out. To see a buyer write in, click **Try a test message from this buyer** in a chat, or **Try a
+message from a new number** under the list: a new lead is made and routed, as it would be for a
+real new number. These test buttons do not exist on a live firm.
+
+**Going live.** An admin connects the firm's WhatsApp Business number in **Settings → WhatsApp and
+calls** and, in the Meta app, subscribes the webhook shown there to **messages** as well as
+message status. Buyer messages then arrive in the Inbox by themselves. A new number becomes a lead
+named after the buyer's WhatsApp profile name, with their consent recorded as "WhatsApp message".
 
 ## What to click (M28 booking papers)
 

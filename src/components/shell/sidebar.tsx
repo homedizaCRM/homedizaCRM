@@ -6,7 +6,16 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { NAV, type NavKey } from "./nav-config";
 
-export function Sidebar({ allowed, firmName }: { allowed: NavKey[]; firmName: string }) {
+export function Sidebar({
+  allowed,
+  firmName,
+  badges = {},
+}: {
+  allowed: NavKey[];
+  firmName: string;
+  /** Unread counts by menu item (M29: the inbox). */
+  badges?: Partial<Record<NavKey, number>>;
+}) {
   const t = useTranslations("nav");
   const tApp = useTranslations("app");
   const path = usePathname();
@@ -43,7 +52,15 @@ export function Sidebar({ allowed, firmName }: { allowed: NavKey[]; firmName: st
                 )}
                 aria-hidden
               />
-              {t(key)}
+              <span className="flex-1">{t(key)}</span>
+              {badges[key] ? (
+                <span
+                  className="bg-mint text-brand-950 min-w-6 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold"
+                  aria-label={t("unread", { count: badges[key] })}
+                >
+                  {badges[key] > 99 ? "99+" : badges[key]}
+                </span>
+              ) : null}
             </Link>
           );
         })}
@@ -53,7 +70,13 @@ export function Sidebar({ allowed, firmName }: { allowed: NavKey[]; firmName: st
   );
 }
 
-export function MobileNav({ allowed }: { allowed: NavKey[] }) {
+export function MobileNav({
+  allowed,
+  moreBadge = false,
+}: {
+  allowed: NavKey[];
+  moreBadge?: boolean;
+}) {
   const t = useTranslations("nav");
   const path = usePathname();
   const items = NAV.filter(
@@ -90,11 +113,15 @@ export function MobileNav({ allowed }: { allowed: NavKey[] }) {
           path === "/more" ? "text-mint" : "text-white/70",
         )}
       >
-        <span className="flex size-5 items-center justify-center gap-0.5" aria-hidden>
+        <span className="relative flex size-5 items-center justify-center gap-0.5" aria-hidden>
           <span className="size-1 rounded-full bg-current" />
           <span className="size-1 rounded-full bg-current" />
           <span className="size-1 rounded-full bg-current" />
+          {moreBadge ? (
+            <span className="bg-mint absolute -top-1 -right-1.5 size-2 rounded-full" />
+          ) : null}
         </span>
+        {moreBadge ? <span className="sr-only">{t("moreUnread")}</span> : null}
         {t("more")}
       </Link>
     </nav>

@@ -48,6 +48,7 @@
     "main": "Main navigation",
     "today": "Today",
     "leads": "Leads",
+    "inbox": "Inbox",
     "inventory": "Inventory",
     "visits": "Visits",
     "bookings": "Bookings",
@@ -63,7 +64,9 @@
     "signOut": "Sign out",
     "skipToContent": "Skip to content",
     "team": "Team",
-    "campaigns": "Campaigns"
+    "campaigns": "Campaigns",
+    "unread": "{count, plural, one {# unread chat} other {# unread chats}}",
+    "moreUnread": "New WhatsApp messages in Inbox"
   },
   "search": {
     "placeholder": "Search leads, units and projects",
@@ -249,7 +252,8 @@
       "cold_call": "Cold call",
       "campaign": "Campaign",
       "other": "Other",
-      "missed_call": "Missed call"
+      "missed_call": "Missed call",
+      "whatsapp": "WhatsApp"
     },
     "purposes": {
       "buy": "Buy",
@@ -288,7 +292,8 @@
       "form": "Web form",
       "portal": "Property portal",
       "import": "Spreadsheet import",
-      "channel_partner": "Channel partner"
+      "channel_partner": "Channel partner",
+      "whatsapp": "WhatsApp message"
     },
     "form": {
       "title": "New lead",
@@ -425,6 +430,8 @@
       "call": "Call · {outcome}",
       "whatsapp": "WhatsApp · {template}",
       "whatsappCampaign": "WhatsApp · {template} (campaign: {campaign})",
+      "whatsappReply": "WhatsApp reply",
+      "whatsapp_in": "The buyer wrote on WhatsApp",
       "campaign": "Campaign email · {campaign}",
       "quote": "Quote {number} · {unit}",
       "quoteEmailed": "Quote {number} emailed",
@@ -1880,7 +1887,8 @@
       "collection_followup": "Time to follow up on an invoice",
       "loan_followup": "Home loan file needs a follow-up",
       "lead_cooled": "A hot lead is going cold. Call them today",
-      "paper_answered": "A buyer answered a booking paper"
+      "paper_answered": "A buyer answered a booking paper",
+      "wa_message": "A buyer wrote on WhatsApp"
     }
   },
   "publicForm": {
@@ -2013,7 +2021,8 @@
         "sent": "Sent",
         "delivered": "Delivered",
         "read": "Read",
-        "failed": "Failed"
+        "failed": "Failed",
+        "received": "Received"
       },
       "messages": "Messages",
       "failReasons": {
@@ -2027,7 +2036,10 @@
         "auth": "Your WhatsApp access token has expired. An admin can update it in Settings → WhatsApp and calls.",
         "network": "We couldn't reach WhatsApp. Try again.",
         "other": "WhatsApp didn't deliver it."
-      }
+      },
+      "openChat": "Open chat",
+      "fromBuyer": "Message from the buyer",
+      "reply": "Your reply"
     },
     "settings": {
       "title": "WhatsApp and calls",
@@ -2041,7 +2053,7 @@
       "token": "Access token",
       "appSecret": "App secret",
       "secretSet": "Saved. Leave blank to keep it.",
-      "hookUrl": "Webhook URL (for delivery receipts)",
+      "hookUrl": "Webhook URL (delivery receipts and buyer messages for the Inbox; subscribe to “messages”)",
       "verifyToken": "Verify token",
       "rotate": "New webhook address",
       "rotateConfirm": "The old webhook address stops working. Continue?",
@@ -2823,7 +2835,8 @@
       "cold_call": "Cold call",
       "campaign": "Campaign",
       "other": "Other",
-      "missed_call": "Missed call"
+      "missed_call": "Missed call",
+      "whatsapp": "WhatsApp"
     },
     "starters": {
       "fast": {
@@ -4215,6 +4228,72 @@
     "kindsLower": {
       "booking_form": "booking form",
       "allotment_letter": "allotment letter"
+    }
+  },
+  "inbox": {
+    "title": "Inbox",
+    "subtitle": "WhatsApp chats with your buyers, in one place. Each chat belongs to its lead's owner.",
+    "pick": "Pick a chat on the left to read it and reply.",
+    "filtersLabel": "Which chats",
+    "filters": {
+      "mine": "Mine",
+      "unassigned": "Unassigned",
+      "all": "All",
+      "done": "Done"
+    },
+    "search": "Search by buyer name",
+    "empty": {
+      "mine": "No open chats on your leads. When a buyer writes on WhatsApp, it shows here.",
+      "unassigned": "No chats waiting for an owner.",
+      "all": "No open chats. When a buyer writes on WhatsApp, it shows here.",
+      "done": "No chats marked done."
+    },
+    "you": "You",
+    "noPreview": "Message",
+    "unread": "{count, plural, one {# unread message} other {# unread messages}}",
+    "unassigned": "Unassigned",
+    "windowClosedShort": "template only",
+    "back": "Back to all chats",
+    "openLead": "Open lead",
+    "done": "Mark done",
+    "reopen": "Reopen",
+    "conversation": "Conversation",
+    "noMessages": "No WhatsApp messages with this buyer yet.",
+    "template": "Template · {name}",
+    "textRemoved": "Message text removed (privacy settings).",
+    "media": {
+      "image": "Photo",
+      "document": "Document",
+      "audio": "Voice note",
+      "video": "Video",
+      "sticker": "Sticker",
+      "location": "Location",
+      "contacts": "Contact card",
+      "other": "Attachment"
+    },
+    "composer": {
+      "label": "Your reply",
+      "placeholder": "Type a reply…",
+      "send": "Send on WhatsApp",
+      "template": "Send a template",
+      "windowUntil": "Free replies allowed until {time}",
+      "windowClosed": "It has been more than 24 hours since the buyer's last message. WhatsApp only allows an approved template now; a free reply opens again when they write back.",
+      "noChat": "This buyer hasn't written to you yet. Start with an approved template.",
+      "noPhone": "This lead has no mobile number.",
+      "noConsent": "This buyer hasn't agreed to WhatsApp messages. Record their consent on the lead first.",
+      "notSetUp": "WhatsApp isn't set up for your firm yet. An admin can connect it in Settings → WhatsApp and calls.",
+      "readOnly": "You can read this chat. Replying needs permission to update leads."
+    },
+    "test": {
+      "leadOpen": "Try a test message from this buyer",
+      "leadHelp": "Demo only: pretend this buyer wrote to you on WhatsApp. Nothing is sent to anyone.",
+      "leadDefault": "Hi, is this flat still available? Can I visit on Sunday?",
+      "newOpen": "Try a message from a new number",
+      "newHelp": "Demo only: pretend a new buyer wrote from an unknown number. A new lead is made, as it would be for real.",
+      "newDefault": "Hello, I saw your ad. Do you have 3 BHK flats near SG Highway?",
+      "text": "Message",
+      "send": "Pretend the buyer wrote this",
+      "cancel": "Cancel"
     }
   }
 }

@@ -74,7 +74,9 @@ import {
   savedReports,
   dataRequests,
   invoicePayments,
+  waThreads,
 } from "@/server/db/schema";
+import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { ensureSubscription, insertInvoice } from "@/server/billing/store";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
@@ -777,6 +779,29 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       kind: "allotment_letter",
       body: `${marker} allotment wording for {{buyer.name}}`,
     });
+    // M29: the buyer wrote on WhatsApp: an inbound message and the lead's chat.
+    await tx.insert(messages).values({
+      id: uuidv7(),
+      tenantId,
+      leadId,
+      templateName: null,
+      direction: "in",
+      kind: "text",
+      status: "received",
+      providerMessageId: `wamid.in.${marker}`,
+      bodyEnc: await encryptField(tx, tenantId, MESSAGE_BODY, `Is it available? ${marker}`),
+    });
+    const waThreadId = uuidv7();
+    await tx.insert(waThreads).values({
+      id: waThreadId,
+      tenantId,
+      leadId,
+      lastMessageAt: new Date(),
+      lastDirection: "in",
+      lastInboundAt: new Date(),
+      previewEnc: await encryptField(tx, tenantId, THREAD_PREVIEW, `Is it available? ${marker}`),
+      unread: 1,
+    });
     // M27: the buyer's lead score.
     await tx.insert(leadScores).values({
       tenantId,
@@ -972,6 +997,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       adSpendId,
       quoteId,
       paperId,
+      waThreadId,
       membershipId,
       teamId,
       inviteId,
