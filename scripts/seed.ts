@@ -44,6 +44,7 @@ import {
   invoices,
   invoiceFollowups,
   salesTargets,
+  campaigns,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -97,6 +98,8 @@ import { createLease } from "@/server/domain/leases";
 import type { Facing } from "@/lib/inventory-options";
 import { parseINR } from "@/lib/format";
 import { monthStart } from "@/lib/targets";
+import { EMPTY_AUDIENCE } from "@/lib/campaigns";
+import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
   processInbound,
@@ -1117,6 +1120,107 @@ async function seedTargets() {
     console.log(
       "Added this month's sales targets, a 10% incentive plan and this month's incentives to approve.",
     );
+}
+
+/**
+ * M24: a few buyers agreed to marketing; one WhatsApp campaign has gone out, an email is in draft,
+ * and this month's ad spend is recorded so Campaigns → Ad spend and results has numbers.
+ */
+async function seedCampaigns() {
+  const owner = SEED_USERS.find((u) => u.key === "owner")!;
+  const ownerId = await ensureUser(owner.email, owner.name);
+  const tenantId = SEED_TENANT_ID;
+  const sent = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: campaigns.id }).from(campaigns).limit(1);
+    if (has) return null;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    const byName = async (name: string) =>
+      (
+        await tx
+          .select({ contactId: contacts.id })
+          .from(contacts)
+          .where(eq(contacts.name, name))
+          .limit(1)
+      )[0];
+    for (const [name, purposes] of [
+      ["Rohan Bhatt", ["marketing"]],
+      ["Priya Soni", ["marketing"]],
+      ["Sneha Kapadia", ["marketing"]],
+      ["Meera Iyer", ["marketing"]],
+      ["Neel Pandya", ["marketing", "whatsapp"]],
+    ] as const) {
+      const c = await byName(name);
+      if (c)
+        await recordConsents(
+          tx,
+          tenantId,
+          c.contactId,
+          ownerId,
+          { source: "form", purposes },
+          { via: "seed" },
+        );
+    }
+    const [tpl] = await tx
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .where(eq(messageTemplates.name, "brochure_share"))
+      .limit(1);
+    const wa = await saveCampaign(tx, ctx, actor, {
+      campaignId: null,
+      name: "Sabarmati Skyline brochure",
+      channel: "whatsapp",
+      audience: { ...EMPTY_AUDIENCE, view: "open" },
+      templateId: tpl?.id ?? null,
+      templateCustom: ["https://homediza.com/skyline-brochure"],
+      emailSubject: null,
+      emailBody: null,
+    });
+    await sendCampaign(tx, ctx, actor, { campaignId: wa.id, sendOn: null });
+    await saveCampaign(tx, ctx, actor, {
+      campaignId: null,
+      name: "Weekend site visits, 3 BHK buyers",
+      channel: "email",
+      audience: { ...EMPTY_AUDIENCE, view: "open", bhk: [3] },
+      templateId: null,
+      templateCustom: [],
+      emailSubject: "{{first_name}}, see Sabarmati Skyline this weekend",
+      emailBody:
+        "Hello {{first_name}},\n\nShow flats at Sabarmati Skyline are open this Saturday and Sunday, 10 am to 6 pm. Reply to this email or call {{agent_name}} to book a pickup.\n\nTeam {{firm_name}}",
+    });
+    const month = istDateKey(new Date()).slice(0, 7);
+    const [y, m] = month.split("-").map(Number) as [number, number];
+    const last = m === 1 ? `${y - 1}-12` : `${y}-${String(m - 1).padStart(2, "0")}`;
+    for (const [mo, source, label, amount] of [
+      [month, "social", "Facebook", "35000"],
+      [month, "social", "Instagram", "20000"],
+      [month, "portal", "99acres", "25000"],
+      [month, "portal", "MagicBricks", "18000"],
+      [month, "campaign", "Diwali offer", "40000"],
+      [last, "social", "Facebook", "30000"],
+    ] as const)
+      await setSpend(tx, ctx, actor, { month: mo, source, label, amount, note: null });
+    return wa.id;
+  });
+  if (!sent) return;
+  const { runMessage } = await import("@/server/jobs/messages");
+  await runCampaign(tenantId, sent, {
+    delivery: {
+      whatsapp: async (tid, ids) => {
+        for (const id of ids) await runMessage(tid, id);
+      },
+      email: async () => undefined,
+    },
+  });
+  console.log(
+    "Added marketing consent for five buyers, a sent WhatsApp campaign, an email draft and this month's ad spend.",
+  );
 }
 
 /**
@@ -2458,6 +2562,7 @@ async function main() {
     await seedBuyerPortal();
     await seedCollections();
     await seedTargets();
+    await seedCampaigns();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2635,6 +2740,7 @@ async function main() {
   await seedBuyerPortal();
   await seedCollections();
   await seedTargets();
+  await seedCampaigns();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

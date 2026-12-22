@@ -22,3 +22,4 @@ import "./buyer-portal";
 import "./payment-reminders";
 import "./collections";
 import "./targets";
+import "./campaigns";

@@ -24,6 +24,22 @@ export async function runMessage(tenantId: string, messageId: string) {
   return res;
 }
 
+/** Queue only (the worker sends it, or retries it after the caller's own try). */
+export async function enqueueMessage(tenantId: string, messageId: string) {
+  const payload = messagePayload.parse({ tenantId, messageId });
+  try {
+    const boss = await jobs();
+    await boss.send(QUEUES.messageSend, payload, {
+      singletonKey: messageId,
+      startAfter: 60,
+      retryLimit: 3,
+      retryDelay: 60,
+    });
+  } catch (e) {
+    console.error("[messages] enqueue failed", e instanceof Error ? e.name : "unknown");
+  }
+}
+
 export async function scheduleMessage(tenantId: string, messageId: string) {
   const payload = messagePayload.parse({ tenantId, messageId });
   try {

@@ -144,6 +144,16 @@ export function incentiveScope(s: PolicySubject, userColumn: AnyColumn): SQL {
 }
 
 /**
+ * M24: cost per lead, visit and booking compares the firm's whole ad spend with lead counts, so it
+ * needs the firm-wide lead view as well as reports.
+ */
+export const canSeeAdRoi = (s: PolicySubject) => can(s, "report.read") && recordScope(s) === "all";
+
+/** M24: a campaign is changed, sent or cancelled by whoever made it, or by someone firm-wide. */
+export const canEditCampaign = (s: PolicySubject, createdBy: string) =>
+  can(s, "campaign.manage") && (createdBy === s.userId || recordScope(s) === "all");
+
+/**
  * Bookings carry money and buyer names. `booking.manage` (managers, accounts, admins) and
  * `lead.read.all` see every booking; everyone else sees bookings they own or their team owns, like
  * leads. Fetching one outside scope returns not found.

@@ -267,6 +267,13 @@
       "when": 1797797942420,
       "tag": "0037_m23_targets",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797800151485,
+      "tag": "0038_m24_campaigns",
+      "breakpoints": true
     }
   ]
 }

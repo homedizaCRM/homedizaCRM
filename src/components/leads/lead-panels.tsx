@@ -782,7 +782,11 @@ export function useActivityLabel() {
         });
       }
       case "whatsapp":
-        return ta("whatsapp", { template: str("template") });
+        return str("campaign")
+          ? ta("whatsappCampaign", { template: str("template"), campaign: str("campaign") })
+          : ta("whatsapp", { template: str("template") });
+      case "campaign":
+        return ta("campaign", { campaign: str("campaign") });
       case "shared":
         return ta("shared", { count: typeof data.count === "number" ? data.count : 0 });
       case "lease": {

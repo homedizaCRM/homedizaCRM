@@ -5,7 +5,7 @@ import { TopBar } from "@/components/shell/topbar";
 import type { NavKey } from "@/components/shell/nav-config";
 import { getTenantContext, getUserContext, listMyTenants } from "@/server/context";
 import { load } from "@/server/ops/page";
-import { can, type PolicySubject } from "@/server/policy";
+import { can, canSeeAdRoi, type PolicySubject } from "@/server/policy";
 
 export const dynamic = "force-dynamic";
 
@@ -16,6 +16,8 @@ function allowedNav(s: PolicySubject): NavKey[] {
   if (can(s, "visit.read")) out.push("visits");
   if (can(s, "booking.read")) out.push("bookings");
   if (can(s, "target.read")) out.push("team");
+  if (can(s, "campaign.manage") || can(s, "adspend.manage") || canSeeAdRoi(s))
+    out.push("campaigns");
   if (can(s, "report.read")) out.push("reports");
   if (
     can(s, "settings.read") ||

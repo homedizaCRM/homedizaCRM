@@ -509,9 +509,11 @@ export async function addActivity(
   data: Record<string, unknown> = {},
   /** false for touches that reached nobody (an unanswered call). */
   countsAsResponse = true,
+  /** M24: false for a broadcast (a campaign), which must not make a quiet lead look active. */
+  touch = true,
 ) {
   await tx.insert(activities).values({ id: uuidv7(), tenantId, leadId, actorUserId, kind, data });
-  await tx.update(leads).set({ lastActivityAt: new Date() }).where(eq(leads.id, leadId));
+  if (touch) await tx.update(leads).set({ lastActivityAt: new Date() }).where(eq(leads.id, leadId));
   // M16: the firm's workflows start from these timeline events (imports start none, by design).
   const trigger = workflowTriggerFor(kind, data);
   if (trigger) await startWorkflows(tx, tenantId, leadId, trigger);

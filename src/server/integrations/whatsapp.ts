@@ -135,3 +135,36 @@ export function parseStatusWebhook(body: unknown): WaStatusUpdate[] {
   }
   return out;
 }
+
+/**
+ * M24: incoming buyer messages that ask to stop (text "STOP" or a quick-reply button). Only the
+ * sender's number and the words are read; the number is turned into a blind index straight away.
+ */
+export function parseStopReplies(body: unknown, words: Set<string>): string[] {
+  const out: string[] = [];
+  const entries = (body as { entry?: unknown[] } | null)?.entry;
+  if (!Array.isArray(entries)) return out;
+  for (const e of entries) {
+    const changes = (e as { changes?: unknown[] }).changes;
+    if (!Array.isArray(changes)) continue;
+    for (const c of changes) {
+      const msgs = (c as { value?: { messages?: unknown[] } }).value?.messages;
+      if (!Array.isArray(msgs)) continue;
+      for (const m of msgs) {
+        const v = m as {
+          from?: unknown;
+          text?: { body?: unknown };
+          button?: { text?: unknown };
+          interactive?: { button_reply?: { title?: unknown } };
+        };
+        if (typeof v.from !== "string" || !/^\d{8,15}$/.test(v.from)) continue;
+        const said = [v.text?.body, v.button?.text, v.interactive?.button_reply?.title].find(
+          (x): x is string => typeof x === "string",
+        );
+        if (!said || said.length > 40) continue;
+        if (words.has(said.trim().toUpperCase().replace(/\s+/g, " "))) out.push(v.from);
+      }
+    }
+  }
+  return out;
+}

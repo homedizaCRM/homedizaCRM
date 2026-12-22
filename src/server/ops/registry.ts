@@ -82,6 +82,9 @@ export type IsolationFixture = {
   invoicePaymentId: string;
   /** M23: a pending incentive on B's booking for B's agent. */
   incentiveId: string;
+  /** M24: a draft campaign of tenant B, and a month's ad spend line. */
+  campaignId: string;
+  adSpendId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

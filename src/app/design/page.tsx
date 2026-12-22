@@ -23,6 +23,7 @@ import { InventorySamples } from "@/components/design/inventory-samples";
 import { BookingSamples } from "@/components/design/booking-samples";
 import { AgeChip, AgeingTiles } from "@/components/bookings/collections";
 import { IncentiveStatusChip, Progress } from "@/components/team/team";
+import { CampaignStatusChip, ChannelLabel, ReachCard } from "@/components/campaigns/campaigns";
 import { ReportSamples } from "@/components/design/report-samples";
 import { MatchingSamples } from "@/components/design/matching-samples";
 import { RentalSamples } from "@/components/design/rental-samples";
@@ -642,6 +643,37 @@ export default async function DesignPage() {
             <IncentiveStatusChip status="approved" />
             <IncentiveStatusChip status="paid" />
             <IncentiveStatusChip status="cancelled" />
+          </div>
+        </Section>
+
+        <Section title="Campaigns (M24)" id="campaigns">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Campaign status: neutral = draft, amber = scheduled, sky = sending, emerald = sent, rose
+            = stopped. The channel is a quiet label; WhatsApp green stays on WhatsApp actions. The
+            reach card counts people live as filters change and says why others are left out.
+          </p>
+          <div className="mb-3 flex flex-wrap items-center gap-3">
+            <CampaignStatusChip status="draft" />
+            <CampaignStatusChip status="scheduled" />
+            <CampaignStatusChip status="sending" />
+            <CampaignStatusChip status="sent" />
+            <CampaignStatusChip status="cancelled" />
+            <ChannelLabel channel="whatsapp" />
+            <ChannelLabel channel="email" />
+          </div>
+          <div className="max-w-xs">
+            <ReachCard
+              channel="whatsapp"
+              counting={false}
+              preview={{
+                people: 140,
+                reachable: 96,
+                noConsent: 38,
+                noContact: 6,
+                sample: ["Asha Rao", "Bina Shah"],
+                tooMany: false,
+              }}
+            />
           </div>
         </Section>
 

@@ -36,6 +36,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     // M23: managers set their team's monthly targets.
     "target.read",
     "target.manage",
+    // M24: managers send campaigns to their team's leads.
+    "campaign.manage",
   ],
   sales_agent: [
     "app.access",
@@ -87,6 +89,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     // M23: accounts approves and pays incentives.
     "target.read",
     "incentive.manage",
+    // M24: accounts records what the firm spends on ads.
+    "adspend.manage",
   ],
   // External partner: registers buyers, sees only what they registered, reads inventory.
   channel_partner: ["app.access", "channel.lead.register", "lead.read", "inventory.read"],

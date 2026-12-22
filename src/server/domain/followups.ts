@@ -597,6 +597,8 @@ export async function queueMessageForLead(
     automated?: boolean;
     payment?: FillContext["payment"];
     buyerUrl?: string | null;
+    /** M24: the campaign it belongs to (a broadcast: the lead's last activity is not touched). */
+    campaign?: { id: string; name: string };
   } = {},
 ) {
   const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
@@ -652,8 +654,14 @@ export async function queueMessageForLead(
     lead.id,
     senderId,
     "whatsapp",
-    { messageId: id, template: tpl.label, ...(extra.automated ? { automated: true } : {}) },
+    {
+      messageId: id,
+      template: tpl.label,
+      ...(extra.automated ? { automated: true } : {}),
+      ...(extra.campaign ? { campaign: extra.campaign.name } : {}),
+    },
     !extra.automated,
+    !extra.campaign,
   );
   await record(tx, actor, {
     action: "message.send",
@@ -664,6 +672,7 @@ export async function queueMessageForLead(
       template: tpl.name,
       language: tpl.language,
       visitId: visit?.id ?? null,
+      ...(extra.campaign ? { campaignId: extra.campaign.id } : {}),
     },
   });
   return { id };

@@ -10,6 +10,9 @@ import {
   invoiceFollowups,
   salesTargets,
   incentives,
+  campaigns,
+  campaignRecipients,
+  adSpends,
   buyerPortalLinks,
   buyerPortalSessions,
   inboundLeads,
@@ -722,6 +725,27 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       shareBps: 1000,
       amountPaise: 1_000_000n,
     });
+    // M24: a draft campaign (with the buyer on its list) and an ad spend line.
+    const campaignId = uuidv7();
+    await tx.insert(campaigns).values({
+      id: campaignId,
+      tenantId,
+      name: `${marker} campaign`,
+      channel: "whatsapp",
+      templateId,
+      createdBy: owner.userId,
+    });
+    await tx.insert(campaignRecipients).values({ tenantId, campaignId, leadId, contactId });
+    const adSpendId = uuidv7();
+    await tx.insert(adSpends).values({
+      id: adSpendId,
+      tenantId,
+      month: "2026-12-01",
+      source: "social",
+      label: `${marker} ads`,
+      amountPaise: 5_000_000n,
+      createdBy: owner.userId,
+    });
     // M22: a collection follow-up note on the issued invoice.
     await tx.insert(invoiceFollowups).values({
       tenantId,
@@ -859,6 +883,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       invoiceLineId,
       invoicePaymentId,
       incentiveId,
+      campaignId,
+      adSpendId,
       membershipId,
       teamId,
       inviteId,

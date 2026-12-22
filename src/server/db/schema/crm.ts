@@ -64,6 +64,8 @@ export const activityKind = pgEnum("activity_kind", [
   "whatsapp",
   "shared",
   "lease",
+  // M24: a campaign email went to this lead.
+  "campaign",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

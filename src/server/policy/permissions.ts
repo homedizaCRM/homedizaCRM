@@ -59,6 +59,9 @@ export const PERMISSIONS = [
   "target.read",
   "target.manage",
   "incentive.manage",
+  // Campaigns and ad spend (M24)
+  "campaign.manage",
+  "adspend.manage",
 ] as const;
 
 export type Permission = (typeof PERMISSIONS)[number];
@@ -143,6 +146,13 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
   },
   {
     key: "reports",
-    permissions: ["report.read", "target.read", "target.manage", "incentive.manage"],
+    permissions: [
+      "report.read",
+      "target.read",
+      "target.manage",
+      "incentive.manage",
+      "campaign.manage",
+      "adspend.manage",
+    ],
   },
 ];
