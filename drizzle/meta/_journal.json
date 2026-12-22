@@ -330,6 +330,13 @@
       "when": 1797932030060,
       "tag": "0046_m32_morning_digest",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797933762933,
+      "tag": "0047_m33_calendar_sync",
+      "breakpoints": true
     }
   ]
 }

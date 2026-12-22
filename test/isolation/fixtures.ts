@@ -79,9 +79,11 @@ import {
   listingPhotos,
   listingFeeds,
   dailyDigests,
+  calendarFeeds,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
+import { CALENDAR_TOKEN } from "@/server/domain/calendar";
 import { ensureSubscription, insertInvoice } from "@/server/billing/store";
 import { ensureDefaultPipeline } from "@/server/domain/leads";
 import { INBOUND_PAYLOAD, newSourceToken, SOURCE_TOKEN, tokenHash } from "@/server/domain/inbound";
@@ -840,6 +842,20 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       contactPhoneEnc: await encryptField(tx, tenantId, FEED_PHONE, "+919800000000"),
       createdBy: owner.userId,
     });
+    // M33: the owner's private calendar link.
+    const calendarFeedId = uuidv7();
+    await tx.insert(calendarFeeds).values({
+      id: calendarFeedId,
+      tenantId,
+      userId: owner.userId,
+      tokenHash: `calendar-hash-${marker}`,
+      tokenEnc: await encryptField(
+        tx,
+        tenantId,
+        CALENDAR_TOKEN,
+        `${tenantId}.calendartoken${marker}`,
+      ),
+    });
     // M32: this morning's digest row for the owner (counts only).
     const dailyDigestId = uuidv7();
     await tx.insert(dailyDigests).values({
@@ -1061,6 +1077,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       listingPhotoId,
       listingFeedId,
       dailyDigestId,
+      calendarFeedId,
       membershipId,
       teamId,
       inviteId,

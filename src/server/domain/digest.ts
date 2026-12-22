@@ -247,7 +247,7 @@ export async function buildDigest(tx: Tx, s: PolicySubject, now = new Date()): P
 }
 
 /** Every active member as a policy subject: role, grants and teams, read inside the firm. */
-async function memberSubjects(tx: Tx) {
+export async function memberSubjects(tx: Tx) {
   const ms = await tx
     .select({
       userId: memberships.userId,

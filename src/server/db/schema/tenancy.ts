@@ -89,6 +89,8 @@ export const tenantSettings = pgTable(
     idleTimeoutMinutes: integer().notNull().default(30),
     /** M32: send members the morning digest email (each member can still switch theirs off). */
     digestEnabled: boolean().notNull().default(true),
+    /** M33: members may make private calendar links (switching off stops every link). */
+    calendarEnabled: boolean().notNull().default(true),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),
     /** M3 routing: give a returning buyer to the owner of their earlier lead. */

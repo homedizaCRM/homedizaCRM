@@ -7,7 +7,8 @@ import { createHash, randomBytes } from "node:crypto";
 import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
-import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
+import { blindIndex, emailHash, encryptField, encryptPlatform } from "@/server/crypto";
+import { CALENDAR_TOKEN } from "@/server/domain/calendar";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
   buyerPortalLinks,
@@ -54,6 +55,7 @@ import {
   portalListings,
   siteVisits,
   dailyDigests,
+  calendarFeeds,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -1679,6 +1681,30 @@ async function seedInbox() {
 }
 
 /** M32: yesterday's morning digest went out to the sales team (so Today shows "Last sent"). */
+/** M33: the manager has already added their visits to their phone's calendar. */
+async function seedCalendar() {
+  const manager = SEED_USERS.find((u) => u.key === "manager")!;
+  const userId = await ensureUser(manager.email, manager.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId }, async (tx) => {
+    const [has] = await tx.select({ id: calendarFeeds.id }).from(calendarFeeds).limit(1);
+    if (has) return false;
+    const token = `${tenantId}.${randomBytes(24).toString("base64url")}`;
+    await tx.insert(calendarFeeds).values({
+      id: uuidv7(),
+      tenantId,
+      userId,
+      tokenHash: blindIndex(tenantId, "identifier", `calendar:${token}`),
+      tokenEnc: await encryptField(tx, tenantId, CALENDAR_TOKEN, token),
+      details: "names",
+      fetchCount: 14,
+      lastFetchedAt: new Date(Date.now() - 40 * 60_000),
+    });
+    return true;
+  });
+  if (made) console.log("Added the sales manager's calendar link.");
+}
+
 async function seedDigest() {
   const userOf = (key: string) =>
     ensureUser(
@@ -3230,6 +3256,8 @@ async function main() {
     await seedPortals();
     await seedVisitDay();
     await seedDigest();
+    await seedCalendar();
+    await seedCalendar();
     await seedScores();
     await seedDataRequests();
     await seedBilling();

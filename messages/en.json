@@ -4510,5 +4510,47 @@
     "previewNote": "The email names no buyer and holds no phone numbers: only counts and a link back here.",
     "firmTitle": "Morning digest email",
     "firmBody": "Every member gets a short email at 7:30 am with their visits, follow-ups and leads that need them; managers also get the team's numbers from yesterday. Members can switch theirs off on the Today page."
+  },
+  "calendar": {
+    "add": "Add to my calendar",
+    "synced": "Calendar synced",
+    "title": "Your visits in your own calendar",
+    "body": "A private link that Google Calendar, Outlook or your phone checks every so often.",
+    "points": {
+      "what": "Your site visits, with a reminder 30 minutes before, and your follow-ups.",
+      "private": "No phone numbers or addresses. Buyer names stay out unless you choose to show first names.",
+      "updates": "When a visit moves or is cancelled here, your calendar follows (apps check every few hours)."
+    },
+    "make": "Make my calendar link",
+    "addTo": "Add it to",
+    "apps": {
+      "google": "Google Calendar",
+      "outlook": "Outlook",
+      "apple": "iPhone or Mac"
+    },
+    "orCopy": "Or copy the link",
+    "copy": "Copy link",
+    "copied": "Copied",
+    "secret": "Anyone with this link can see your calendar. Keep it to yourself; make a new one if it leaks.",
+    "includeTasks": "Show my follow-ups too",
+    "detailsTitle": "What the events say",
+    "details": {
+      "private": {
+        "title": "Private",
+        "body": "\"Site visit · Sabarmati Skyline\", \"Call\""
+      },
+      "names": {
+        "title": "First names",
+        "body": "\"Site visit with Priya\", \"Call: price discussion\""
+      }
+    },
+    "lastFetched": "Your calendar last checked {when}",
+    "notFetched": "No calendar has checked this link yet.",
+    "reset": "New link",
+    "resetConfirm": "Yes, make a new link",
+    "resetNote": "The old link stops working; add the new one to your calendar again.",
+    "stop": "Stop syncing",
+    "firmTitle": "Calendar links",
+    "firmBody": "Members can add their own site visits and follow-ups to Google Calendar, Outlook or their phone through a private link. Switching this off stops every link at once."
   }
 }

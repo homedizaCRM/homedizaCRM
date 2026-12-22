@@ -41,3 +41,4 @@ import "./wa-inbox";
 import "./portal-listings";
 import "./visit-rating";
 import "./digest";
+import "./calendar";

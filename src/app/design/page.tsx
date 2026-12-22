@@ -15,6 +15,7 @@ import { ProjectCard } from "@/components/crm/project-card";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples, VisitDaySamples } from "@/components/design/followup-samples";
 import { DigestSample } from "@/components/today/digest";
+import { CalendarSample } from "@/components/visits/calendar-link";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -702,6 +703,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Calendar sync (M33)" id="calendar">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            &ldquo;Add to my calendar&rdquo; on Visits opens this panel: three 40px inset buttons
+            that open Google Calendar, Outlook or the phone&rsquo;s calendar with the private link
+            filled in, the link to copy, a switch for follow-ups, two radio cards for how much the
+            events say (the chosen one gets the brand ring), and New link / Stop syncing as ghost
+            buttons (New link asks once, in rose). Settings has the firm&rsquo;s switch.
+          </p>
+          <CalendarSample />
         </Section>
 
         <Section title="Morning digest (M32)" id="digest">
