@@ -9,6 +9,7 @@ import {
   attachments,
   bookings,
   loanCases,
+  quotes,
   calls,
   consents,
   contacts,
@@ -263,6 +264,12 @@ export async function eraseForRequest(
     await tx.delete(tasks).where(inArray(tasks.leadId, ids));
     await tx.delete(notifications).where(inArray(notifications.leadId, ids));
     await tx.delete(shareLinks).where(inArray(shareLinks.leadId, ids));
+    // M26: quotes keep their numbers and amounts (a booked one is the firm's record); the agent's
+    // note goes and the buyer's link stops working.
+    await tx
+      .update(quotes)
+      .set({ note: null, tokenHash: null, tokenEnc: null })
+      .where(inArray(quotes.leadId, ids));
     // The buyer page shows the person's booking: its links (and sessions, codes) go.
     await tx
       .delete(buyerPortalLinks)

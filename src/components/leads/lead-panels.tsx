@@ -787,6 +787,10 @@ export function useActivityLabel() {
           : ta("whatsapp", { template: str("template") });
       case "campaign":
         return ta("campaign", { campaign: str("campaign") });
+      case "quote":
+        return str("sent") === "email"
+          ? ta("quoteEmailed", { number: str("number") })
+          : ta("quote", { number: str("number"), unit: str("unit") });
       case "shared":
         return ta("shared", { count: typeof data.count === "number" ? data.count : 0 });
       case "lease": {

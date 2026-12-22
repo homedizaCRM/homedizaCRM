@@ -13,6 +13,8 @@ import { changeStageAction, deleteLeadAction, reassignLeadsAction } from "@/serv
 import type { LeadFollowups } from "@/server/queries/followups";
 import type { LeadMatchData } from "@/server/queries/matching";
 import { LeadBookingsCard } from "@/components/bookings/lead-bookings";
+import { LeadQuotesCard } from "@/components/quotes/lead-quotes";
+import type { LeadQuotesData } from "@/server/queries/quotes";
 import { LeadRegistrationNote } from "@/components/channel/channel-partners";
 import type { LeadRegistration } from "@/server/queries/channel-partners";
 import {
@@ -43,7 +45,10 @@ export function LeadDetailView({
   m,
   custom,
   registration,
+  quotes,
 }: {
+  /** M26: the lead's quotes (cost sheets). */
+  quotes?: LeadQuotesData;
   custom?: { lead: CustomPanelData | null; contact: CustomPanelData | null };
   /** M19: the channel partner who registered this buyer (staff only). */
   registration?: LeadRegistration;
@@ -169,6 +174,7 @@ export function LeadDetailView({
           {registration ? <LeadRegistrationNote reg={registration} /> : null}
           <LeadFollowupRail leadId={d.lead.id} f={f} />
           <LeadBookingsCard d={d} />
+          {quotes ? <LeadQuotesCard leadId={d.lead.id} q={quotes} /> : null}
           <Card className="space-y-4 p-5">
             <Field label={td("stage")} htmlFor="rail-stage">
               <Select

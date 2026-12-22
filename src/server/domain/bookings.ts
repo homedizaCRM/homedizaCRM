@@ -41,6 +41,7 @@ import {
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { bookingScope, can, type PolicySubject } from "@/server/policy";
+import { markQuotesBooked } from "./quotes";
 import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
 import { mandateRateFor } from "./mandates";
@@ -438,6 +439,8 @@ export async function createBooking(
       reference: input.tokenReference ?? null,
     });
   }
+  // M26: the buyer's open quotes for this flat are settled by the booking.
+  if (unitId) await markQuotesBooked(tx, lead.id, unitId, id);
   // M16: workflows on "booking made" start for the buyer's lead.
   await startWorkflows(tx, ctx.tenantId, lead.id, "booking_created");
   await record(tx, actor, {

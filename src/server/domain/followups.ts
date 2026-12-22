@@ -512,6 +512,8 @@ type FillContext = {
   /** M21: set only for a payment reminder. */
   payment?: { label: string; amount: string; dueDate: string } | null;
   buyerUrl?: string | null;
+  /** M26: set only when a quote is sent. */
+  quoteUrl?: string | null;
 };
 
 /** Resolve template variables on the server; the browser only sends a template id and custom text. */
@@ -547,7 +549,9 @@ export function fillVariables(
                             ? (f.payment?.dueDate ?? null)
                             : v.field === "buyer.link"
                               ? (f.buyerUrl ?? null)
-                              : (custom[k++] ?? null);
+                              : v.field === "quote.link"
+                                ? (f.quoteUrl ?? null)
+                                : (custom[k++] ?? null);
     return (value || v.fallback || "").slice(0, 200);
   });
 }
@@ -597,6 +601,7 @@ export async function queueMessageForLead(
     automated?: boolean;
     payment?: FillContext["payment"];
     buyerUrl?: string | null;
+    quoteUrl?: string | null;
     /** M24: the campaign it belongs to (a broadcast: the lead's last activity is not touched). */
     campaign?: { id: string; name: string };
   } = {},
@@ -633,6 +638,7 @@ export async function queueMessageForLead(
       shareUrl: extra.shareUrl ?? null,
       payment: extra.payment ?? null,
       buyerUrl: extra.buyerUrl ?? null,
+      quoteUrl: extra.quoteUrl ?? null,
     },
     input.custom,
   );

@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNull, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, isNotNull, isNull, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -17,6 +17,7 @@ import {
   contacts,
   towers,
   units,
+  priceSheets,
   messageTemplates,
   messages,
   smartLists,
@@ -46,6 +47,7 @@ import {
   salesTargets,
   campaigns,
   loanCases,
+  quotes,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -102,6 +104,7 @@ import { monthStart } from "@/lib/targets";
 import { EMPTY_AUDIENCE } from "@/lib/campaigns";
 import { LOAN_DOCS } from "@/lib/loans";
 import { saveLoan, updateChecklist } from "@/server/domain/loans";
+import { createQuote, quoteInput } from "@/server/domain/quotes";
 import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
@@ -1202,6 +1205,131 @@ async function seedLoans() {
     console.log(
       "Added home loan files: Kiran's SBI loan part paid out, Rohan collecting documents.",
     );
+}
+
+/**
+ * M26: two buyers have cost sheets. Manish's 3 BHK quote was sent and opened twice; Rohan has a 4 BHK
+ * quote with a discount, waiting to be sent.
+ */
+async function seedQuotes() {
+  const owner = SEED_USERS.find((u) => u.key === "owner")!;
+  const ownerId = await ensureUser(owner.email, owner.name);
+  const tenantId = SEED_TENANT_ID;
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [tpl] = await tx
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .where(eq(messageTemplates.name, "your_cost_sheet"))
+      .limit(1);
+    if (!tpl) {
+      const tplId = uuidv7();
+      await tx.insert(messageTemplates).values({
+        id: tplId,
+        tenantId,
+        createdBy: ownerId,
+        name: "your_cost_sheet",
+        label: "Your cost sheet",
+        category: "utility",
+        body: "Hi {{1}}, here is the cost sheet you asked for, with every charge and the total: {{2}}. {{3}}",
+        variables: [
+          { field: "lead.first_name", fallback: "there" },
+          { field: "quote.link", fallback: null },
+          { field: "agent.name", fallback: "Your agent" },
+        ],
+      });
+      await record(
+        tx,
+        { tenantId, userId: ownerId, kind: "system", requestId: "seed" },
+        {
+          action: "template.create",
+          entityType: "message_template",
+          entityId: tplId,
+          after: { name: "your_cost_sheet", label: "Your cost sheet" },
+        },
+      );
+    }
+    const [has] = await tx.select({ id: quotes.id }).from(quotes).limit(1);
+    if (has) return 0;
+    const ctx = {
+      userId: ownerId,
+      role: "owner" as Role,
+      teamIds: [] as string[],
+      permissions: resolvePermissions("owner", [], []),
+      tenantId,
+    };
+    const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+    const appUrl = process.env.APP_URL ?? "http://localhost:3000";
+    const leadOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: leads.id })
+          .from(leads)
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(and(eq(contacts.name, name), isNull(leads.deletedAt)))
+          .orderBy(asc(leads.createdAt))
+          .limit(1)
+      )[0]?.id;
+    // A flat that is free and priced by its project's live price list.
+    const flatFor = async (bhk: number) =>
+      (
+        await tx
+          .select({ id: units.id })
+          .from(units)
+          .innerJoin(
+            priceSheets,
+            and(eq(priceSheets.projectId, units.projectId), isNotNull(priceSheets.activatedAt)),
+          )
+          .where(and(eq(units.bhk, bhk), eq(units.status, "available")))
+          .orderBy(units.unitNumber)
+          .limit(1)
+      )[0]?.id;
+    let n = 0;
+    const manish = await leadOf("Manish Agarwal");
+    const three = await flatFor(3);
+    if (manish && three) {
+      const q = await createQuote(
+        tx,
+        ctx,
+        actor,
+        quoteInput.parse({
+          leadId: manish,
+          unitId: three,
+          validDays: 15,
+          note: "Price includes one covered parking and club membership.",
+        }),
+        appUrl,
+      );
+      await tx
+        .update(quotes)
+        .set({
+          sentAt: new Date(Date.now() - 2 * 86_400_000),
+          viewCount: 2,
+          lastViewedAt: new Date(Date.now() - 86_400_000),
+        })
+        .where(eq(quotes.id, q.id));
+      n++;
+    }
+    const rohan = await leadOf("Rohan Bhatt");
+    const four = await flatFor(4);
+    if (rohan && four) {
+      await createQuote(
+        tx,
+        ctx,
+        actor,
+        quoteInput.parse({
+          leadId: rohan,
+          unitId: four,
+          discount: "2 L",
+          extras: [{ label: "Maintenance deposit (2 years)", amount: "1.2 L" }],
+          validDays: 7,
+        }),
+        appUrl,
+      );
+      n++;
+    }
+    return n;
+  });
+  if (made) console.log(`Added ${made} quotes (cost sheets) for Manish and Rohan.`);
 }
 
 /**
@@ -2646,6 +2774,7 @@ async function main() {
     await seedTargets();
     await seedCampaigns();
     await seedLoans();
+    await seedQuotes();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2825,6 +2954,7 @@ async function main() {
   await seedTargets();
   await seedCampaigns();
   await seedLoans();
+  await seedQuotes();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

@@ -48,6 +48,9 @@ import {
   financialYear,
 } from "@/lib/format";
 import { maskPhone } from "@/lib/phone";
+import { buildQuote } from "@/lib/quotes";
+import { CostSheet } from "@/components/quotes/cost-sheet";
+import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
 
 export const metadata = { title: "Design system" };
 
@@ -694,6 +697,34 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Cost sheets and quotes (M26)" id="quotes">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Quote status: sky = open, emerald = booked, amber = expired, neutral = withdrawn. The
+            cost sheet sits on glass-inset: one line per charge (discounts in emerald with a minus),
+            the agreement value in brand-900 semibold, and the all-in total at 22px in the price
+            colour. The same lines print on the PDF.
+          </p>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <QuoteStatusChip status="open" expired={false} />
+            <QuoteStatusChip status="booked" expired={false} />
+            <QuoteStatusChip status="open" expired />
+            <QuoteStatusChip status="withdrawn" expired={false} />
+          </div>
+          <CostSheet
+            className="max-w-md"
+            b={buildQuote(
+              { source: "price", pricePaise: 85_00_000_00n },
+              {
+                discountPaise: 1_00_000_00n,
+                gstBps: 500,
+                stampDutyBps: 490,
+                registrationBps: 0,
+                extras: [{ label: "Maintenance deposit", amountPaise: 50_000_00n }],
+              },
+            )}
+          />
         </Section>
 
         <Section title="Reports and custom fields" id="reports">

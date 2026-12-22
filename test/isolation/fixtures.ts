@@ -13,6 +13,7 @@ import {
   campaigns,
   campaignRecipients,
   loanCases,
+  quotes,
   adSpends,
   buyerPortalLinks,
   buyerPortalSessions,
@@ -747,6 +748,41 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       amountPaise: 5_000_000n,
       createdBy: owner.userId,
     });
+    // M26: an open quote for the buyer on the unit.
+    const quoteId = uuidv7();
+    await tx.insert(quotes).values({
+      id: quoteId,
+      tenantId,
+      number: "QT/2026-27/0001",
+      leadId,
+      unitId,
+      projectId,
+      breakdown: {
+        source: "price",
+        basis: null,
+        areaSqft: null,
+        ratePaise: null,
+        floorRisePaise: "0",
+        basicPaise: "500000000",
+        charges: [],
+        discountPaise: "0",
+        agreementPaise: "500000000",
+        gstBps: 500,
+        gstPaise: "25000000",
+        stampDutyBps: 490,
+        stampDutyPaise: "24500000",
+        registrationBps: 100,
+        registrationPaise: "5000000",
+        extras: [],
+        totalPaise: "554500000",
+      },
+      agreementPaise: 500_000_000n,
+      totalPaise: 554_500_000n,
+      validTill: "2099-12-31",
+      note: `${marker} quote note`,
+      tokenHash: `${marker}-quote-hash`,
+      createdBy: owner.userId,
+    });
     // M25: a loan file on the booking.
     await tx.insert(loanCases).values({
       tenantId,
@@ -896,6 +932,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       incentiveId,
       campaignId,
       adSpendId,
+      quoteId,
       membershipId,
       teamId,
       inviteId,

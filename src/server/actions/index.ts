@@ -35,3 +35,4 @@ import "./collections";
 import "./targets";
 import "./campaigns";
 import "./loans";
+import "./quotes";

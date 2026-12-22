@@ -85,6 +85,7 @@ export type IsolationFixture = {
   /** M24: a draft campaign of tenant B, and a month's ad spend line. */
   campaignId: string;
   adSpendId: string;
+  quoteId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */
