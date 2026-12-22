@@ -2,7 +2,11 @@ import { CalendarCheck2, ChevronLeft, ChevronRight, Handshake, IndianRupee } fro
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { KpiCard, PageHeader } from "@/components/crm/blocks";
+import { HandoverPanel } from "@/components/team/handover";
 import { IncentivesPanel, TeamBoard } from "@/components/team/team";
+import { getTenantContext } from "@/server/context";
+import { can } from "@/server/policy";
+import { handoverQuery } from "@/server/queries/handover";
 import { load } from "@/server/ops/page";
 import { thisMonth } from "@/server/domain/targets";
 import { incentivesQuery, teamBoardQuery } from "@/server/queries/targets";
@@ -13,7 +17,8 @@ import { monthStart, prevMonth } from "@/lib/targets";
 export const metadata = { title: "Team" };
 
 type SP = Record<string, string | string[] | undefined>;
-const TABS = ["targets", "incentives"] as const;
+const TABS = ["targets", "incentives", "handover"] as const;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function nextMonth(month: string) {
   const [y, m] = month.split("-").map(Number) as [number, number];
@@ -28,7 +33,10 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
     typeof sp.month === "string" && monthStart(sp.month) && sp.month <= current
       ? sp.month
       : current;
-  const tab = TABS.find((x) => x === sp.tab) ?? "targets";
+  const ctx = await load(() => getTenantContext());
+  const canHandover = can(ctx, "lead.reassign");
+  const tabs = TABS.filter((k) => k !== "handover" || canHandover);
+  const tab = tabs.find((x) => x === sp.tab) ?? "targets";
   const qs = (k: (typeof TABS)[number], m: string) =>
     `/team?${new URLSearchParams({ ...(k === "targets" ? {} : { tab: k }), month: m })}`;
 
@@ -60,7 +68,7 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   const nav = (
     <nav aria-label={t("title")} className="glass-inset inline-flex rounded-full p-1">
-      {TABS.map((k) => (
+      {tabs.map((k) => (
         <Link
           key={k}
           href={qs(k, month)}
@@ -81,10 +89,21 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
       <PageHeader title={t("title")} description={t("subtitle")} />
       <div className="mb-5 flex flex-wrap items-center justify-between gap-3">
         {nav}
-        {monthNav}
+        {tab === "handover" ? null : monthNav}
       </div>
     </>
   );
+
+  if (tab === "handover") {
+    const from = typeof sp.from === "string" && UUID.test(sp.from) ? sp.from : undefined;
+    const data = await load(() => handoverQuery.run(from ? { fromUserId: from } : {}));
+    return (
+      <>
+        {header}
+        <HandoverPanel data={data} today={istDateKey(new Date())} />
+      </>
+    );
+  }
 
   if (tab === "incentives") {
     const data = await load(() => incentivesQuery.run({ month }));

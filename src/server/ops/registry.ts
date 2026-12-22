@@ -97,6 +97,7 @@ export type IsolationFixture = {
   /** M32: B's owner's morning digest row. */
   dailyDigestId: string;
   calendarFeedId: string;
+  handoverId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

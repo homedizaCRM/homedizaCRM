@@ -1959,7 +1959,8 @@
       "lead_cooled": "A hot lead is going cold. Call them today",
       "paper_answered": "A buyer answered a booking paper",
       "wa_message": "A buyer wrote on WhatsApp",
-      "visit_rated": "Buyer rated a visit"
+      "visit_rated": "Buyer rated a visit",
+      "handover": "Leads handed over to you"
     }
   },
   "publicForm": {
@@ -3618,10 +3619,11 @@
   },
   "team": {
     "title": "Team",
-    "subtitle": "Monthly targets, who is ahead, and incentives.",
+    "subtitle": "Monthly targets, who is ahead, incentives and handovers.",
     "tabs": {
       "targets": "Targets",
-      "incentives": "Incentives"
+      "incentives": "Incentives",
+      "handover": "Handover"
     },
     "prevMonth": "Previous month",
     "nextMonth": "Next month",
@@ -4552,5 +4554,74 @@
     "stop": "Stop syncing",
     "firmTitle": "Calendar links",
     "firmBody": "Members can add their own site visits and follow-ups to Google Calendar, Outlook or their phone through a private link. Switching this off stops every link at once."
+  },
+  "handover": {
+    "title": "Hand over leads",
+    "subtitle": "Someone leaving or going on leave? Move their open leads, follow-ups and upcoming site visits to the rest of the team in one go.",
+    "whose": "Whose leads?",
+    "pickPerson": "Pick a person",
+    "personOption": "{name} · {n, plural, one {# open lead} other {# open leads}}{left, select, yes { (left)} other {}}",
+    "counts": {
+      "leads": "Open leads",
+      "tasks": "Follow-ups",
+      "visits": "Upcoming visits"
+    },
+    "why": "Why",
+    "kind": {
+      "leave": {
+        "title": "Going on leave",
+        "body": "Their leads come back to them on the day they return."
+      },
+      "leaving": {
+        "title": "Leaving the firm",
+        "body": "The leads stay with the new people for good."
+      }
+    },
+    "backOn": "Back on",
+    "backOnHint": "Leads go back at 7 am that day.",
+    "splitTitle": "Who takes them",
+    "split": {
+      "one": {
+        "title": "One person",
+        "body": "Everything to one colleague."
+      },
+      "even": {
+        "title": "Split evenly",
+        "body": "Shared out so everyone ends up with a similar load."
+      },
+      "project": {
+        "title": "By project",
+        "body": "Each project's buyers to the person who knows it."
+      }
+    },
+    "to": "Hand over to",
+    "takerOption": "{name} · {n} open now",
+    "toMany": "Share between",
+    "evenHint": "The number is how many open leads they have now; those with fewer get more.",
+    "noProject": "No project yet",
+    "leadsN": "{n, plural, one {# lead} other {# leads}}",
+    "toFor": "Who takes {project}",
+    "submit": "Hand over {n, plural, one {# lead} other {# leads}}",
+    "summaryOne": "{name} gets every lead, follow-up and upcoming visit.",
+    "summaryLeave": "Buyers' next messages and calls reach the person covering.",
+    "summaryLeaving": "Buyers' next messages and calls reach the new owner.",
+    "doneLeave": "Done. {leads} leads, {tasks} follow-ups and {visits} visits are covered while {name} is away. They go back on {date}.",
+    "doneLeaving": "Done. {leads} leads, {tasks} follow-ups and {visits} visits from {name} have new owners.",
+    "alreadyOnLeave": "{name} is on leave until {date}. Bring their leads back below to make a new handover.",
+    "nothing": "{name} has no open leads to hand over.",
+    "history": "Recent handovers",
+    "historyEmpty": "No handovers yet.",
+    "rowTitle": "{name}'s {n, plural, one {# lead} other {# leads}}",
+    "status": {
+      "active": "Covering",
+      "returned": "Back",
+      "done": "Moved"
+    },
+    "toPart": "{name}: {n}",
+    "rowLeave": "On leave until {date}",
+    "rowReturned": "Back on {date}, {n} returned",
+    "rowLeaving": "Left the firm",
+    "rowBy": "by {name}, {date}",
+    "bringBack": "Bring back now"
   }
 }

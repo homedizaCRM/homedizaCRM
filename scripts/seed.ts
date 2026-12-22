@@ -56,6 +56,7 @@ import {
   siteVisits,
   dailyDigests,
   calendarFeeds,
+  handovers,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -1681,6 +1682,38 @@ async function seedInbox() {
 }
 
 /** M32: yesterday's morning digest went out to the sales team (so Today shows "Last sent"). */
+/** M34: Arjun's week of leave last week was covered by Pooja and Imran. */
+async function seedHandover() {
+  const userOf = (key: string) =>
+    ensureUser(
+      SEED_USERS.find((u) => u.key === key)!.email,
+      SEED_USERS.find((u) => u.key === key)!.name,
+    );
+  const tenantId = SEED_TENANT_ID;
+  const manager = await userOf("manager");
+  const arjun = await userOf("agent");
+  const made = await withTenant({ tenantId, userId: manager }, async (tx) => {
+    const [has] = await tx.select({ id: handovers.id }).from(handovers).limit(1);
+    if (has) return false;
+    const back = istDayStart(new Date(), -4);
+    await tx.insert(handovers).values({
+      id: uuidv7(),
+      tenantId,
+      fromUserId: arjun,
+      kind: "leave",
+      split: "even",
+      status: "returned",
+      returnAt: new Date(back.getTime() + 7 * 3_600_000),
+      returnedAt: new Date(back.getTime() + 7 * 3_600_000),
+      counts: { leads: 6, tasks: 3, visits: 1, returned: 6 },
+      createdBy: manager,
+      createdAt: istDayStart(new Date(), -11),
+    });
+    return true;
+  });
+  if (made) console.log("Added last week's leave cover for Arjun Desai.");
+}
+
 /** M33: the manager has already added their visits to their phone's calendar. */
 async function seedCalendar() {
   const manager = SEED_USERS.find((u) => u.key === "manager")!;
@@ -3257,6 +3290,8 @@ async function main() {
     await seedVisitDay();
     await seedDigest();
     await seedCalendar();
+    await seedHandover();
+    await seedHandover();
     await seedCalendar();
     await seedScores();
     await seedDataRequests();

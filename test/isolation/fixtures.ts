@@ -80,6 +80,8 @@ import {
   listingFeeds,
   dailyDigests,
   calendarFeeds,
+  handovers,
+  handoverMoves,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
@@ -842,6 +844,26 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       contactPhoneEnc: await encryptField(tx, tenantId, FEED_PHONE, "+919800000000"),
       createdBy: owner.userId,
     });
+    // M34: the agent's leave cover, with one lead moved to the owner.
+    const handoverId = uuidv7();
+    await tx.insert(handovers).values({
+      id: handoverId,
+      tenantId,
+      fromUserId: agent.userId,
+      kind: "leave",
+      split: "one",
+      status: "active",
+      returnAt: new Date("2030-01-10T01:30:00Z"),
+      counts: { leads: 1, tasks: 0, visits: 0 },
+      createdBy: owner.userId,
+    });
+    await tx.insert(handoverMoves).values({
+      id: uuidv7(),
+      tenantId,
+      handoverId,
+      leadId,
+      toUserId: owner.userId,
+    });
     // M33: the owner's private calendar link.
     const calendarFeedId = uuidv7();
     await tx.insert(calendarFeeds).values({
@@ -1078,6 +1100,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       listingFeedId,
       dailyDigestId,
       calendarFeedId,
+      handoverId,
       membershipId,
       teamId,
       inviteId,

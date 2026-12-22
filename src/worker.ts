@@ -24,6 +24,7 @@ import { importStatus, runImport } from "@/server/domain/imports";
 import { leadImportPayload } from "@/server/jobs/lead-import";
 import { QUEUES } from "@/server/jobs/queues";
 import { digestDue, sendDigests } from "@/server/domain/digest";
+import { returnDueHandovers } from "@/server/domain/handover";
 
 const boss = createBoss({ worker: true });
 boss.on("error", (e) =>
@@ -117,6 +118,9 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     if (camp.sent) console.log(`[worker] campaigns job=${job.id}`, camp);
     const flows = await runDueWorkflows(tenantId);
     if (flows.runs) console.log(`[worker] workflows job=${job.id}`, flows);
+    // M34: leave cover whose return day has come hands the leads back.
+    const back = await returnDueHandovers(tenantId);
+    if (back.handovers) console.log(`[worker] handovers returned job=${job.id}`, back);
     // M32: the morning digest (7:30 to 11 am IST; each member once a day).
     if (digestDue(new Date())) {
       const digest = await sendDigests(tenantId);

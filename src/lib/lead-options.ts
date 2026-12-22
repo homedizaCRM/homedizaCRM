@@ -152,6 +152,8 @@ export const NOTIFICATION_KINDS = [
   // M29: a buyer wrote on WhatsApp.
   "wa_message",
   "visit_rated",
+  // M34: leads handed over to you, or handed back after leave.
+  "handover",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 

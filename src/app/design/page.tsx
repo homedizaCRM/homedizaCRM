@@ -16,6 +16,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { FollowupSamples, VisitDaySamples } from "@/components/design/followup-samples";
 import { DigestSample } from "@/components/today/digest";
 import { CalendarSample } from "@/components/visits/calendar-link";
+import { HandoverSample } from "@/components/team/handover";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -703,6 +704,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Lead handover (M34)" id="handover">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Team &rarr; Handover: pick a person, see their open leads, follow-ups and upcoming
+            visits as three inset tiles, choose why (radio cards with the brand ring) and who takes
+            them (one person, 40px pill toggles for an even split, or one select per project).
+            Recent handovers list with status chips (sky covering, emerald back, neutral moved) and
+            &ldquo;Bring back now&rdquo; for running leave cover.
+          </p>
+          <HandoverSample />
         </Section>
 
         <Section title="Calendar sync (M33)" id="calendar">

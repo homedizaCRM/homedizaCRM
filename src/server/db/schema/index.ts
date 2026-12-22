@@ -27,3 +27,4 @@ export * from "./lead-scores";
 export * from "./portal-listings";
 export * from "./digest";
 export * from "./calendar";
+export * from "./handover";

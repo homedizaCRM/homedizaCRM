@@ -45,6 +45,7 @@ changing anything.
 | **M31 Site visit day**            | Agents tap On my way and Check in at the site from their phone (only the distance from the project is kept, never the location), finish with quick chips (liked, held back, next step) that make the follow-up task, and the buyer gets a one-time link to rate the visit; managers watch today's visits live                                                                               | **Done** |
 | **M32 Morning digest**            | Every morning at 7:30 each member gets a short email with their visits, follow-ups, new leads waiting, hot leads gone quiet and buyer payments due (managers also get the team's numbers from yesterday); the same summary sits on the Today page with an email preview and an on/off switch, and the firm can switch it off in Settings                                                    | **Done** |
 | **M33 Calendar sync**             | Each member makes a private calendar link on the Visits page and adds it to Google Calendar, Outlook or their phone in one tap: their site visits (with a 30-minute reminder) and follow-ups appear there and follow every change; no phone numbers or addresses, buyer first names only if the member chooses; a new link stops the old one, and the firm can switch links off in Settings | **Done** |
+| **M34 Lead handover**             | On Team → Handover a manager moves someone's open leads, with their open follow-ups and upcoming site visits, to one person, evenly by current load, or by project, in one go; leave cover hands everything still with the cover back at 7 am on the return day (or at once with Bring back now); new owners get one notification and the lead timelines show the move                      | **Done** |
 
 ## Run it locally
 
@@ -513,6 +514,28 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M34 lead handover)
+
+**On Team.** Sign in as Nidhi Mehta (`manager@…`), Rakesh Patel (`admin@…`) or the owner, open **Team** and pick the
+**Handover** tab.
+
+- **Whose leads?** Pick a person (for example Pooja Trivedi). You see their open leads, open
+  follow-ups and upcoming site visits.
+- **Why**: **Going on leave** (pick the day they are back; their leads go back to them at 7 am
+  that day) or **Leaving the firm** (the leads stay with the new people for good).
+- **Who takes them**: **One person**, **Split evenly** (pick several people; those with fewer open
+  leads get more), or **By project** (pick a person for each project's buyers, and one for leads
+  with no project yet).
+- **Hand over** moves the leads, their open follow-ups and their upcoming visits. Each new owner
+  gets one notification ("Leads handed over to you") that opens their leads, and every lead's
+  timeline shows the move.
+- **Recent handovers** lists what moved and to whom. Running leave cover has **Bring back now**.
+  On the return day it comes back by itself. Leads someone has since closed or given to another
+  person stay where they are.
+
+Only leads you can see are moved, and only people who can work leads (not channel partners or
+Accounts) can take them. The sample data has last week's leave cover for Arjun Desai.
 
 ## What to click (M33 calendar sync)
 

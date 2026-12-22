@@ -1,4 +1,5 @@
 import "server-only";
+import { returnDueHandovers } from "@/server/domain/handover";
 import { billingSweep } from "@/server/billing";
 import { bookingNudges } from "@/server/domain/bookings";
 import { collectionNudges } from "@/server/domain/collections";
@@ -47,12 +48,15 @@ export async function scheduledTenantIds(): Promise<string[]> {
   return [...tenantIds];
 }
 
-/** M32: the morning digest for every firm, for the Vercel Cron at 7:31 IST (02:01 UTC). */
+/** M32: the morning digest (and M34 leave cover ending) for every firm, for the Vercel Cron at 7:31 IST (02:01 UTC). */
 export async function runDigests() {
-  const report = { tenants: 0, looked: 0, sent: 0, failures: 0 };
+  const report = { tenants: 0, looked: 0, sent: 0, handedBack: 0, failures: 0 };
   for (const tenantId of await scheduledTenantIds()) {
     report.tenants++;
     try {
+      // M34: leave cover ends at 7 am IST, before the digest counts the day.
+      const back = await returnDueHandovers(tenantId);
+      report.handedBack += back.returned;
       const r = await sendDigests(tenantId);
       report.looked += r.looked;
       report.sent += r.sent;
