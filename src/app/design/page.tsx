@@ -51,6 +51,7 @@ import { maskPhone } from "@/lib/phone";
 import { buildQuote } from "@/lib/quotes";
 import { CostSheet } from "@/components/quotes/cost-sheet";
 import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
+import { ScoreChip } from "@/components/scores/score";
 
 export const metadata = { title: "Design system" };
 
@@ -725,6 +726,20 @@ export default async function DesignPage() {
               },
             )}
           />
+        </Section>
+
+        <Section title="Lead scores (M27)" id="scores">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Score chip: orange = hot (70+), amber = warm (40–69), neutral = cold. The band is always
+            written next to the number. On the lead, a 0–100 bar (orange, amber or grey fill with
+            white ticks at 40 and 70) and the reasons, each with its points in emerald (+) or rose
+            (−). Today lists the call-first and went-cold lists as glass-inset rows.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <ScoreChip score={86} band="hot" />
+            <ScoreChip score={55} band="warm" />
+            <ScoreChip score={22} band="cold" />
+          </div>
         </Section>
 
         <Section title="Reports and custom fields" id="reports">

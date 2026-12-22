@@ -10,6 +10,7 @@ import {
   bookings,
   loanCases,
   quotes,
+  leadScores,
   calls,
   consents,
   contacts,
@@ -270,6 +271,8 @@ export async function eraseForRequest(
       .update(quotes)
       .set({ note: null, tokenHash: null, tokenEnc: null })
       .where(inArray(quotes.leadId, ids));
+    // M27: an erased buyer is not scored.
+    await tx.delete(leadScores).where(inArray(leadScores.leadId, ids));
     // The buyer page shows the person's booking: its links (and sessions, codes) go.
     await tx
       .delete(buyerPortalLinks)

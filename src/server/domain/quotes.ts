@@ -20,6 +20,7 @@ import { blindIndex, decryptField, decryptOptional, encryptField } from "@/serve
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, ForbiddenError, type PolicySubject } from "@/server/policy";
 import { queueMessageForLead } from "./followups";
+import { rescoreLeads } from "./lead-scores";
 import { sheetOf } from "./inventory";
 import { addActivity, F, getVisibleLead } from "./leads";
 import { financialYear, formatDate, formatINRFull, istDateKey, parseINR } from "@/lib/format";
@@ -566,6 +567,8 @@ export async function openQuote(token: string, now = new Date(), countView = tru
         .update(quotes)
         .set({ viewCount: sql`${quotes.viewCount} + 1`, lastViewedAt: now })
         .where(eq(quotes.id, r.q.id));
+    // M27: the buyer opening their cost sheet warms the lead.
+    if (countView) await rescoreLeads(tx, tenantId, [r.q.leadId], now);
     const [lead] = await tx
       .select({ name: contacts.name, ownerName: users.name })
       .from(leads)

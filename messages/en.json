@@ -1878,7 +1878,8 @@
       "hold_request": "A partner firm asked to hold a flat",
       "partner_payout": "A buyer you registered booked: payout due",
       "collection_followup": "Time to follow up on an invoice",
-      "loan_followup": "Home loan file needs a follow-up"
+      "loan_followup": "Home loan file needs a follow-up",
+      "lead_cooled": "A hot lead is going cold. Call them today"
     }
   },
   "publicForm": {
@@ -4032,5 +4033,53 @@
       "fromFirm": "Prepared by {firm}.",
       "number": "Quote {n}."
     }
+  },
+  "scores": {
+    "title": "Lead score",
+    "band": {
+      "hot": "Hot",
+      "warm": "Warm",
+      "cold": "Cold"
+    },
+    "chipLabel": "{band} lead, score {score} out of 100",
+    "meter": "Lead score out of 100",
+    "bands": "Cold below {warm}, warm from {warm}, hot from {hot}.",
+    "why": "Why this score",
+    "noReasons": "Nothing much known yet. Call, plan a visit or send a quote to learn more.",
+    "updated": "Updated {at}",
+    "callFirst": "Call these first",
+    "callFirstEmpty": "No warm or hot leads right now.",
+    "seeAll": "All by score",
+    "wentCold": "Your leads going cold",
+    "wentColdTeam": "Hot leads that went cold this week",
+    "wentColdEmpty": "No hot lead went cold this week.",
+    "filter": "Lead score",
+    "anyBand": "Any score",
+    "sort": "Sort",
+    "sortRecent": "Recent activity",
+    "sortScore": "Hottest first",
+    "factors": {
+      "stage": "How far along the pipeline",
+      "call_interested": "Said they are interested on a call",
+      "call_back": "Asked for a call back",
+      "call_not_interested": "Said not interested on a call",
+      "visit_upcoming": "Site visit coming up",
+      "visit_hot": "Very keen after the site visit",
+      "visit_warm": "Liked the site visit",
+      "visit_cold": "Lukewarm after the site visit",
+      "visit_not_interested": "Not interested after the site visit",
+      "quote_viewed": "Opened a cost sheet",
+      "quote_made": "Got a cost sheet",
+      "re_enquiry": "Enquired again",
+      "whatsapp_read": "Read a WhatsApp message",
+      "tag_hot": "Tagged hot",
+      "requirement": "Budget, size and area known",
+      "recent_3d": "Active in the last 3 days",
+      "recent_7d": "Active this week",
+      "quiet_30d": "Quiet for over a month",
+      "quiet_60d": "Quiet for over two months"
+    },
+    "callFirstTeam": "Hottest leads in your team",
+    "cooledOn": "Went cold {date}"
   }
 }

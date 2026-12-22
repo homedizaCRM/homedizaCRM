@@ -288,6 +288,13 @@
       "when": 1797912190429,
       "tag": "0040_m26_quotes",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797917979556,
+      "tag": "0041_m27_lead_scores",
+      "breakpoints": true
     }
   ]
 }

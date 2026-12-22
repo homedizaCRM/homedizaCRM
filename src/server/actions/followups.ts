@@ -1,4 +1,5 @@
 "use server";
+import { SCORE_BANDS } from "@/lib/lead-score";
 import { and, count, eq, isNull, or } from "drizzle-orm";
 import { z } from "zod";
 import { diff, record } from "@/server/audit";
@@ -558,6 +559,8 @@ const listFilters = z
     tag: z.string().trim().toLowerCase().max(30).optional(),
     idle: z.enum(["3", "7", "14", "30"]).optional(),
     followup: z.enum(FOLLOWUP_FILTERS).optional(),
+    band: z.enum(SCORE_BANDS).optional(),
+    sort: z.enum(["recent", "score"]).optional(),
   })
   .strict();
 

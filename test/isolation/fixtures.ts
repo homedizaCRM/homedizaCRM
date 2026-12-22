@@ -14,6 +14,7 @@ import {
   campaignRecipients,
   loanCases,
   quotes,
+  leadScores,
   adSpends,
   buyerPortalLinks,
   buyerPortalSessions,
@@ -747,6 +748,15 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       label: `${marker} ads`,
       amountPaise: 5_000_000n,
       createdBy: owner.userId,
+    });
+    // M27: the buyer's lead score.
+    await tx.insert(leadScores).values({
+      tenantId,
+      leadId,
+      score: 72,
+      band: "hot",
+      factors: [{ key: "visit_hot", points: 18 }],
+      hotAt: new Date(),
     });
     // M26: an open quote for the buyer on the unit.
     const quoteId = uuidv7();

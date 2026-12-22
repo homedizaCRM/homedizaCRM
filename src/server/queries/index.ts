@@ -25,3 +25,4 @@ import "./targets";
 import "./campaigns";
 import "./loans";
 import "./quotes";
+import "./lead-scores";

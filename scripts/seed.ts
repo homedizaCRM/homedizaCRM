@@ -48,6 +48,7 @@ import {
   campaigns,
   loanCases,
   quotes,
+  leadScores,
   customFieldDefs,
   savedReports,
   dataRequests,
@@ -105,6 +106,7 @@ import { EMPTY_AUDIENCE } from "@/lib/campaigns";
 import { LOAN_DOCS } from "@/lib/loans";
 import { saveLoan, updateChecklist } from "@/server/domain/loans";
 import { createQuote, quoteInput } from "@/server/domain/quotes";
+import { scoreSweep } from "@/server/domain/lead-scores";
 import { runCampaign, saveCampaign, sendCampaign, setSpend } from "@/server/domain/campaigns";
 import {
   newSourceToken,
@@ -1330,6 +1332,46 @@ async function seedQuotes() {
     return n;
   });
   if (made) console.log(`Added ${made} quotes (cost sheets) for Manish and Rohan.`);
+}
+
+/**
+ * M27: score every open lead, and let Aakash (in negotiation, quiet for five weeks) drop out of Hot,
+ * so Today shows "Call these first" and the managers' "went cold" list. Idempotent.
+ */
+async function seedScores() {
+  const tenantId = SEED_TENANT_ID;
+  await scoreSweep(tenantId);
+  const cooled = await withTenant({ tenantId }, async (tx) => {
+    const [any] = await tx
+      .select({ id: leadScores.leadId })
+      .from(leadScores)
+      .where(isNotNull(leadScores.cooledAt))
+      .limit(1);
+    if (any) return false;
+    const [aakash] = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(and(eq(contacts.name, "Aakash Thakkar"), isNull(leads.deletedAt)))
+      .limit(1);
+    if (!aakash) return false;
+    const weeksAgo = new Date(Date.now() - 35 * 86_400_000);
+    await tx.update(leads).set({ lastActivityAt: weeksAgo }).where(eq(leads.id, aakash.id));
+    await tx
+      .update(leadScores)
+      .set({
+        score: 78,
+        band: "hot",
+        hotAt: new Date(Date.now() - 20 * 86_400_000),
+        scoredAt: weeksAgo,
+      })
+      .where(eq(leadScores.leadId, aakash.id));
+    return true;
+  });
+  if (cooled) {
+    await scoreSweep(tenantId);
+    console.log("Scored the leads; Aakash Thakkar went cold after five quiet weeks.");
+  }
 }
 
 /**
@@ -2775,6 +2817,7 @@ async function main() {
     await seedCampaigns();
     await seedLoans();
     await seedQuotes();
+    await seedScores();
     await seedDataRequests();
     await seedBilling();
     await seedPlatformAdmin();
@@ -2955,6 +2998,7 @@ async function main() {
   await seedCampaigns();
   await seedLoans();
   await seedQuotes();
+  await seedScores();
   await seedDataRequests();
   await seedBilling();
   await seedPlatformAdmin();

@@ -1,6 +1,8 @@
 "use client";
 import { X } from "lucide-react";
 import Link from "next/link";
+import { ScoreChip } from "@/components/scores/score";
+import type { ScoreBand } from "@/lib/lead-score";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
@@ -139,6 +141,9 @@ export type LeadCardData = {
   firstResponseDueAt?: Date | null;
   firstRespondedAt?: Date | null;
   overdueTasks?: number;
+  /** M27: the lead score, when it has one. */
+  score?: number | null;
+  band?: ScoreBand | null;
 };
 
 /** Rose "2 overdue" chip for leads with open tasks past due. */
@@ -178,6 +183,9 @@ export function LeadCard({
             </Link>
             <StageChip name={lead.stageName} tone={lead.stageTone} />
           </div>
+          {lead.score != null && lead.band ? (
+            <ScoreChip score={lead.score} band={lead.band} />
+          ) : null}
           <OverdueChip n={lead.overdueTasks} />
           <SlaChip
             dueAt={lead.firstResponseDueAt ?? null}

@@ -18,6 +18,8 @@ import { LeadCard, OverdueChip, SlaChip, StageChip } from "./bits";
 import { LeadRowActions } from "./lead-row-actions";
 import { SmartLists, type SmartListItem } from "./smart-lists";
 import { FOLLOWUP_FILTERS } from "@/lib/followup-options";
+import { SCORE_BANDS } from "@/lib/lead-score";
+import { ScoreChip } from "@/components/scores/score";
 import { cn } from "@/lib/cn";
 
 type Stage = { id: string; name: string; tone: ChipTone; category: string };
@@ -49,6 +51,7 @@ export function LeadList({
   const t = useTranslations("leads");
   const tc = useTranslations("common");
   const te = useTranslations("errors");
+  const ts = useTranslations("scores");
   const router = useRouter();
   const path = usePathname();
   const params = useSearchParams();
@@ -104,7 +107,8 @@ export function LeadList({
     filters.source ||
     filters.tag ||
     filters.idle ||
-    filters.followup,
+    filters.followup ||
+    filters.band,
   );
   /** Pick-list filters in use; on phones they sit behind the Filters button. */
   const picked = [
@@ -113,10 +117,11 @@ export function LeadList({
     filters.source,
     filters.followup,
     filters.idle,
+    filters.band,
   ].filter(Boolean).length;
   /** What "Save as list" stores: the current filters, minus search text and paging. */
   const saveable = Object.fromEntries(
-    (["view", "stageId", "ownerId", "source", "tag", "idle", "followup"] as const)
+    (["view", "stageId", "ownerId", "source", "tag", "idle", "followup", "band", "sort"] as const)
       .filter((k) => filters[k])
       .map((k) => [k, filters[k]!]),
   );
@@ -248,6 +253,28 @@ export function LeadList({
             ))}
           </Select>
           <Select
+            aria-label={ts("filter")}
+            className="h-10 w-full lg:w-auto lg:min-w-32"
+            value={filters.band ?? ""}
+            onChange={(e) => go({ band: e.target.value || undefined })}
+          >
+            <option value="">{ts("anyBand")}</option>
+            {SCORE_BANDS.map((b) => (
+              <option key={b} value={b}>
+                {ts(`band.${b}`)}
+              </option>
+            ))}
+          </Select>
+          <Select
+            aria-label={ts("sort")}
+            className="h-10 w-full lg:w-auto lg:min-w-40"
+            value={filters.sort ?? "recent"}
+            onChange={(e) => go({ sort: e.target.value === "score" ? "score" : undefined })}
+          >
+            <option value="recent">{ts("sortRecent")}</option>
+            <option value="score">{ts("sortScore")}</option>
+          </Select>
+          <Select
             aria-label={t("filters.idle")}
             className="h-10 w-full lg:w-auto lg:min-w-36"
             value={filters.idle ?? ""}
@@ -280,6 +307,7 @@ export function LeadList({
                 tag: undefined,
                 idle: undefined,
                 followup: undefined,
+                band: undefined,
                 list: undefined,
               });
             }}
@@ -383,6 +411,9 @@ export function LeadList({
                     <TD>
                       <span className="flex flex-col items-start gap-1">
                         <StageChip name={l.stageName} tone={l.stageTone} />
+                        {l.score !== null && l.band ? (
+                          <ScoreChip score={l.score} band={l.band} />
+                        ) : null}
                         <OverdueChip n={l.overdueTasks} />
                         <SlaChip
                           dueAt={l.firstResponseDueAt}

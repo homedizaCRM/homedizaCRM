@@ -14,6 +14,8 @@ import type { LeadFollowups } from "@/server/queries/followups";
 import type { LeadMatchData } from "@/server/queries/matching";
 import { LeadBookingsCard } from "@/components/bookings/lead-bookings";
 import { LeadQuotesCard } from "@/components/quotes/lead-quotes";
+import { LeadScoreCard, ScoreChip } from "@/components/scores/score";
+import type { LeadScoreData } from "@/server/queries/lead-scores";
 import type { LeadQuotesData } from "@/server/queries/quotes";
 import { LeadRegistrationNote } from "@/components/channel/channel-partners";
 import type { LeadRegistration } from "@/server/queries/channel-partners";
@@ -46,7 +48,10 @@ export function LeadDetailView({
   custom,
   registration,
   quotes,
+  score,
 }: {
+  /** M27: the lead's score and its reasons. */
+  score?: LeadScoreData;
   /** M26: the lead's quotes (cost sheets). */
   quotes?: LeadQuotesData;
   custom?: { lead: CustomPanelData | null; contact: CustomPanelData | null };
@@ -106,6 +111,9 @@ export function LeadDetailView({
                 {d.contact.name}
               </h1>
               {d.stage ? <StageChip name={d.stage.name} tone={d.stage.tone} /> : null}
+              {score?.score ? (
+                <ScoreChip score={score.score.score} band={score.score.band} />
+              ) : null}
               <SlaChip
                 dueAt={d.lead.firstResponseDueAt}
                 respondedAt={d.lead.firstRespondedAt}
@@ -173,6 +181,7 @@ export function LeadDetailView({
         <aside className="order-first space-y-4 lg:order-none" aria-label={td("actions")}>
           {registration ? <LeadRegistrationNote reg={registration} /> : null}
           <LeadFollowupRail leadId={d.lead.id} f={f} />
+          {score ? <LeadScoreCard data={score} /> : null}
           <LeadBookingsCard d={d} />
           {quotes ? <LeadQuotesCard leadId={d.lead.id} q={quotes} /> : null}
           <Card className="space-y-4 p-5">

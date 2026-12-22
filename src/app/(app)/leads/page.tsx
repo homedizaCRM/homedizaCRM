@@ -25,6 +25,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     view: one(sp.view),
     idle: one(sp.idle),
     followup: one(sp.followup),
+    band: one(sp.band),
+    sort: one(sp.sort),
     list: one(sp.list),
     page: one(sp.page),
   };

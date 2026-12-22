@@ -19,6 +19,7 @@ import {
   bookings,
   activities,
   smartLists,
+  leadScores,
   attachments,
   consents,
   contacts,
@@ -49,6 +50,7 @@ import {
 import { defineQuery } from "@/server/ops/define";
 import { NotFoundError } from "@/server/ops/errors";
 import { overdueByLead, smartListsFor } from "./followups";
+import { SCORE_BANDS } from "@/lib/lead-score";
 import type { TenantContext } from "@/server/context";
 import type { Tx } from "@/server/db/client";
 import { can, canCreateLead, canRevealPhone, isPartnerOnly, canExport } from "@/server/policy";
@@ -110,6 +112,8 @@ const savedFilters = z.object({
   tag: z.string().max(30).optional(),
   idle: z.enum(["3", "7", "14", "30"]).optional(),
   followup: z.enum(FOLLOWUP_FILTERS).optional(),
+  band: z.enum(SCORE_BANDS).optional(),
+  sort: z.enum(["recent", "score"]).optional(),
 });
 
 /** A saved list's filters (your own or a shared one) over the URL's; unknown keys are dropped. */
@@ -148,6 +152,9 @@ function followupFilter(f: FollowupFilter): SQL {
   }
 }
 
+const scoreJoin = () => leadScores;
+const scoreOn = () => and(eq(leadScores.tenantId, leads.tenantId), eq(leadScores.leadId, leads.id));
+
 export const listLeads = defineQuery({
   name: "leads.list",
   auth: "tenant",
@@ -162,6 +169,10 @@ export const listLeads = defineQuery({
     /** No activity for this many days. */
     idle: z.enum(["3", "7", "14", "30"]).optional(),
     followup: z.enum(FOLLOWUP_FILTERS).optional(),
+    /** M27: hot, warm or cold by lead score. */
+    band: z.enum(SCORE_BANDS).optional(),
+    /** M27: hottest first instead of most recent activity. */
+    sort: z.enum(["recent", "score"]).optional(),
     list: z.uuid().optional(),
     page: z.coerce.number().int().min(1).max(1000).default(1),
   }),
@@ -182,6 +193,7 @@ export const listLeads = defineQuery({
     if (input.idle)
       conds.push(lt(leads.lastActivityAt, new Date(Date.now() - Number(input.idle) * 86_400_000)));
     if (input.followup) conds.push(followupFilter(input.followup));
+    if (input.band) conds.push(eq(leadScores.band, input.band));
     if (input.source) conds.push(eq(leads.source, input.source));
     if (input.tag) conds.push(sql`${input.tag} = ANY(${leads.tags})`);
     if (input.view === "waiting")
@@ -230,16 +242,21 @@ export const listLeads = defineQuery({
         createdAt: leads.createdAt,
         firstResponseDueAt: leads.firstResponseDueAt,
         firstRespondedAt: leads.firstRespondedAt,
+        score: leadScores.score,
+        band: leadScores.band,
       })
       .from(leads)
       .innerJoin(contacts, eq(contacts.id, leads.contactId))
       .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
       .leftJoin(users, eq(users.id, leads.ownerId))
+      .leftJoin(scoreJoin(), scoreOn())
       .where(where)
       .orderBy(
         ...(input.view === "waiting"
           ? [asc(leads.firstResponseDueAt), desc(leads.id)]
-          : [desc(leads.lastActivityAt), desc(leads.id)]),
+          : input.sort === "score"
+            ? [sql`${leadScores.score} desc nulls last`, desc(leads.lastActivityAt), desc(leads.id)]
+            : [desc(leads.lastActivityAt), desc(leads.id)]),
       )
       .limit(PAGE_SIZE)
       .offset((input.page - 1) * PAGE_SIZE);
@@ -249,6 +266,7 @@ export const listLeads = defineQuery({
       .from(leads)
       .innerJoin(contacts, eq(contacts.id, leads.contactId))
       .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+      .leftJoin(scoreJoin(), scoreOn())
       .where(where);
     const items = await mapSeq(rows, async (r) => {
       const { phoneEnc, ...rest } = r;

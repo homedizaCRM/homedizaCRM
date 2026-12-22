@@ -33,6 +33,7 @@ import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, canRevealPhone, contactScope, leadScope, type PolicySubject } from "@/server/policy";
 import { parseINR } from "@/lib/format";
 import { notify } from "./notifications";
+import { rescoreLeads } from "./lead-scores";
 import { startWorkflows } from "./workflow-events";
 import {
   BHK_OPTIONS,
@@ -500,6 +501,21 @@ export async function describeDuplicates(
 
 // ---- Timeline -----------------------------------------------------------------------------------------
 
+/** Timeline events that change a lead's score (bulk ones, like imports and campaigns, wait for the sweep). */
+const SCORE_KINDS = new Set<string>([
+  "created",
+  "inbound",
+  "re_enquiry",
+  "stage_changed",
+  "updated",
+  "merged",
+  "call",
+  "visit_scheduled",
+  "visit_updated",
+  "whatsapp",
+  "quote",
+]);
+
 export async function addActivity(
   tx: Tx,
   tenantId: string,
@@ -515,6 +531,8 @@ export async function addActivity(
   await tx.insert(activities).values({ id: uuidv7(), tenantId, leadId, actorUserId, kind, data });
   if (touch) await tx.update(leads).set({ lastActivityAt: new Date() }).where(eq(leads.id, leadId));
   // M16: the firm's workflows start from these timeline events (imports start none, by design).
+  // M27: events that say something about the buyer's intent re-score the lead at once.
+  if (SCORE_KINDS.has(kind)) await rescoreLeads(tx, tenantId, [leadId]);
   const trigger = workflowTriggerFor(kind, data);
   if (trigger) await startWorkflows(tx, tenantId, leadId, trigger);
   // The owner's first touch stops the first-response clock.

@@ -12,6 +12,8 @@ import { PartnerHomeView } from "@/components/channel/channel-partners";
 import { listProjects } from "@/server/queries/firm";
 import { myDay } from "@/server/queries/followups";
 import { teamBoardQuery } from "@/server/queries/targets";
+import { todayScoresQuery } from "@/server/queries/lead-scores";
+import { TodayScores } from "@/components/scores/score";
 import { MyMonth } from "@/components/team/team";
 import { thisMonth } from "@/server/domain/targets";
 import { formatDate } from "@/lib/format";
@@ -66,12 +68,14 @@ export default async function TodayPage() {
     );
   }
   const month = thisMonth();
-  const [t, projects, day, board] = await Promise.all([
+  const [t, projects, day, board, scores] = await Promise.all([
     getTranslations("today"),
     can(ctx, "inventory.read") ? load(() => listProjects.run({})) : Promise.resolve([]),
     load(() => myDay.run({})),
     // M23: the member's own progress against this month's target.
     can(ctx, "target.read") ? load(() => teamBoardQuery.run({ month })) : Promise.resolve(null),
+    // M27: leads to call first, and hot leads that went cold.
+    can(ctx, "lead.read") ? load(() => todayScoresQuery.run({})) : Promise.resolve(null),
   ]);
   const mine = board?.rows.find((r) => r.me && r.target) ?? null;
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
@@ -97,6 +101,8 @@ export default async function TodayPage() {
       {mine ? <MyMonth row={mine} month={month} /> : null}
 
       <FailedMessages items={day.failed} canRetry={day.can.retry} />
+
+      {scores ? <TodayScores data={scores} /> : null}
 
       <Agenda day={day} />
 
