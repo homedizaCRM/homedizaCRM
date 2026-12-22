@@ -25,6 +25,7 @@ import { leadImportPayload } from "@/server/jobs/lead-import";
 import { QUEUES } from "@/server/jobs/queues";
 import { digestDue, sendDigests } from "@/server/domain/digest";
 import { returnDueHandovers } from "@/server/domain/handover";
+import { scanDuplicatesIfDue } from "@/server/domain/duplicates";
 
 const boss = createBoss({ worker: true });
 boss.on("error", (e) =>
@@ -121,6 +122,9 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     // M34: leave cover whose return day has come hands the leads back.
     const back = await returnDueHandovers(tenantId);
     if (back.handovers) console.log(`[worker] handovers returned job=${job.id}`, back);
+    // M35: the daily duplicate scan (at most once every 20 hours).
+    const dups = await scanDuplicatesIfDue(tenantId);
+    if (dups?.added) console.log(`[worker] duplicates job=${job.id}`, dups);
     // M32: the morning digest (7:30 to 11 am IST; each member once a day).
     if (digestDue(new Date())) {
       const digest = await sendDigests(tenantId);

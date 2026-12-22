@@ -5,7 +5,7 @@ test("quick actions on a lead row: note, stage change and history without leavin
   page,
 }) => {
   const problems = watchConsole(page);
-  await signInToToday(page, "admin@sabarmati.example.com");
+  await signInToToday(page, "agent2@sabarmati.example.com");
   await page.goto("/leads");
   const row = page.locator("table tbody tr").first();
   const name = (await row.getByRole("link").first().textContent())!.trim();

@@ -8,6 +8,7 @@ import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-o
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { blindIndex, emailHash, encryptField, encryptPlatform } from "@/server/crypto";
+import { scanDuplicates } from "@/server/domain/duplicates";
 import { CALENDAR_TOKEN } from "@/server/domain/calendar";
 import { authDb, closePools, withTenant } from "@/server/db/client";
 import {
@@ -1681,7 +1682,13 @@ async function seedInbox() {
     );
 }
 
-/** M32: yesterday's morning digest went out to the sales team (so Today shows "Last sent"). */
+/** M35: run the duplicate scan so the repeat enquiries show up on Leads → Possible duplicates. */
+async function seedDuplicates() {
+  const tenantId = SEED_TENANT_ID;
+  const r = await withTenant({ tenantId }, (tx) => scanDuplicates(tx, tenantId));
+  if (r.added) console.log(`Found ${r.added} possible duplicate lead pairs.`);
+}
+
 /** M34: Arjun's week of leave last week was covered by Pooja and Imran. */
 async function seedHandover() {
   const userOf = (key: string) =>
@@ -1738,6 +1745,7 @@ async function seedCalendar() {
   if (made) console.log("Added the sales manager's calendar link.");
 }
 
+/** M32: yesterday's morning digest went out to the sales team (so Today shows "Last sent"). */
 async function seedDigest() {
   const userOf = (key: string) =>
     ensureUser(
@@ -3291,6 +3299,7 @@ async function main() {
     await seedDigest();
     await seedCalendar();
     await seedHandover();
+    await seedDuplicates();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -3479,6 +3488,7 @@ async function main() {
   await seedPortals();
   await seedVisitDay();
   await seedDigest();
+  await seedDuplicates();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

@@ -522,7 +522,8 @@
       "history": "Recent history",
       "noHistory": "Nothing here yet.",
       "openLead": "Open full lead"
-    }
+    },
+    "duplicatesButton": "{n, plural, one {# possible duplicate} other {# possible duplicates}}"
   },
   "visits": {
     "title": "Site visits",
@@ -4623,5 +4624,44 @@
     "rowLeaving": "Left the firm",
     "rowBy": "by {name}, {date}",
     "bringBack": "Bring back now"
+  },
+  "duplicates": {
+    "eyebrow": "Leads",
+    "title": "Possible duplicates",
+    "subtitle": "The same buyer entered twice, from a portal repeat, an import or a second enquiry. Merge them into one lead and nothing is lost.",
+    "count": "{n, plural, one {# pair to look at} other {# pairs to look at}}",
+    "none": "Nothing to look at.",
+    "lastScan": "Checked {when}",
+    "scan": "Check now",
+    "clean": "No likely duplicates. The list is checked every morning.",
+    "reason": {
+      "same_contact": "Same person",
+      "phone": "Same phone",
+      "email": "Same email",
+      "name": "Same name"
+    },
+    "why": {
+      "same_contact": "One contact has two leads.",
+      "phone": "Both have the same mobile number.",
+      "email": "Both have the same email.",
+      "name": "Same full name, different numbers. Check before you merge."
+    },
+    "suggested": "More history",
+    "keepThis": "Keep {name}",
+    "f": {
+      "phone": "Phone",
+      "email": "Email",
+      "stage": "Stage",
+      "owner": "Owner",
+      "created": "Added",
+      "last": "Last activity"
+    },
+    "unassigned": "Unassigned",
+    "history": "{a, plural, one {# timeline event} other {# timeline events}} · {n, plural, one {# note} other {# notes}} · {v, plural, one {# visit} other {# visits}} · {t, plural, one {# follow-up} other {# follow-ups}}",
+    "merge": "Merge into {name}",
+    "dismiss": "Not the same person",
+    "mergeNote": "{name}'s notes, timeline, follow-ups, visits, quotes, bookings and chats move over; nothing is deleted.",
+    "merged": "Merged into {name}.",
+    "dismissed": "Kept apart. This pair won't come back."
   }
 }

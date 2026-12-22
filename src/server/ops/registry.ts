@@ -98,6 +98,7 @@ export type IsolationFixture = {
   dailyDigestId: string;
   calendarFeedId: string;
   handoverId: string;
+  duplicatePairId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

@@ -1,4 +1,5 @@
 import "server-only";
+import { scanDuplicatesIfDue } from "@/server/domain/duplicates";
 import { returnDueHandovers } from "@/server/domain/handover";
 import { billingSweep } from "@/server/billing";
 import { bookingNudges } from "@/server/domain/bookings";
@@ -56,6 +57,8 @@ export async function runDigests() {
     try {
       // M34: leave cover ends at 7 am IST, before the digest counts the day.
       const back = await returnDueHandovers(tenantId);
+      // M35: the daily duplicate scan, so the list is fresh for the morning.
+      await scanDuplicatesIfDue(tenantId);
       report.handedBack += back.returned;
       const r = await sendDigests(tenantId);
       report.looked += r.looked;

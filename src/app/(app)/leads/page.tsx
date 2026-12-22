@@ -1,4 +1,4 @@
-import { Download, Plus, Upload } from "lucide-react";
+import { Copy, Download, Plus, Upload } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
@@ -7,6 +7,9 @@ import { QuickAddLead } from "@/components/leads/quick-add";
 import { Button } from "@/components/ui/button";
 import { load } from "@/server/ops/page";
 import { listLeads } from "@/server/queries/leads";
+import { duplicateCountQuery } from "@/server/queries/duplicates";
+import { getTenantContext } from "@/server/context";
+import { can } from "@/server/policy";
 import { isUuid } from "@/lib/uuid";
 
 export const metadata = { title: "Leads" };
@@ -41,6 +44,8 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       ),
   );
   const t = await getTranslations("leads");
+  const ctx = await load(() => getTenantContext());
+  const dupes = can(ctx, "lead.merge") ? (await load(() => duplicateCountQuery.run({}))).n : 0;
   const exportQuery = new URLSearchParams();
   const view = filters.view === "waiting" ? "open" : filters.view;
   if (view && ["open", "won", "lost", "all"].includes(view)) exportQuery.set("view", view);
@@ -55,6 +60,13 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         description={t("description")}
         actions={
           <>
+            {dupes ? (
+              <Button asChild variant="secondary">
+                <Link href="/leads/duplicates" data-testid="leads-duplicates">
+                  <Copy aria-hidden /> {t("duplicatesButton", { n: dupes })}
+                </Link>
+              </Button>
+            ) : null}
             {data.can.export ? (
               <Button asChild variant="secondary" title={t("export.hint")}>
                 <a href={`/api/leads/export?${exportQuery.toString()}`} download>

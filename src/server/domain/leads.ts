@@ -1,5 +1,6 @@
 import "server-only";
 import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import type { AnyPgColumn, PgTable } from "drizzle-orm/pg-core";
 import { z } from "zod";
 import { moveRegistrations, registerBuyer } from "./channel-partners";
 import { record, type AuditActor } from "@/server/audit";
@@ -30,6 +31,17 @@ import {
   tenantSettings,
   messages,
   waThreads,
+  tasks,
+  siteVisits,
+  calls,
+  quotes,
+  bookingPapers,
+  leases,
+  shareLinks,
+  inboundLeads,
+  notifications,
+  channelPartnerRegistrations,
+  leadScores,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { can, canRevealPhone, contactScope, leadScope, type PolicySubject } from "@/server/policy";
@@ -801,6 +813,25 @@ export async function createLead(
 
 // ---- Merge -------------------------------------------------------------------------------------------
 
+/** The database column name (the schema uses camelCase keys over snake_case columns). */
+const snake = (k: string) => k.replace(/[A-Z]/g, (c) => `_${c.toLowerCase()}`);
+
+/** Point a table's rows from the merged lead to the survivor; returns how many moved. */
+async function moveLeadRows(
+  tx: Tx,
+  table: PgTable,
+  column: AnyPgColumn,
+  survivorId: string,
+  mergedId: string,
+): Promise<number> {
+  const r = await tx.execute<{ n: number }>(sql`
+    WITH moved AS (
+      UPDATE ${table} SET ${sql.identifier(snake(column.name))} = ${survivorId}::uuid
+      WHERE ${column} = ${mergedId}::uuid RETURNING 1
+    ) SELECT count(*)::int AS n FROM moved`);
+  return r.rows[0]?.n ?? 0;
+}
+
 /** M29: one chat per lead. The merged lead's chat moves over, or folds into the survivor's. */
 async function mergeThreads(tx: Tx, survivorId: string, mergedId: string) {
   const [from] = await tx.select().from(waThreads).where(eq(waThreads.leadId, mergedId));
@@ -886,7 +917,29 @@ export async function mergeLeads(
         .where(eq(messages.leadId, merged.id))
         .returning({ id: messages.id })
     ).length,
+    // M35: everything else that belongs to the buyer follows too, so nothing stays on a deleted lead.
+    tasks: await moveLeadRows(tx, tasks, tasks.leadId, survivor.id, merged.id),
+    visits: await moveLeadRows(tx, siteVisits, siteVisits.leadId, survivor.id, merged.id),
+    calls: await moveLeadRows(tx, calls, calls.leadId, survivor.id, merged.id),
+    quotes: await moveLeadRows(tx, quotes, quotes.leadId, survivor.id, merged.id),
+    papers: await moveLeadRows(tx, bookingPapers, bookingPapers.leadId, survivor.id, merged.id),
+    leases: await moveLeadRows(tx, leases, leases.leadId, survivor.id, merged.id),
+    shareLinks: await moveLeadRows(tx, shareLinks, shareLinks.leadId, survivor.id, merged.id),
+    enquiries: await moveLeadRows(tx, inboundLeads, inboundLeads.leadId, survivor.id, merged.id),
   };
+  await moveLeadRows(tx, notifications, notifications.leadId, survivor.id, merged.id);
+  // A partner registration is one per lead: it moves only when the survivor has none.
+  const [survivorReg] = await tx
+    .select({ id: channelPartnerRegistrations.id })
+    .from(channelPartnerRegistrations)
+    .where(eq(channelPartnerRegistrations.leadId, survivor.id))
+    .limit(1);
+  if (!survivorReg)
+    await tx
+      .update(channelPartnerRegistrations)
+      .set({ leadId: survivor.id })
+      .where(eq(channelPartnerRegistrations.leadId, merged.id));
+  await tx.delete(leadScores).where(eq(leadScores.leadId, merged.id));
   await mergeThreads(tx, survivor.id, merged.id);
   const mergedProjects = await tx
     .select({ projectId: leadProjects.projectId })

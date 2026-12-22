@@ -43,3 +43,4 @@ import "./visit-rating";
 import "./digest";
 import "./calendar";
 import "./handover";
+import "./duplicates";

@@ -17,6 +17,7 @@ import { FollowupSamples, VisitDaySamples } from "@/components/design/followup-s
 import { DigestSample } from "@/components/today/digest";
 import { CalendarSample } from "@/components/visits/calendar-link";
 import { HandoverSample } from "@/components/team/handover";
+import { DuplicatesSample } from "@/components/leads/duplicates";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -704,6 +705,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Duplicate cleanup (M35)" id="duplicates">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Leads &rarr; Possible duplicates: one glass card per pair with a reason chip (rose same
+            person, amber same phone or email, sky same name), the two leads side by side as inset
+            panels (masked phone and email, stage, owner, dates, history counts) with a radio to
+            pick the one to keep (brand ring; &ldquo;More history&rdquo; marks the suggestion), then
+            Merge or &ldquo;Not the same person&rdquo;.
+          </p>
+          <DuplicatesSample />
         </Section>
 
         <Section title="Lead handover (M34)" id="handover">

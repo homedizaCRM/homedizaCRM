@@ -28,3 +28,4 @@ export * from "./portal-listings";
 export * from "./digest";
 export * from "./calendar";
 export * from "./handover";
+export * from "./duplicates";

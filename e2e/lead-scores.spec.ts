@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInToToday, watchConsole } from "./helpers";
 
-test("lead scores: a manager sees the team's hottest leads and the ones that went cold, and why a lead scores", async ({
+test("lead scores and duplicates: a manager sees the hottest and cold leads, why a lead scores, and likely duplicates", async ({
   page,
 }) => {
   const problems = watchConsole(page);
@@ -28,5 +28,31 @@ test("lead scores: a manager sees the team's hottest leads and the ones that wen
   await expect(page.getByLabel("Sort")).toHaveValue("score");
   await expect(page.getByRole("link", { name: "Rohan Bhatt" }).first()).toBeVisible();
   await expect(page.getByRole("link", { name: "Aakash Thakkar" })).toHaveCount(0);
+
+  // M35, same sign-in (keeps the manager under the sign-in limit): possible duplicates.
+  await page.goto("/leads/duplicates");
+  await expect(page.getByRole("heading", { name: "Possible duplicates" })).toBeVisible();
+  const manish = page.getByTestId("dup-pair").filter({ hasText: "Manish Agarwal" });
+  await expect(manish).toContainText("Same phone");
+  await expect(manish.getByTestId("dup-side")).toHaveCount(2);
+  await expect(manish).toContainText("More history");
+  // Masked on the server: no full number on the page.
+  await expect(manish).not.toContainText("7000000");
+  const sides = manish.getByTestId("dup-side");
+  await sides.nth(1).getByRole("radio").check();
+  await expect(manish.getByTestId("dup-merge")).toBeEnabled();
+  // The same name with different numbers: two real people, kept apart (a rerun finds it gone).
+  const harsh = page.getByTestId("dup-pair").filter({ hasText: "Harsh Vyas" });
+  if (await harsh.count()) {
+    await harsh.getByTestId("dup-dismiss").click();
+    await expect(page.getByTestId("dup-done")).toContainText("won't come back");
+  }
+  await page.getByTestId("dup-scan").click();
+  await page.waitForLoadState("networkidle");
+  await page.reload();
+  await expect(page.getByTestId("dup-pair").filter({ hasText: "Harsh Vyas" })).toHaveCount(0);
+  await expect(page.getByTestId("dup-pair").filter({ hasText: "Manish Agarwal" })).toBeVisible();
+  await page.goto("/leads");
+  await expect(page.getByTestId("leads-duplicates")).toContainText("possible duplicate");
   expect(problems).toEqual([]);
 });

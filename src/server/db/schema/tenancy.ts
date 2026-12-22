@@ -91,6 +91,8 @@ export const tenantSettings = pgTable(
     digestEnabled: boolean().notNull().default(true),
     /** M33: members may make private calendar links (switching off stops every link). */
     calendarEnabled: boolean().notNull().default(true),
+    /** M35: when the duplicate scan last ran. */
+    duplicateScanAt: timestamp({ withTimezone: true }),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),
     /** M3 routing: give a returning buyer to the owner of their earlier lead. */

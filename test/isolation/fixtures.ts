@@ -82,6 +82,7 @@ import {
   calendarFeeds,
   handovers,
   handoverMoves,
+  duplicatePairs,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
@@ -844,6 +845,15 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       contactPhoneEnc: await encryptField(tx, tenantId, FEED_PHONE, "+919800000000"),
       createdBy: owner.userId,
     });
+    // M35: the two leads look like the same buyer.
+    const duplicatePairId = uuidv7();
+    await tx.insert(duplicatePairs).values({
+      id: duplicatePairId,
+      tenantId,
+      leadA: leadId < leadId2 ? leadId : leadId2,
+      leadB: leadId < leadId2 ? leadId2 : leadId,
+      reason: "name",
+    });
     // M34: the agent's leave cover, with one lead moved to the owner.
     const handoverId = uuidv7();
     await tx.insert(handovers).values({
@@ -1101,6 +1111,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       dailyDigestId,
       calendarFeedId,
       handoverId,
+      duplicatePairId,
       membershipId,
       teamId,
       inviteId,
