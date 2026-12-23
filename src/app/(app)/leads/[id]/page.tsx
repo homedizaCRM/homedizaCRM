@@ -10,6 +10,7 @@ import { leadQuotesQuery } from "@/server/queries/quotes";
 import { leadScoreQuery } from "@/server/queries/lead-scores";
 import { leadReferralQuery } from "@/server/queries/referrals";
 import { storageEnabled } from "@/server/storage";
+import { leadPulse } from "@/lib/analytics";
 
 export const metadata = { title: "Lead" };
 
@@ -44,6 +45,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       quotes={quotes}
       score={score}
       referral={referral}
+      pulse={leadPulse(d.timeline, d.lead.createdAt, new Date())}
     />
   );
 }

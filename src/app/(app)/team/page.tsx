@@ -1,7 +1,9 @@
-import { CalendarCheck2, ChevronLeft, ChevronRight, Handshake, IndianRupee } from "lucide-react";
+import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { KpiCard, PageHeader } from "@/components/crm/blocks";
+import { HeroBand, TargetBar } from "@/components/analytics/blocks";
+import { rupees } from "@/lib/analytics";
+import { PageHeader } from "@/components/crm/blocks";
 import { HandoverPanel } from "@/components/team/handover";
 import { IncentivesPanel, TeamBoard } from "@/components/team/team";
 import { getTenantContext } from "@/server/context";
@@ -117,30 +119,58 @@ export default async function TeamPage({ searchParams }: { searchParams: Promise
 
   const board = await load(() => teamBoardQuery.run({ month }));
   const tt = board.totals;
+  const [y, mo] = month.split("-").map(Number) as [number, number];
+  const daysInMonth = new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  const dayNow = month === current ? Number(istDateKey(new Date()).slice(8, 10)) : daysInMonth;
+  const valuePct =
+    tt.target.valuePaise > 0n ? Number((tt.valuePaise * 100n) / tt.target.valuePaise) : null;
   return (
     <>
       {header}
-      <div className="mb-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
-        <KpiCard
-          label={t("metric.visits")}
-          value={tt.visits}
-          icon={CalendarCheck2}
-          hint={tt.target.visits ? t("teamTarget", { n: tt.target.visits }) : undefined}
-        />
-        <KpiCard
-          label={t("metric.bookings")}
-          value={tt.bookings}
-          icon={Handshake}
-          hint={tt.target.bookings ? t("teamTarget", { n: tt.target.bookings }) : undefined}
-        />
-        <KpiCard
-          label={t("metric.value")}
+      <div className="mb-6">
+        <HeroBand
+          testId="team-hero"
+          eyebrow={t("hero.eyebrow", { month: formatMonth(month) })}
           value={formatINR(tt.valuePaise)}
-          icon={IndianRupee}
-          hint={
+          sub={
             tt.target.valuePaise > 0n
-              ? t("teamTarget", { n: formatINR(tt.target.valuePaise) })
-              : undefined
+              ? t("hero.ofTarget", { target: formatINR(tt.target.valuePaise), pct: valuePct ?? 0 })
+              : t("hero.noTarget")
+          }
+          badge={
+            <span className="inline-flex items-center rounded-full bg-white/10 px-2.5 py-1 text-[12px] text-white/80">
+              {month === current
+                ? t("hero.daysGone", { day: dayNow, days: daysInMonth })
+                : t("hero.closed")}
+            </span>
+          }
+          aside={
+            <div className="grid gap-4 rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+              <TargetBar
+                onDark
+                label={t("metric.visits")}
+                done={tt.visits}
+                target={tt.target.visits}
+                doneDisplay={String(tt.visits)}
+                targetDisplay={String(tt.target.visits)}
+              />
+              <TargetBar
+                onDark
+                label={t("metric.bookings")}
+                done={tt.bookings}
+                target={tt.target.bookings}
+                doneDisplay={String(tt.bookings)}
+                targetDisplay={String(tt.target.bookings)}
+              />
+              <TargetBar
+                onDark
+                label={t("metric.value")}
+                done={rupees(tt.valuePaise)}
+                target={rupees(tt.target.valuePaise)}
+                doneDisplay={formatINR(tt.valuePaise)}
+                targetDisplay={formatINR(tt.target.valuePaise)}
+              />
+            </div>
           }
         />
       </div>

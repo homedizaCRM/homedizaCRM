@@ -990,7 +990,8 @@
       "leads": "Leads",
       "won": "Won",
       "rate": "Win rate",
-      "empty": "No leads in this period."
+      "empty": "No leads in this period.",
+      "line": "{n, plural, one {# lead} other {# leads}} · {won} won · {rate}%"
     },
     "team": {
       "title": "Team",
@@ -1000,13 +1001,18 @@
       "visits": "Visits done",
       "bookings": "Bookings",
       "commission": "Brokerage",
-      "empty": "No team activity in this period."
+      "empty": "No team activity in this period.",
+      "cardLine": "{leads} leads · {visits} visits done",
+      "cardBookings": "{n, plural, one {# booking} other {# bookings}}"
     },
     "trend": {
       "title": "Brokerage by month",
       "body": "Last 12 months, from bookings (cancelled ones left out).",
       "bar": "{month}: {amount} from {n} bookings",
-      "empty": "No bookings in the last 12 months."
+      "empty": "No bookings in the last 12 months.",
+      "lineBrokerage": "Brokerage {amount}",
+      "lineBookings": "{n, plural, one {# booking} other {# bookings}} · {value}",
+      "lineLeads": "{n, plural, one {# new lead} other {# new leads}}"
     },
     "builder": {
       "title": "Build a report",
@@ -1083,7 +1089,12 @@
       "by": "Exported by {name} ({email}) on {at}",
       "confidential": "Confidential. For use inside the firm only. Do not forward."
     },
-    "barLabel": "{label}: {value}"
+    "barLabel": "{label}: {value}",
+    "hero": {
+      "brokerageLine": "Brokerage earned from {n, plural, one {# booking} other {# bookings}} worth {value}",
+      "leadsLine": "New leads in this period",
+      "trend": "Brokerage, last 12 months"
+    }
   },
   "inventory": {
     "title": "Inventory",
@@ -3704,6 +3715,13 @@
       "referenceHint": "Salary run or UTR",
       "cancelTitle": "Cancel this incentive",
       "cancelReason": "Why"
+    },
+    "hero": {
+      "eyebrow": "Team booking value · {month}",
+      "ofTarget": "{pct}% of the {target} team target",
+      "noTarget": "No team target set for this month",
+      "daysGone": "Day {day} of {days}",
+      "closed": "Month closed"
     }
   },
   "campaigns": {
@@ -5115,6 +5133,37 @@
         "d90plus": "Over 90 days"
       },
       "sparkLabel": "{name}, last 12 months: {values}"
+    }
+  },
+  "analytics": {
+    "up": "Up from {before}",
+    "down": "Down from {before}",
+    "same": "Same as last month",
+    "ofTarget": "{value}% of target",
+    "target": "Target {value}",
+    "sparkLabel": "{name}, last 12 months: {values}",
+    "progress": "{done} of {target}",
+    "noTarget": "No target"
+  },
+  "leadPulse": {
+    "title": "Lead pulse",
+    "age": "Lead age",
+    "days": "{n, plural, one {# day} other {# days}}",
+    "touches": "Touches",
+    "last": "Last touch",
+    "never": "None yet",
+    "today": "Today",
+    "daysAgo": "{n, plural, one {# day ago} other {# days ago}}",
+    "weekly": "Touches per week",
+    "weeklyLabel": "Touches per week, last 8 weeks, oldest first: {values}",
+    "thisWeek": "This week",
+    "weeksAgo": "{n, plural, one {# week ago} other {# weeks ago}}",
+    "weekValue": "{week}: {n}",
+    "kinds": {
+      "calls": "{n, plural, one {# call} other {# calls}}",
+      "whatsapp": "{n} WhatsApp",
+      "visits": "{n, plural, one {# visit} other {# visits}}",
+      "notes": "{n, plural, one {# note} other {# notes}}"
     }
   }
 }

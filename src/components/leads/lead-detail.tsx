@@ -16,6 +16,8 @@ import { LeadBookingsCard } from "@/components/bookings/lead-bookings";
 import { LeadQuotesCard } from "@/components/quotes/lead-quotes";
 import { LeadScoreCard, ScoreChip } from "@/components/scores/score";
 import type { LeadScoreData } from "@/server/queries/lead-scores";
+import { LeadPulseCard } from "@/components/leads/lead-pulse";
+import type { LeadPulse } from "@/lib/analytics";
 import type { LeadQuotesData } from "@/server/queries/quotes";
 import type { LeadReferralData } from "@/server/queries/referrals";
 import { LeadReferralCard } from "@/components/referrals/referrals";
@@ -52,12 +54,15 @@ export function LeadDetailView({
   registration,
   quotes,
   score,
+  pulse,
   referral,
 }: {
   /** M38: the buyer's referral code and link, and who referred them. */
   referral?: LeadReferralData;
   /** M27: the lead's score and its reasons. */
   score?: LeadScoreData;
+  /** M41: engagement at a glance (touches, last touch, touches per week). */
+  pulse?: LeadPulse;
   /** M26: the lead's quotes (cost sheets). */
   quotes?: LeadQuotesData;
   custom?: { lead: CustomPanelData | null; contact: CustomPanelData | null };
@@ -209,6 +214,7 @@ export function LeadDetailView({
         <aside className="order-first space-y-4 lg:order-none" aria-label={td("actions")}>
           {registration ? <LeadRegistrationNote reg={registration} /> : null}
           <LeadFollowupRail leadId={d.lead.id} f={f} />
+          {pulse ? <LeadPulseCard p={pulse} /> : null}
           {score ? <LeadScoreCard data={score} /> : null}
           <LeadBookingsCard d={d} />
           {quotes ? <LeadQuotesCard leadId={d.lead.id} q={quotes} /> : null}

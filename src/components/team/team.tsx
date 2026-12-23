@@ -34,26 +34,32 @@ export function Progress({
   done,
   target,
   format = (n) => String(n),
+  onDark = false,
 }: {
   label: string;
   done: number | bigint;
   target: number | bigint | null;
   format?: (n: number | bigint) => string;
+  /** On the dark band (Today's headline): mint fill, light text. */
+  onDark?: boolean;
 }) {
   const t = useTranslations("team");
   const p = target === null ? null : pct(done, target);
   return (
     <div className="min-w-0">
       <div className="flex items-baseline justify-between gap-2 text-[12px]">
-        <span className="text-ink-muted">{label}</span>
-        <span className="text-ink font-medium tabular-nums">
+        <span className={onDark ? "text-white/70" : "text-ink-muted"}>{label}</span>
+        <span className={cn("font-medium tabular-nums", onDark ? "text-white" : "text-ink")}>
           {target !== null && p !== null
             ? t("ofTarget", { done: format(done), target: format(target) })
             : format(done)}
         </span>
       </div>
       <div
-        className="bg-brand-100 mt-1 h-1.5 overflow-hidden rounded-full"
+        className={cn(
+          "mt-1 h-1.5 overflow-hidden rounded-full",
+          onDark ? "bg-white/10" : "bg-brand-100",
+        )}
         role="progressbar"
         aria-label={label}
         aria-valuemin={0}
@@ -65,7 +71,7 @@ export function Progress({
           <div
             className={cn(
               "h-full rounded-full transition-[width] duration-300 motion-reduce:transition-none",
-              p >= 100 ? "bg-brand-600" : "bg-brand-500",
+              onDark ? "bg-mint" : p >= 100 ? "bg-brand-600" : "bg-brand-500",
             )}
             style={{ width: `${Math.min(p, 100)}%` }}
           />
@@ -259,47 +265,80 @@ function TargetDialog({
 }
 
 /** "Your month" on Today: the signed-in member's own progress against their target. */
-export function MyMonth({ row, month }: { row: Row; month: string }) {
+export function MyMonth({
+  row,
+  month,
+  onDark = false,
+}: {
+  row: Row;
+  month: string;
+  /** M41: shown inside Today's dark headline band. */
+  onDark?: boolean;
+}) {
   const t = useTranslations("team");
+  const body = (
+    <>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h2
+          className={cn(
+            "flex items-center gap-2 font-semibold tracking-tight",
+            onDark ? "text-[15px] text-white" : "text-brand-900 text-xl",
+          )}
+        >
+          <Trophy className={cn("size-5", onDark ? "text-mint" : "text-brand-600")} aria-hidden />{" "}
+          {t("myMonth", { month: formatMonth(month) })}
+        </h2>
+        <Link
+          href="/team"
+          className={cn(
+            "focus-visible:ring-brand-600 inline-flex min-h-10 items-center rounded-xl text-[13px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none",
+            onDark ? "text-mint hover:text-white" : "text-brand-800 hover:text-brand-900",
+          )}
+        >
+          {t("seeTeam")}
+        </Link>
+      </div>
+      <div className={cn("grid gap-4", onDark ? undefined : "sm:grid-cols-3")}>
+        <Progress
+          onDark={onDark}
+          label={t("metric.visits")}
+          done={row.visits}
+          target={row.target?.visits || null}
+        />
+        <Progress
+          onDark={onDark}
+          label={t("metric.bookings")}
+          done={row.bookings}
+          target={row.target?.bookings || null}
+        />
+        <Progress
+          onDark={onDark}
+          label={t("metric.value")}
+          done={row.valuePaise}
+          target={row.target && row.target.valuePaise > 0n ? row.target.valuePaise : null}
+          format={(n) => formatINR(BigInt(n))}
+        />
+      </div>
+      {row.incentivePaise !== null && row.incentivePaise > 0n ? (
+        <p className={cn("mt-3 text-[13px]", onDark ? "text-white/80" : "text-ink-soft")}>
+          {t("myIncentive", { amount: formatINRFull(row.incentivePaise) })}
+        </p>
+      ) : null}
+    </>
+  );
+  if (onDark) {
+    return (
+      <div
+        className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5"
+        data-testid="my-month"
+      >
+        {body}
+      </div>
+    );
+  }
   return (
     <Card data-testid="my-month">
-      <CardBody>
-        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-brand-900 flex items-center gap-2 text-xl font-semibold tracking-tight">
-            <Trophy className="text-brand-600 size-5" aria-hidden />{" "}
-            {t("myMonth", { month: formatMonth(month) })}
-          </h2>
-          <Link
-            href="/team"
-            className="text-brand-800 hover:text-brand-900 inline-flex min-h-10 items-center text-[13px] font-medium hover:underline"
-          >
-            {t("seeTeam")}
-          </Link>
-        </div>
-        <div className="grid gap-4 sm:grid-cols-3">
-          <Progress
-            label={t("metric.visits")}
-            done={row.visits}
-            target={row.target?.visits || null}
-          />
-          <Progress
-            label={t("metric.bookings")}
-            done={row.bookings}
-            target={row.target?.bookings || null}
-          />
-          <Progress
-            label={t("metric.value")}
-            done={row.valuePaise}
-            target={row.target && row.target.valuePaise > 0n ? row.target.valuePaise : null}
-            format={(n) => formatINR(BigInt(n))}
-          />
-        </div>
-        {row.incentivePaise !== null && row.incentivePaise > 0n ? (
-          <p className="text-ink-soft mt-3 text-[13px]">
-            {t("myIncentive", { amount: formatINRFull(row.incentivePaise) })}
-          </p>
-        ) : null}
-      </CardBody>
+      <CardBody>{body}</CardBody>
     </Card>
   );
 }

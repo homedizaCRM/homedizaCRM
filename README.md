@@ -52,6 +52,7 @@ changing anything.
 | **M38 Referral rewards**          | Any buyer gets a 6-letter code and a private link to send friends (copy or share on WhatsApp); a friend who fills the link's form becomes a new lead for the buyer's agent, with consent, and is tagged to the buyer (numbers the firm already knows earn nothing); staff can type a code on a lead; when a referred friend's booking is confirmed the firm's reward (money or a gift, set by the owner) is earned, a cancelled booking cancels it, and Accounts marks it paid; Leads → Referrals shows top referrers, friends and rewards | **Done** |
 | **M39 Lead source quality**       | Reports → Lead sources: for leads that came in during the month, quarter, financial year or last 30 days, per source and campaign: how many were reached and called on time, the median time to the first call, visit and booking rates, what was lost and the main reason, and (owner and admins) ad spend per lead and per booking; plain findings at the top ("₹85,000 spent on Social media with no bookings"); a watermarked, audited CSV download                                                                                    | **Done** |
 | **M40 Owner dashboard**           | Overview (owner and admins): what needs attention (leads waiting for a first call, overdue follow-ups, visits without feedback, hot leads going quiet, failed WhatsApp messages, holds ending), this month so far against the same days last month and the targets, the open pipeline by stage, money coming in (buyer payments, brokerage to collect) and going out (partner payouts, referral rewards, incentives), and each salesperson's month; every line links to the place you act on it                                            | **Done** |
+| **M41 Analytics look**            | The Overview style on Today (day numbers and your month in a dark band), Reports → Dashboard (headline band, trend tiles, hover month columns, won-inside-leads source bars, team brokerage bars), Team (team booking value against target, day of month) and each lead (a Lead pulse card: age, touches, last touch, touches per week)                                                                                                                                                                                                    | **Done** |
 
 ## Run it locally
 
@@ -520,6 +521,14 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M41 analytics look across the app)
+
+1. **Today**: your four numbers for the day (due, overdue, visits, new leads) now sit in the dark band under the greeting. Sales staff with a target see their month's progress on the right of the same band.
+2. **Reports → Dashboard**: a dark band with the period's brokerage and its 12-month trend, tiles with trend lines, **Brokerage by month** (hover a column for bookings, value and new leads), sources with won leads shown inside each bar, and the team table with a brokerage bar per person.
+3. **Team → Targets**: the dark band shows the team's booking value, how far it is towards the team target, which day of the month it is, and progress bars for visits, bookings and value.
+4. **Any lead**: the right rail has a **Lead pulse** card with the lead's age, how many times the team has been in touch, the last touch (in rose after a week) and touches per week for 8 weeks (hover or use the arrow keys).
+5. **/design** has a section "Analytics look across the app (M41)".
 
 ## What to click (M40 owner dashboard)
 

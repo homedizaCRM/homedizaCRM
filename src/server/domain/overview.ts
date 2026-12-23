@@ -27,6 +27,7 @@ import {
   monthToDate,
   type OverviewWarning,
 } from "@/lib/overview";
+import { lastMonths } from "@/lib/analytics";
 import { AGEING_BUCKETS } from "@/lib/collections";
 import { SELLING_ROLES } from "@/lib/targets";
 import { confirmedBooking } from "./bookings";
@@ -384,14 +385,7 @@ export async function firmOverview(
   };
 }
 
-/** Month keys from `count - 1` months before `month` up to `month`, oldest first. */
-export function lastMonths(month: string, count: number): string[] {
-  const [y, mo] = month.split("-").map(Number) as [number, number];
-  return Array.from({ length: count }, (_, i) => {
-    const d = new Date(Date.UTC(y, mo - 1 - (count - 1 - i), 1));
-    return d.toISOString().slice(0, 7);
-  });
-}
+export { lastMonths };
 
 const FUNNEL_DAYS = 90;
 const TOP_SOURCES = 6;

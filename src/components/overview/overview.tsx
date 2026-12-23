@@ -1,11 +1,4 @@
-import {
-  AlertTriangle,
-  ArrowDownRight,
-  ArrowRight,
-  ArrowUpRight,
-  CheckCircle2,
-  type LucideIcon,
-} from "lucide-react";
+import { AlertTriangle, ArrowUpRight, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { StatusChip } from "@/components/crm/status-chip";
@@ -15,144 +8,15 @@ import type { OverviewData } from "@/server/queries/overview";
 import { cn } from "@/lib/cn";
 import { formatDate, formatINR } from "@/lib/format";
 import { WARNING_LINKS } from "@/lib/overview";
-import { AgeingBar, LeadFlow, MonthColumns, Sparkline } from "./charts";
+import { Delta, KpiTile, SectionTitle } from "@/components/analytics/blocks";
+import { AgeingBar, LeadFlow, MonthColumns, Sparkline } from "@/components/analytics/charts";
+import { pct, rupees, shortMonth } from "@/lib/analytics";
 
 const inr = (p: string) => formatINR(BigInt(p));
 const big = (p: string | null | undefined) => BigInt(p ?? "0");
-const rupees = (p: string | null | undefined) => Number(big(p) / 100n);
 const linkCls =
   "focus-visible:ring-brand-600 rounded-xl focus-visible:ring-2 focus-visible:outline-none";
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-const short = (key: string) => MONTHS[Number(key.slice(5, 7)) - 1] ?? key;
-const pct = (n: number, of: number) => (of > 0 ? Math.round((n / of) * 100) : 0);
-
-function SectionTitle({
-  title,
-  sub,
-  href,
-  label,
-}: {
-  title: string;
-  sub?: string;
-  href?: string;
-  label?: string;
-}) {
-  return (
-    <div className="mb-4 flex items-start justify-between gap-3">
-      <div className="min-w-0">
-        <h2 className="text-brand-900 text-xl font-semibold tracking-tight">{title}</h2>
-        {sub ? <p className="text-ink-muted mt-0.5 text-[12px]">{sub}</p> : null}
-      </div>
-      {href && label ? (
-        <Link
-          href={href}
-          className={cn(
-            "text-brand-700 hover:text-brand-900 inline-flex min-h-10 shrink-0 items-center gap-1 px-1 text-[13px] font-medium",
-            linkCls,
-          )}
-        >
-          {label} <ArrowRight className="size-3.5" aria-hidden />
-        </Link>
-      ) : null}
-    </div>
-  );
-}
-
-/** "Up from 3" in words, with an arrow; brand green up, rose down (never colour alone). */
-async function Delta({
-  now,
-  before,
-  beforeDisplay,
-  onDark = false,
-}: {
-  now: number;
-  before: number;
-  beforeDisplay: string;
-  onDark?: boolean;
-}) {
-  const t = await getTranslations("overview.month");
-  const Icon: LucideIcon | null =
-    now === before ? null : now > before ? ArrowUpRight : ArrowDownRight;
-  return (
-    <span
-      className={cn(
-        "inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-medium",
-        now === before
-          ? onDark
-            ? "bg-white/10 text-white/75"
-            : "bg-ivory text-ink-muted"
-          : now > before
-            ? onDark
-              ? "text-mint bg-white/10"
-              : "bg-brand-50 text-brand-700"
-            : onDark
-              ? "bg-white/10 text-rose-200"
-              : "bg-rose-50 text-rose-700",
-      )}
-    >
-      {Icon ? <Icon className="size-3.5" aria-hidden /> : null}
-      {now === before
-        ? t("same")
-        : now > before
-          ? t("up", { before: beforeDisplay })
-          : t("down", { before: beforeDisplay })}
-    </span>
-  );
-}
-
-/** A KPI tile: value, change against last month, progress to target, 12-month trend. */
-async function KpiTile({
-  label,
-  now,
-  before,
-  display,
-  beforeDisplay,
-  series,
-  target,
-  testId,
-}: {
-  label: string;
-  now: number;
-  before: number;
-  display: string;
-  beforeDisplay: string;
-  series: number[];
-  target?: { value: number; display: string } | null;
-  testId: string;
-}) {
-  const t = await getTranslations("overview");
-  const done = target && target.value > 0 ? Math.min(100, pct(now, target.value)) : null;
-  return (
-    <Card
-      className="flex flex-col p-4 transition-transform duration-300 hover:-translate-y-1.5 motion-reduce:transition-none motion-reduce:hover:translate-y-0"
-      data-testid={testId}
-    >
-      <p className="text-ink-muted text-[12px] font-medium">{label}</p>
-      <p className="text-brand-900 mt-1 text-[22px] font-semibold tracking-tight tabular-nums">
-        {display}
-      </p>
-      <div className="mt-1">
-        <Delta now={now} before={before} beforeDisplay={beforeDisplay} />
-      </div>
-      <Sparkline
-        className="mt-3"
-        values={series}
-        label={t("charts.sparkLabel", { name: label, values: series.join(", ") })}
-      />
-      {done !== null && target ? (
-        <div className="mt-2">
-          <div className="text-ink-muted mb-1 flex justify-between text-[11px]">
-            <span>{t("month.ofTarget", { value: pct(now, target.value) })}</span>
-            <span>{t("month.target", { value: target.display })}</span>
-          </div>
-          <div className="bg-brand-50 h-1.5 overflow-hidden rounded-full">
-            <div className="bg-brand-600 h-full rounded-full" style={{ width: `${done}%` }} />
-          </div>
-        </div>
-      ) : null}
-    </Card>
-  );
-}
+const short = shortMonth;
 
 function MoneyRow({
   label,

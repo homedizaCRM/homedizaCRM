@@ -442,6 +442,7 @@ export async function dashboard(
           month: sql<string>`to_char(${bookings.bookedOn}, 'YYYY-MM')`,
           n: sql<number>`count(*)::int`,
           commission: sql<string>`coalesce(sum(${bookings.commissionPaise}), 0)::text`,
+          value: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text`,
         })
         .from(bookings)
         .where(
@@ -449,11 +450,24 @@ export async function dashboard(
         )
         .groupBy(sql`1`)
     : [];
+  const leadTrend = seeLeads
+    ? await tx
+        .select({
+          month: sql<string>`to_char((${leads.createdAt} at time zone 'Asia/Kolkata'), 'YYYY-MM')`,
+          n: sql<number>`count(*)::int`,
+        })
+        .from(leads)
+        .where(and(leadVisible(ctx), gte(leads.createdAt, istStart(`${months[0]}-01`))))
+        .groupBy(sql`1`)
+    : [];
+  const leadsByMonth = new Map(leadTrend.map((r) => [r.month, r.n]));
   const byMonth = new Map(trendRows.map((r) => [r.month, r]));
   const trend = months.map((m) => ({
     month: m,
     bookings: byMonth.get(m)?.n ?? 0,
     commissionPaise: BigInt(byMonth.get(m)?.commission ?? "0"),
+    valuePaise: BigInt(byMonth.get(m)?.value ?? "0"),
+    leads: leadsByMonth.get(m) ?? 0,
   }));
 
   return {

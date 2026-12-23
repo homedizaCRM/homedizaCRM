@@ -21,6 +21,8 @@ import { DuplicatesSample } from "@/components/leads/duplicates";
 import { WinbackSample } from "@/components/winback/winback";
 import { PriceNewsSample } from "@/components/price-news/price-news";
 import { OverviewSample } from "@/components/overview/overview";
+import { HeroBand, Initials, TargetBar, ValueBar } from "@/components/analytics/blocks";
+import { LeadPulseCard } from "@/components/leads/lead-pulse";
 import { SourceQualitySample } from "@/components/reports/source-quality";
 import { ReferralsSample } from "@/components/referrals/referrals";
 import { FailedMessages } from "@/components/today/failed-messages";
@@ -710,6 +712,67 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Analytics look across the app (M41)" id="analytics">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            The Overview style reused on Today, Reports, Team and the lead page: a glass-dark
+            headline band with the figure that matters and mint progress bars, KPI tiles with a
+            12-month sparkline, initials and an inline value bar in team tables (value always in
+            text beside the bar), and the lead pulse card (age, touches, last touch in rose once a
+            week passes, touches per week with hover and arrow-key readouts).
+          </p>
+          <div className="grid gap-4 lg:grid-cols-[2fr_1fr]">
+            <HeroBand
+              eyebrow="Team booking value · December 2026"
+              value="₹4.76 Cr"
+              sub="79% of the ₹6 Cr team target"
+              aside={
+                <div className="grid gap-3 rounded-2xl border border-white/10 bg-white/5 p-4">
+                  <TargetBar
+                    onDark
+                    label="Site visits done"
+                    done={4}
+                    target={28}
+                    doneDisplay="4"
+                    targetDisplay="28"
+                  />
+                  <TargetBar
+                    onDark
+                    label="Bookings"
+                    done={3}
+                    target={4}
+                    doneDisplay="3"
+                    targetDisplay="4"
+                  />
+                </div>
+              }
+            />
+            <LeadPulseCard
+              p={{
+                ageDays: 3,
+                touches: 6,
+                lastTouchDays: 1,
+                calls: 1,
+                whatsapp: 2,
+                visits: 1,
+                notes: 1,
+                weekly: [0, 0, 0, 0, 0, 1, 2, 3],
+              }}
+            />
+          </div>
+          <Card className="mt-4 space-y-3 p-4">
+            {[
+              ["Nidhi Mehta", 666000, "₹6.66 L"],
+              ["Arjun Desai", 476000, "₹4.76 L"],
+            ].map(([name, v, d]) => (
+              <div key={String(name)} className="flex items-center gap-3 text-[14px]">
+                <Initials name={String(name)} />
+                <span className="text-ink w-32 font-medium">{name}</span>
+                <ValueBar className="flex-1" value={Number(v)} max={666000} display={String(d)} />
+              </div>
+            ))}
+          </Card>
         </Section>
 
         <Section title="Owner dashboard (M40)" id="overview">

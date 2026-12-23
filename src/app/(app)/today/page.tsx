@@ -1,6 +1,14 @@
-import { AlarmClock, ListTodo, MapPinned, PhoneCall, UserPlus } from "lucide-react";
+import {
+  AlarmClock,
+  ListTodo,
+  MapPinned,
+  PhoneCall,
+  UserPlus,
+  type LucideIcon,
+} from "lucide-react";
 import { getTranslations } from "next-intl/server";
-import { KpiCard, SectionTitle } from "@/components/crm/blocks";
+import { SectionTitle } from "@/components/crm/blocks";
+import { cn } from "@/lib/cn";
 import { Agenda } from "@/components/today/agenda";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { ProjectCard } from "@/components/crm/project-card";
@@ -37,18 +45,70 @@ function period(): "morning" | "afternoon" | "evening" {
   return h < 12 ? "morning" : h < 17 ? "afternoon" : "evening";
 }
 
-function Hero({ date, title, subtitle }: { date: string; title: string; subtitle: string }) {
+function Hero({
+  date,
+  title,
+  subtitle,
+  stats,
+  aside,
+}: {
+  date: string;
+  title: string;
+  subtitle: string;
+  stats?: { key: string; label: string; value: number; icon: LucideIcon; alert?: boolean }[];
+  aside?: React.ReactNode;
+}) {
   return (
-    <section className="glass-green relative overflow-hidden rounded-[var(--radius-card)] p-6 text-white sm:p-8">
+    <section
+      className="glass-dark relative overflow-hidden rounded-[var(--radius-card)] p-6 text-white shadow-[0_18px_44px_-24px_rgba(4,28,24,.5)] sm:p-8"
+      data-testid="today-hero"
+    >
       <div
         aria-hidden
         className="bg-mint/20 pointer-events-none absolute -top-20 -right-16 size-72 rounded-full blur-3xl"
       />
-      <p className="text-mint text-[13px]">{date}</p>
-      <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">
-        {title}
-      </h1>
-      <p className="mt-1 text-[14px] text-white/75">{subtitle}</p>
+      <div
+        className={cn(
+          "relative grid gap-6",
+          aside ? "lg:grid-cols-[minmax(0,1fr)_minmax(0,380px)] lg:items-start" : undefined,
+        )}
+      >
+        <div className="min-w-0">
+          <p className="text-mint text-[13px]">{date}</p>
+          <h1 className="mt-1 text-2xl font-semibold tracking-tight text-white sm:text-[30px]">
+            {title}
+          </h1>
+          <p className="mt-1 text-[14px] text-white/75">{subtitle}</p>
+          {stats ? (
+            <dl className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-4">
+              {stats.map((s) => (
+                <div
+                  key={s.key}
+                  className="rounded-2xl border border-white/10 bg-white/5 p-3"
+                  data-testid={`today-stat-${s.key}`}
+                >
+                  <dt className="flex items-center gap-1.5 text-[12px] text-white/70">
+                    <s.icon
+                      className={cn("size-3.5", s.alert ? "text-rose-200" : "text-mint")}
+                      aria-hidden
+                    />
+                    {s.label}
+                  </dt>
+                  <dd
+                    className={cn(
+                      "mt-1 text-[26px] leading-none font-semibold tabular-nums",
+                      s.alert ? "text-rose-200" : "text-white",
+                    )}
+                  >
+                    {s.value}
+                  </dd>
+                </div>
+              ))}
+            </dl>
+          ) : null}
+        </div>
+        {aside ? <div className="min-w-0">{aside}</div> : null}
+      </div>
     </section>
   );
 }
@@ -100,26 +160,28 @@ export default async function TodayPage() {
         date={formatDate(new Date())}
         title={t("greeting", { period: t(`period.${period()}`), name: firstName ?? "" })}
         subtitle={t("subtitle")}
+        stats={[
+          { key: "tasks", label: t("kpi.tasks"), value: day.kpi.tasksDue, icon: ListTodo },
+          {
+            key: "overdue",
+            label: t("kpi.overdue"),
+            value: day.kpi.overdue,
+            icon: AlarmClock,
+            alert: day.kpi.overdue > 0,
+          },
+          { key: "visits", label: t("kpi.visits"), value: day.kpi.visitsToday, icon: MapPinned },
+          can(ctx, "lead.read")
+            ? { key: "leads", label: t("kpi.newLeads"), value: day.kpi.newToday, icon: UserPlus }
+            : { key: "calls", label: t("kpi.calls"), value: day.kpi.callsToday, icon: PhoneCall },
+        ]}
+        aside={mine ? <MyMonth row={mine} month={month} onDark /> : undefined}
       />
-
-      <section className="grid grid-cols-2 gap-4 lg:grid-cols-4" aria-label={t("kpiTitle")}>
-        <KpiCard label={t("kpi.tasks")} value={day.kpi.tasksDue} icon={ListTodo} />
-        <KpiCard label={t("kpi.overdue")} value={day.kpi.overdue} icon={AlarmClock} />
-        <KpiCard label={t("kpi.visits")} value={day.kpi.visitsToday} icon={MapPinned} />
-        <KpiCard
-          label={can(ctx, "lead.read") ? t("kpi.newLeads") : t("kpi.calls")}
-          value={can(ctx, "lead.read") ? day.kpi.newToday : day.kpi.callsToday}
-          icon={can(ctx, "lead.read") ? UserPlus : PhoneCall}
-        />
-      </section>
 
       <DigestCard d={digest} />
 
       <WinbackTodayCard n={winback} />
 
       <PriceNewsTodayCard n={priceNews} />
-
-      {mine ? <MyMonth row={mine} month={month} /> : null}
 
       <FailedMessages items={day.failed} canRetry={day.can.retry} />
 

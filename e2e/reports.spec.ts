@@ -38,9 +38,14 @@ test("a manager reads the dashboard, builds and saves a report, and exports it",
   await signIn(page, "manager@sabarmati.example.com");
   await page.waitForURL((u) => u.pathname === "/today");
   await page.goto("/reports");
-  await expect(page.getByText("New leads")).toBeVisible();
+  await expect(page.getByTestId("rtile-leads")).toContainText("New leads");
   await expect(page.getByRole("heading", { name: "Brokerage by month" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Open pipeline" })).toBeVisible();
+  await expect(page.getByTestId("reports-hero")).toBeVisible();
+  // Hovering a month column shows its bookings and brokerage.
+  const col = page.getByTestId("reports-trend").getByRole("button").last();
+  await col.hover();
+  await expect(page.getByTestId("reports-trend").getByRole("status")).toContainText("Brokerage");
   await page.getByRole("link", { name: "This financial year" }).click();
   await page.waitForURL(/period=fy/);
 

@@ -9,6 +9,7 @@ test("a manager sets a target, accounts approve and pay incentives, the agent se
   await signInToToday(page, "manager@sabarmati.example.com");
   await page.getByRole("link", { name: "Team" }).first().click();
   await page.waitForURL(/\/team/);
+  await expect(page.getByTestId("team-hero")).toContainText("Team booking value");
   const pooja = page.getByTestId("team-row").filter({ hasText: "Pooja Trivedi" });
   await expect(pooja).toContainText("0 of 1");
   await pooja.getByRole("button", { name: "Set target for Pooja Trivedi" }).click();
@@ -48,6 +49,8 @@ test("a manager sets a target, accounts approve and pay incentives, the agent se
   const ctx2 = await browser.newContext({ baseURL, locale, timezoneId, viewport, userAgent });
   const ag = await ctx2.newPage();
   await signInToToday(ag, "agent2@sabarmati.example.com");
+  // M41: their month sits inside Today's headline band.
+  await expect(ag.getByTestId("today-hero").getByTestId("my-month")).toBeVisible();
   const month = ag.getByTestId("my-month");
   await expect(month).toContainText("0 of 3");
   await ctx2.close();

@@ -18,6 +18,10 @@ test("lead scores and duplicates: a manager sees the hottest and cold leads, why
   // The lead's score card explains the number.
   await first.getByRole("link").filter({ hasText: "Rohan Bhatt" }).click();
   const card = page.getByTestId("lead-score");
+  // M41: the lead pulse sits in the same rail.
+  const pulse = page.getByTestId("lead-pulse");
+  await expect(pulse).toContainText("Touches");
+  await expect(pulse.getByTestId("pulse-last")).not.toContainText("None yet");
   await expect(card.getByRole("meter", { name: "Lead score out of 100" })).toBeVisible();
   await expect(card.getByRole("heading", { name: "Why this score" })).toBeVisible();
   await expect(card).toContainText("Budget, size and area known");
