@@ -4,7 +4,7 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { blindIndex, emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -64,6 +64,8 @@ import {
   channelPartnerProfiles,
   unitPriceEvents,
   priceAlerts,
+  referralRewards,
+  referrers,
 } from "@/server/db/schema";
 import {
   addActivity,
@@ -84,6 +86,7 @@ import {
   workOutIncentives,
 } from "@/server/domain/targets";
 import { registerBuyer } from "@/server/domain/channel-partners";
+import { ensureReferrer, payReward, submitReferral } from "@/server/domain/referrals";
 import { createTenantWithOwner, encryptMemberEmail } from "@/server/domain/tenancy";
 import { saveFieldDef } from "@/server/domain/custom-fields";
 import { createDataRequest } from "@/server/domain/data-requests";
@@ -1956,6 +1959,123 @@ async function seedWinback() {
   if (made) console.log(`Added ${made} lost leads worth another try.`);
 }
 
+/**
+ * M38: Kiran Chauhan (a booked buyer) refers three friends through their link: Meera booked and
+ * her reward is waiting for Accounts, Nisha booked and was paid, Kunal is still looking.
+ */
+async function seedReferrals() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const owner = {
+    userId: ownerId,
+    tenantId,
+    role: "owner" as Role,
+    teamIds: [] as string[],
+    permissions: resolvePermissions("owner", [], []),
+  };
+  const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+  const link = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [kiran] = await tx
+      .select({ id: leads.id, contactId: leads.contactId })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(and(eq(contacts.name, "Kiran Chauhan"), isNull(leads.deletedAt)))
+      .limit(1);
+    if (!kiran) return null;
+    const [has] = await tx
+      .select({ id: referrers.id })
+      .from(referrers)
+      .where(eq(referrers.contactId, kiran.contactId))
+      .limit(1);
+    if (has) return null;
+    return ensureReferrer(
+      tx,
+      owner,
+      actor,
+      kiran.id,
+      process.env.APP_URL ?? "http://localhost:3000",
+    );
+  });
+  if (!link) return;
+  const token = link.url.split("/r/")[1]!;
+  const meta = { ip: null, userAgent: "seed", requestId: "seed" };
+  const friends = [
+    { name: "Meera Kapadia", phone: "7000000621", msg: "Looking for a 3 BHK, ready by next year." },
+    { name: "Nisha Rao", phone: "7000000622", msg: null },
+    { name: "Kunal Mehta", phone: "7000000623", msg: "Kiran said your team was very honest." },
+  ];
+  for (const f of friends)
+    await submitReferral(
+      {
+        token,
+        name: f.name,
+        phone: normalizePhone(f.phone)!,
+        email: null,
+        message: f.msg,
+        consentContact: true,
+        consentWhatsapp: true,
+        consentMarketing: false,
+      },
+      meta,
+    );
+  await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [visat] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.name, "Visat Heights"))
+      .limit(1);
+    if (!visat) return;
+    // Mid-priced homes from the top of the list, so price ranges and other samples stay as they are.
+    const free = await tx
+      .select({ id: units.id, pricePaise: units.pricePaise })
+      .from(units)
+      .where(and(eq(units.projectId, visat.id), eq(units.status, "available")))
+      .orderBy(desc(units.unitNumber))
+      .limit(8);
+    const prices = free.map((u) => u.pricePaise ?? 0n);
+    const mid = free.filter(
+      (u) =>
+        u.pricePaise !== null &&
+        prices.some((p) => p < u.pricePaise!) &&
+        prices.some((p) => p > u.pricePaise!),
+    );
+    const today = istDateKey(new Date());
+    const booked: Record<string, string> = {};
+    for (const [i, name] of ["Meera Kapadia", "Nisha Rao"].entries()) {
+      const unit = mid[i];
+      if (!unit) continue;
+      const [lead] = await tx
+        .select({ id: leads.id })
+        .from(leads)
+        .innerJoin(contacts, eq(contacts.id, leads.contactId))
+        .where(eq(contacts.name, name))
+        .limit(1);
+      if (!lead) continue;
+      const { id } = await createBooking(tx, owner, actor, {
+        leadId: lead.id,
+        unitId: unit.id,
+        bookedOn: addDays(today, i === 0 ? -6 : -40),
+        agreementValue: unit.pricePaise!,
+      });
+      booked[name] = id;
+    }
+    if (booked["Nisha Rao"]) {
+      const [r] = await tx
+        .select({ id: referralRewards.id })
+        .from(referralRewards)
+        .where(eq(referralRewards.bookingId, booked["Nisha Rao"]))
+        .limit(1);
+      if (r)
+        await payReward(tx, actor, {
+          rewardId: r.id,
+          paidOn: addDays(today, -20),
+          reference: "UPI ref 50214",
+        });
+    }
+  });
+  console.log("Added referral samples (Kiran Chauhan's code, 3 friends, 2 rewards).");
+}
+
 /** M35: run the duplicate scan so the repeat enquiries show up on Leads → Possible duplicates. */
 async function seedDuplicates() {
   const tenantId = SEED_TENANT_ID;
@@ -3576,6 +3696,7 @@ async function main() {
     await seedDuplicates();
     await seedWinback();
     await seedPriceNews();
+    await seedReferrals();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -3767,6 +3888,7 @@ async function main() {
   await seedDuplicates();
   await seedWinback();
   await seedPriceNews();
+  await seedReferrals();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

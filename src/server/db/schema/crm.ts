@@ -73,6 +73,8 @@ export const activityKind = pgEnum("activity_kind", [
   "whatsapp_in",
   // M36: a lost lead got another try (reopened, checked in, snoozed or dropped).
   "winback",
+  // M38: a friend's referral tied this lead to a referrer.
+  "referral",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

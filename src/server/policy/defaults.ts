@@ -88,6 +88,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "invoice.manage",
     // M19: accounts pays channel partners.
     "channel.payout",
+    // M38: accounts pays referral rewards.
+    "referral.payout",
     "report.read",
     // M23: accounts approves and pays incentives.
     "target.read",

@@ -816,6 +816,11 @@ export function useActivityLabel() {
           { unit: str("unit"), date: str("endOn") ? formatDate(str("endOn")) : "" },
         );
       }
+      case "referral":
+        return ta(str("via") === "staff" ? "referralStaff" : "referral", {
+          name: str("referrer"),
+          code: str("code"),
+        });
       case "updated":
       case "reassigned":
       case "note_added":

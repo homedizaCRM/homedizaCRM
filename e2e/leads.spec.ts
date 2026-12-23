@@ -36,6 +36,8 @@ test("owner adds a lead, works it, and imports a CSV", async ({ page }) => {
     "Bad Row,123,,",
   ].join("\n");
   await page.goto("/leads/import");
+  // The file input only reacts once the page's script has loaded.
+  await page.waitForLoadState("networkidle");
   await page.getByTestId("import-input").setInputFiles({
     name: "leads.csv",
     mimeType: "text/csv",

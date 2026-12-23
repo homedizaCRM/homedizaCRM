@@ -176,6 +176,7 @@ export const bookingList = defineQuery({
         manage: can(ctx, "booking.manage"),
         invoices: can(ctx, "invoice.read"),
         payouts: can(ctx, "channel.payout"),
+        referralRewards: can(ctx, "referral.payout"),
       },
     };
   },

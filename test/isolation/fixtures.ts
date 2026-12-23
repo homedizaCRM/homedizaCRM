@@ -85,6 +85,9 @@ import {
   duplicatePairs,
   winbacks,
   priceAlerts,
+  referralRewards,
+  referrals,
+  referrers,
   priceAlertRecipients,
   unitPriceEvents,
 } from "@/server/db/schema";
@@ -890,6 +893,40 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       leadId,
       projectId,
     });
+    // M38: the first buyer referred the second; the booking earned them a reward.
+    const referrerId = uuidv7();
+    const referralCode = Array.from(
+      { length: 6 },
+      (_, i) => "ABCDEFGHJK"[(i * 7 + marker.length) % 10],
+    ).join("");
+    await tx.insert(referrers).values({
+      id: referrerId,
+      tenantId,
+      contactId,
+      leadId,
+      code: referralCode,
+      tokenHash: `fixture-${referrerId}`,
+      createdBy: owner.userId,
+    });
+    const referralId = uuidv7();
+    await tx.insert(referrals).values({
+      id: referralId,
+      tenantId,
+      referrerId,
+      leadId: leadId2,
+      via: "staff",
+      createdBy: owner.userId,
+    });
+    const referralRewardId = uuidv7();
+    await tx.insert(referralRewards).values({
+      id: referralRewardId,
+      tenantId,
+      referralId,
+      referrerId,
+      bookingId,
+      kind: "cash",
+      amountPaise: 2_500_000n,
+    });
     // M35: the two leads look like the same buyer.
     const duplicatePairId = uuidv7();
     await tx.insert(duplicatePairs).values({
@@ -1159,6 +1196,10 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       duplicatePairId,
       winbackId,
       priceAlertId,
+      referrerId,
+      referralCode,
+      referredLeadId: leadId2,
+      referralRewardId,
       membershipId,
       teamId,
       inviteId,

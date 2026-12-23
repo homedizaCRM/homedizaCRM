@@ -20,6 +20,7 @@ import { HandoverSample } from "@/components/team/handover";
 import { DuplicatesSample } from "@/components/leads/duplicates";
 import { WinbackSample } from "@/components/winback/winback";
 import { PriceNewsSample } from "@/components/price-news/price-news";
+import { ReferralsSample } from "@/components/referrals/referrals";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -707,6 +708,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Referral rewards (M38)" id="referrals">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Lead page right rail: the buyer&rsquo;s 6-letter code in large brand-900 mono, the
+            private link with Copy and a WhatsApp-green Share (WhatsApp only), and who referred this
+            lead. Leads &rarr; Referrals: top referrers table (no blur), recent friends, and for
+            Accounts the rewards list with amber &ldquo;To pay&rdquo;, emerald &ldquo;Paid&rdquo;
+            and rose &ldquo;Cancelled&rdquo; chips.
+          </p>
+          <ReferralsSample />
         </Section>
 
         <Section title="Price news (M37)" id="price-news">

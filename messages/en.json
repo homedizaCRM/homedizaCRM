@@ -439,7 +439,9 @@
       "leaseSigned": "Lease signed for {unit}, until {date}",
       "leaseRenewed": "Lease renewed for {unit}, until {date}",
       "leaseEnded": "Lease ended for {unit}",
-      "leaseCancelled": "Lease cancelled for {unit}"
+      "leaseCancelled": "Lease cancelled for {unit}",
+      "referral": "Referred by {name} (code {code})",
+      "referralStaff": "Referral code {code} added ({name})"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -1535,7 +1537,8 @@
     "incentive_manage": "Approve and pay incentives",
     "campaign_manage": "Send WhatsApp and email campaigns",
     "adspend_manage": "Record ad spend",
-    "loan_manage": "Run home loan files"
+    "loan_manage": "Run home loan files",
+    "referral_payout": "Pay referral rewards"
   },
   "settings": {
     "title": "Settings",
@@ -4804,5 +4807,125 @@
       "sub": "Prices moved or new homes opened. Tell the buyers they fit."
     },
     "design": "Price news (M37)"
+  },
+  "referrals": {
+    "eyebrow": "Leads",
+    "title": "Referrals",
+    "subtitle": "Happy buyers bring friends. See who referred whom, who booked, and what the firm owes.",
+    "kpi": {
+      "referrers": "Buyers with a code",
+      "friends": "Friends referred",
+      "booked": "Friends who booked",
+      "owed": "Rewards to pay"
+    },
+    "referrersTitle": "Top referrers",
+    "referrersEmpty": "No buyer has a referral code yet. Open a buyer's lead and choose Make referral link.",
+    "cols": {
+      "buyer": "Buyer",
+      "code": "Code",
+      "friends": "Friends",
+      "booked": "Booked",
+      "toPay": "To pay",
+      "paid": "Paid",
+      "agent": "Agent"
+    },
+    "linkOff": "Link off",
+    "friendsTitle": "Recent friends",
+    "friendsEmpty": "No referred friends yet.",
+    "referredBy": "Referred by {name}",
+    "stage": {
+      "open": "Open",
+      "won": "Won",
+      "lost": "Lost",
+      "booked": "Booked"
+    },
+    "via": {
+      "link": "Came through the link",
+      "staff": "Code added by staff"
+    },
+    "rewardsTitle": "Rewards",
+    "rewardsEmpty": "No rewards yet. A reward is earned when a referred friend books.",
+    "owedLine": "{count, plural, one {# reward} other {# rewards}} to pay · {amount}",
+    "status": {
+      "earned": "To pay",
+      "paid": "Paid",
+      "cancelled": "Cancelled"
+    },
+    "rewardFor": "{friend} booked {unit}",
+    "gift": "Gift: {note}",
+    "pay": "Mark paid",
+    "paidOn": "Paid on",
+    "reference": "Reference (optional)",
+    "referenceHint": "UPI or bank reference, or how the gift was handed over.",
+    "savePaid": "Save as paid",
+    "cancel": "Cancel reward",
+    "cancelReason": "Why is it cancelled?",
+    "cancelSave": "Cancel this reward",
+    "paidLine": "Paid {date}",
+    "cancelledLine": "Cancelled: {reason}",
+    "settings": {
+      "title": "The reward",
+      "enabled": "Buyers can refer friends",
+      "kind": "Reward",
+      "cash": "Money",
+      "gift": "A gift",
+      "amount": "Amount in ₹",
+      "note": "What is the gift?",
+      "noteHint": "For example, a gold coin or a shopping voucher.",
+      "save": "Save",
+      "saved": "Saved",
+      "now": "A buyer earns {reward} when a friend they referred books.",
+      "off": "Referrals are switched off."
+    },
+    "card": {
+      "title": "Refer a friend",
+      "intro": "Give {name} a code and a link to send friends. When a friend books, {name} earns {reward}.",
+      "make": "Make referral link",
+      "code": "Code",
+      "copy": "Copy link",
+      "copied": "Link copied",
+      "share": "Share on WhatsApp",
+      "shareText": "I found my home through this team and I think you will like them too. Leave your number here and they will call you: {url}",
+      "revoke": "Switch link off",
+      "revokeConfirm": "Switch this link off? The code keeps working when staff type it.",
+      "stats": "{friends, plural, one {# friend} other {# friends}} referred · {booked} booked",
+      "linkOff": "The link is off. Make a new one to share again.",
+      "newLink": "Make a new link",
+      "referredBy": "Referred by {name}",
+      "codeLine": "Code {code}",
+      "openLead": "Open their lead",
+      "add": "Referred by a buyer?",
+      "addHint": "Type the buyer's 6-letter code.",
+      "addButton": "Add",
+      "codeLabel": "Referral code",
+      "remove": "Remove referrer",
+      "removeConfirm": "Untie this lead from the buyer who referred it?",
+      "reward": {
+        "earned": "Reward to pay",
+        "paid": "Reward paid",
+        "cancelled": "Reward cancelled"
+      },
+      "off": "Referrals are switched off for the firm."
+    },
+    "public": {
+      "eyebrow": "A friend's recommendation",
+      "title": "{name} thinks you'll love a home with {firm}",
+      "intro": "Leave your details and someone from {firm} will call you.",
+      "name": "Your name",
+      "phone": "Mobile number",
+      "email": "Email (optional)",
+      "message": "What are you looking for? (optional)",
+      "consentContact": "I agree that {firm} may contact me about homes.",
+      "submit": "Send",
+      "sending": "Sending…",
+      "thanks": "Thank you! {firm} will call you soon.",
+      "gone": "This link no longer works. Ask your friend for a new one."
+    },
+    "leadsLink": "Referrals",
+    "bookingsLink": "Referral rewards",
+    "design": {
+      "title": "Referral rewards (M38)",
+      "body": "The lead card (code, link, share), who referred a lead, and a reward row for Accounts."
+    }
   }
 }

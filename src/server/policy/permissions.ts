@@ -30,6 +30,8 @@ export const PERMISSIONS = [
   // Channel partner portal (M19)
   "channel.manage",
   "channel.payout",
+  // Referral rewards (M38)
+  "referral.payout",
   // Follow-ups (M4)
   "task.manage",
   "visit.read",
@@ -145,6 +147,7 @@ export const PERMISSION_GROUPS: { key: string; permissions: Permission[] }[] = [
       "invoice.manage",
       "loan.manage",
       "channel.payout",
+      "referral.payout",
     ],
   },
   {

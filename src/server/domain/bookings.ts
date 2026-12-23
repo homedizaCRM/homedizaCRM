@@ -16,6 +16,7 @@ import {
 import { z } from "zod";
 import { revokeLinksForBooking } from "./buyer-portal";
 import { cancelBookingIncentive } from "./targets";
+import { cancelBookingReward, rewardForBooking } from "./referrals";
 import { withdrawPapersForBooking } from "./booking-papers";
 import { cancelBookingPayout, payoutForBooking, repriceBookingPayout } from "./channel-partners";
 import { diff, record, type AuditActor } from "@/server/audit";
@@ -459,6 +460,7 @@ export async function createBooking(
   if (!input.tentative) {
     await markLeadWon(tx, ctx, actor, lead.id);
     await payoutForBooking(tx, actor, id);
+    await rewardForBooking(tx, actor, id);
   }
   return { id };
 }
@@ -612,6 +614,7 @@ export async function setBookingStage(
   if (b.stage === "tentative") {
     await markLeadWon(tx, ctx, actor, b.leadId);
     await payoutForBooking(tx, actor, b.id);
+    await rewardForBooking(tx, actor, b.id);
   }
   return { id: b.id };
 }
@@ -658,6 +661,7 @@ export async function cancelBooking(
     after: { stage: "cancelled", reason: input.reason },
   });
   await cancelBookingPayout(tx, actor, b.id);
+  await cancelBookingReward(tx, actor, b.id);
   await revokeLinksForBooking(tx, actor, b.id, ctx.userId);
   await cancelBookingIncentive(tx, actor, b.id);
   await withdrawPapersForBooking(tx, actor, b.id);

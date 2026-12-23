@@ -46,3 +46,4 @@ import "./handover";
 import "./duplicates";
 import "./winback";
 import "./price-news";
+import "./referrals";

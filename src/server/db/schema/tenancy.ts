@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigint,
   boolean,
   index,
   integer,
@@ -100,6 +101,13 @@ export const tenantSettings = pgTable(
       .array()
       .notNull()
       .default(sql`'{bought_elsewhere,not_interested}'::text[]`),
+    /** M38: buyers can refer friends; the reward when a referred lead books. */
+    referralEnabled: boolean().notNull().default(true),
+    referralRewardKind: text().notNull().default("cash"),
+    referralRewardPaise: bigint({ mode: "bigint" })
+      .notNull()
+      .default(sql`2500000`),
+    referralRewardNote: text(),
     retention: jsonb().$type<RetentionSettings>().notNull().default(DEFAULT_RETENTION),
     locale: text().notNull().default("en"),
     /** M3 routing: give a returning buyer to the owner of their earlier lead. */

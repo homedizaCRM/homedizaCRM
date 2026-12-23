@@ -1,4 +1,4 @@
-import { Copy, Download, Plus, RotateCcw, Upload } from "lucide-react";
+import { Copy, Download, HeartHandshake, Plus, RotateCcw, Upload } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
@@ -45,6 +45,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       ),
   );
   const t = await getTranslations("leads");
+  const tr = await getTranslations("referrals");
   const ctx = await load(() => getTenantContext());
   const dupes = can(ctx, "lead.merge") ? (await load(() => duplicateCountQuery.run({}))).n : 0;
   const winback = can(ctx, "lead.update") ? (await load(() => winbackCountQuery.run({}))).n : 0;
@@ -62,6 +63,11 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
         description={t("description")}
         actions={
           <>
+            <Button asChild variant="secondary">
+              <Link href="/leads/referrals" data-testid="leads-referrals">
+                <HeartHandshake aria-hidden /> {tr("leadsLink")}
+              </Link>
+            </Button>
             {winback ? (
               <Button asChild variant="secondary">
                 <Link href="/leads/win-back" data-testid="leads-winback">

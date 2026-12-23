@@ -44,6 +44,7 @@ import { istDateKey } from "@/lib/format";
 import { normalizeEmail, normalizePhone } from "@/lib/phone";
 import { uuidv7 } from "@/lib/uuid";
 import { freeText } from "@/lib/validation";
+import { eraseReferrer } from "./referrals";
 
 type Ctx = { tenantId: string; userId: string };
 
@@ -251,6 +252,8 @@ export async function eraseForRequest(
     .returning({ key: attachments.storageKey, deletedAt: attachments.deletedAt });
   for (const f of files) if (!f.deletedAt) objects.push(f.key);
   counts.files = files.length;
+  // M38: their referral link stops working.
+  counts.referralLinks = await eraseReferrer(tx, c, now);
   await tx
     .delete(leadImportRows)
     .where(

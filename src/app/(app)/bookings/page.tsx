@@ -50,6 +50,7 @@ const STAGES = [
 export default async function BookingsPage({ searchParams }: { searchParams: Promise<SP> }) {
   const sp = await searchParams;
   const t = await getTranslations("bookings");
+  const tr = await getTranslations("referrals");
   const today = istDateKey(new Date());
   const list = await load(() =>
     bookingList.run({
@@ -87,6 +88,15 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
           {t(`tabs.${k}`)}
         </Link>
       ))}
+      {list.can.referralRewards ? (
+        <Link
+          href="/leads/referrals"
+          data-testid="bookings-referral-rewards"
+          className="focus-visible:ring-brand-600 text-ink-soft hover:text-brand-900 inline-flex h-10 shrink-0 items-center justify-center rounded-full px-4 text-[13px] font-medium transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        >
+          {tr("bookingsLink")}
+        </Link>
+      ) : null}
     </nav>
   );
 
