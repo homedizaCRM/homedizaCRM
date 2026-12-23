@@ -955,7 +955,8 @@
     "tabs": {
       "dashboard": "Dashboard",
       "builder": "Report builder",
-      "saved": "Saved reports"
+      "saved": "Saved reports",
+      "sources": "Lead sources"
     },
     "period": {
       "label": "Period",
@@ -4926,6 +4927,68 @@
     "design": {
       "title": "Referral rewards (M38)",
       "body": "The lead card (code, link, share), who referred a lead, and a reward row for Accounts."
+    }
+  },
+  "sourceQuality": {
+    "title": "Lead sources",
+    "intro": "Which sources bring buyers who answer, visit and book, for leads that came in during the period.",
+    "periods": {
+      "month": "This month",
+      "quarter": "This quarter",
+      "fy": "This financial year",
+      "last30": "Last 30 days"
+    },
+    "download": "Download CSV",
+    "kpi": {
+      "leads": "Leads",
+      "reached": "Reached",
+      "booked": "Booked",
+      "perBooking": "Ad spend per booking",
+      "ofLeads": "{n} of {total}"
+    },
+    "empty": "No leads came in during this period.",
+    "insightsTitle": "What stands out",
+    "insights": {
+      "best": "{source} turns the most leads into bookings ({value}%).",
+      "cheapest": "{source} has the lowest ad spend per booking ({amount}).",
+      "slow": "{source} leads wait {time} for a first call (half of them longer). Your target is {target} min.",
+      "unreachable": "{value}% of {source} leads were lost because no one could reach them. Check the numbers you get.",
+      "manyNoBookings": "{source} brought {value} leads but no bookings yet.",
+      "spendNoBookings": "{amount} spent on {source} with no bookings from this period's leads."
+    },
+    "cols": {
+      "source": "Source",
+      "subSource": "Campaign or detail",
+      "leads": "Leads",
+      "reached": "Reached",
+      "reachedRate": "Reached %",
+      "onTime": "Called on time %",
+      "median": "First call (median)",
+      "visited": "Visited",
+      "visitRate": "Visit %",
+      "booked": "Booked",
+      "bookRate": "Booking %",
+      "lost": "Lost",
+      "unreachable": "Lost: couldn't reach",
+      "topLost": "Main reason lost",
+      "spend": "Ad spend",
+      "perLead": "Spend per lead",
+      "perBooking": "Spend per booking",
+      "brokerage": "Brokerage"
+    },
+    "funnelLabel": "{reached} reached, {visited} visited, {booked} booked of {leads}",
+    "onTimeLine": "{value}% called on time",
+    "medianLine": "first call {time}",
+    "lostLine": "{lost} lost · main reason: {reason}",
+    "moneyNote": "Ad spend is for the whole months in the period, from Campaigns → Ad spend.",
+    "scopeNote": "Counts cover the leads you can see.",
+    "showLines": "Show campaigns",
+    "hideLines": "Hide campaigns",
+    "export": {
+      "title": "Lead sources {from} to {to}"
+    },
+    "design": {
+      "title": "Lead source quality (M39)"
     }
   }
 }

@@ -20,6 +20,7 @@ import { HandoverSample } from "@/components/team/handover";
 import { DuplicatesSample } from "@/components/leads/duplicates";
 import { WinbackSample } from "@/components/winback/winback";
 import { PriceNewsSample } from "@/components/price-news/price-news";
+import { SourceQualitySample } from "@/components/reports/source-quality";
 import { ReferralsSample } from "@/components/referrals/referrals";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
@@ -708,6 +709,16 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Lead source quality (M39)" id="source-quality">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Reports &rarr; Lead sources: KPI tiles, &ldquo;What stands out&rdquo; lines (brand
+            sparkle for good news, amber icon for a warning, always with words), one-hue bars for
+            booking % and first-call time, a plain table on desktop (no blur) and a card per source
+            on phones. Ad spend columns only for firm-wide viewers.
+          </p>
+          <SourceQualitySample />
         </Section>
 
         <Section title="Referral rewards (M38)" id="referrals">

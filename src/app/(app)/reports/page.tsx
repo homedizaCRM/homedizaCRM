@@ -3,11 +3,13 @@ import { getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/crm/blocks";
 import { HBars } from "@/components/reports/bars";
 import { Dashboard } from "@/components/reports/dashboard";
+import { SourceQuality } from "@/components/reports/source-quality";
 import { ReportActions, ReportBuilder, SavedReports } from "@/components/reports/report-builder";
 import { Card } from "@/components/ui/card";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { load } from "@/server/ops/page";
 import { dashboardQuery, reportOptions, runReportQuery } from "@/server/queries/reports";
+import { sourceQualityQuery } from "@/server/queries/source-quality";
 import { cn } from "@/lib/cn";
 import { formatINR } from "@/lib/format";
 import { reportRowLabel } from "@/lib/report-labels";
@@ -17,7 +19,7 @@ export const metadata = { title: "Reports" };
 
 type SP = Record<string, string | string[] | undefined>;
 const one = (v: string | string[] | undefined) => (typeof v === "string" && v ? v : undefined);
-const TABS = ["dashboard", "builder", "saved"] as const;
+const TABS = ["dashboard", "sources", "builder", "saved"] as const;
 const PERIODS = ["month", "quarter", "fy", "last30"] as const;
 
 export default async function ReportsPage({ searchParams }: { searchParams: Promise<SP> }) {
@@ -55,6 +57,18 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
         {header}
         {nav}
         <SavedReports rows={options.saved} canShare={options.can.share} />
+      </>
+    );
+  }
+
+  if (tab === "sources") {
+    const period = PERIODS.find((p) => p === sp.period) ?? "quarter";
+    const d = await load(() => sourceQualityQuery.run({ period }));
+    return (
+      <>
+        {header}
+        {nav}
+        <SourceQuality d={d} canExport={options.can.exportReport} />
       </>
     );
   }

@@ -50,6 +50,7 @@ changing anything.
 | **M36 Win-back lost leads**       | Lost stages ask why from a short list (over budget, not ready, loan, bought elsewhere, …); 90 days later (the firm picks 30–180) lost leads come back on Leads → Worth another try with units that fit them now and which are new since, unless the reason is one the firm skips; reopen (owner kept, call-back tomorrow), WhatsApp check-in (quiet for 30 days), snooze or drop; a tally of leads reopened and booked this financial year                                                                                                 | **Done** |
 | **M37 Price news**                | Every price change and new unit is kept (unit form, price sheet, upload); Inventory → Price news lists projects with news in the last 30 days (prices down, prices up, new homes); per project, pick what to tell (or announce a price rise on a date), check the message line, and send a WhatsApp marketing template to the open buyers in your list who fit those homes, only with marketing and WhatsApp consent and never twice in 14 days; Today nudges until someone tells buyers; price history on each unit                       | **Done** |
 | **M38 Referral rewards**          | Any buyer gets a 6-letter code and a private link to send friends (copy or share on WhatsApp); a friend who fills the link's form becomes a new lead for the buyer's agent, with consent, and is tagged to the buyer (numbers the firm already knows earn nothing); staff can type a code on a lead; when a referred friend's booking is confirmed the firm's reward (money or a gift, set by the owner) is earned, a cancelled booking cancels it, and Accounts marks it paid; Leads → Referrals shows top referrers, friends and rewards | **Done** |
+| **M39 Lead source quality**       | Reports → Lead sources: for leads that came in during the month, quarter, financial year or last 30 days, per source and campaign: how many were reached and called on time, the median time to the first call, visit and booking rates, what was lost and the main reason, and (owner and admins) ad spend per lead and per booking; plain findings at the top ("₹85,000 spent on Social media with no bookings"); a watermarked, audited CSV download                                                                                    | **Done** |
 
 ## Run it locally
 
@@ -518,6 +519,15 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M39 lead source quality)
+
+1. Sign in as the owner. **Reports → Lead sources**, then **This financial year**.
+2. The tiles show leads, how many were reached, bookings and ad spend per booking. **What stands out** lists plain findings, for example money spent on a source with no bookings, a source whose leads wait too long for a first call, or one where many numbers couldn't be reached.
+3. The two bar charts compare **Booking %** and **First call (median)** by source. The table below breaks each source into its campaigns (for example 99acres and MagicBricks under Property portal), with the main reason leads were lost.
+4. Switch the period (**This month**, **This quarter**, **Last 30 days**). Ad spend comes from **Campaigns → Ad spend**.
+5. **Download CSV** gives the same table, with your name and the time on it (recorded in the audit log).
+6. A manager sees their team's leads; ad spend columns show only to people who see all leads. Agents can't open Reports unless the owner allows it in **Settings → Roles**.
 
 ## What to click (M38 referral rewards)
 
