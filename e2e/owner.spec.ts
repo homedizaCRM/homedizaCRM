@@ -6,7 +6,8 @@ test.describe("owner", () => {
     page,
   }) => {
     const problems = watchConsole(page);
-    await signInToToday(page, "owner@sabarmati.example.com");
+    // The real sign-in form (other tests reuse sessions).
+    await signInToToday(page, "owner@sabarmati.example.com", { fresh: true });
 
     await expect(page.getByRole("heading", { level: 1, name: /Kavya/ })).toBeVisible();
     await expect(page.getByRole("heading", { name: "Projects you sell" })).toBeVisible();

@@ -1051,6 +1051,12 @@ paste the listed environment variables. No terminal is needed. A demo holds fict
 | `pnpm test:isolation`                    | Tenant isolation suite: every action, query and route, plus RLS catalogue checks |
 | `pnpm e2e`                               | Playwright against a production build on port 3100 with `homediza_e2e`           |
 
+**Browser tests and sign-in limits.** Each sample account types its password once per run; later
+tests reuse that session (`signIn` in `e2e/helpers.ts`), and `owner.spec.ts` still tests the real
+sign-in form. A full run makes about 15 password sign-ins (at most 3 per account), well under the
+limits of 10 per account per 15 minutes and 60 per IP per 10 minutes, which are not relaxed for
+tests. New tests can sign in as any sample account without counting how often it was used.
+
 ## Security in one screen
 
 - **Tenant isolation:** Postgres RLS (ENABLE + FORCE) on every business table, driven by

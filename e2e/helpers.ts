@@ -1,6 +1,6 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { expect, type Page } from "@playwright/test";
+import { expect, type Cookie, type Page } from "@playwright/test";
 import { generate } from "otplib";
 import { SEED_DEV_PASSWORD, SEED_TOTP_SECRET } from "../scripts/seed-data";
 
@@ -75,12 +75,48 @@ export async function totpFor(secret: string): Promise<string> {
   return generate({ secret });
 }
 
-/** Sign in with email and password. Leaves the page wherever the app sends it next. */
-export async function signIn(page: Page, email: string, password = SEED_DEV_PASSWORD) {
+/**
+ * Sessions signed in during this run, per email. The suite runs in one worker, so each sample
+ * account types its password once and later tests reuse its session cookies. That keeps a full run
+ * well under the per-account and per-IP sign-in limits (which stay as they are). A worker restarts
+ * after a failure and starts with no saved sessions; a session that stopped working is dropped and
+ * the test signs in again.
+ */
+const sessions = new Map<string, Cookie[]>();
+
+/**
+ * Sign in with email and password. Leaves the page wherever the app sends it next.
+ * With the sample password, a session from an earlier test is reused (the page opens Today);
+ * pass `{ fresh: true }` to test the sign-in form itself.
+ */
+export async function signIn(
+  page: Page,
+  email: string,
+  password = SEED_DEV_PASSWORD,
+  opts: { fresh?: boolean } = {},
+) {
+  const reuse = password === SEED_DEV_PASSWORD && !opts.fresh;
+  const saved = reuse ? sessions.get(email) : undefined;
+  if (saved) {
+    await page.context().clearCookies();
+    await page.context().addCookies(saved);
+    await page.goto("/today");
+    if (new URL(page.url()).pathname === "/today") return;
+    sessions.delete(email);
+    await page.context().clearCookies();
+  }
   await page.goto("/sign-in");
   await page.getByLabel("Work email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Sign in" }).click();
+  if (!reuse) return;
+  // Keep the session once the app has let us in (callers still check where they landed).
+  try {
+    await page.waitForURL((u) => u.pathname !== "/sign-in", { timeout: 15_000 });
+    sessions.set(email, await page.context().cookies());
+  } catch {
+    // Not signed in: nothing to keep; the caller's own checks report why.
+  }
 }
 
 /** Create a new account from the sign-up page. */
@@ -99,8 +135,8 @@ export async function signUp(
 
 /** Sign in and pass the 2FA step with the seed TOTP secret. */
 /** Sign in and land on Today. Two-step sign-in is parked (MFA_MODE=off, ADR 0015): no code step. */
-export async function signInToToday(page: Page, email: string) {
-  await signIn(page, email);
+export async function signInToToday(page: Page, email: string, opts: { fresh?: boolean } = {}) {
+  await signIn(page, email, SEED_DEV_PASSWORD, opts);
   await page.waitForURL((u) => u.pathname === "/today");
 }
 
