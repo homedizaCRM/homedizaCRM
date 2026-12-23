@@ -40,11 +40,13 @@ import {
   tenantSettings,
   towers,
   units,
+  resaleDeals,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { bookingScope, can, type PolicySubject } from "@/server/policy";
 import { markQuotesBooked } from "./quotes";
 import { resolvePaymentStage } from "./construction";
+import { DEAL_SIDE_CAP, invoicedForDeal } from "./resale";
 import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
 import { mandateRateFor } from "./mandates";
@@ -283,7 +285,7 @@ export async function markLeadWon(
   ctx: Subject,
   actor: AuditActor,
   leadId: string,
-  via: "booking" | "lease" = "booking",
+  via: "booking" | "lease" | "resale" = "booking",
 ) {
   const [l] = await tx.select().from(leads).where(eq(leads.id, leadId));
   if (!l || l.closedAt) return;
@@ -1002,6 +1004,14 @@ export async function getInvoice(tx: Tx, ctx: Subject, invoiceId: string) {
         .where(eq(leases.id, inv.leaseId));
       if (!l) throw new NotFoundError();
       await getVisibleOwner(tx, ctx, l.ownerId);
+    } else if (inv.resaleDealId) {
+      // M46: through the resale deal's seller.
+      const [d] = await tx
+        .select({ ownerId: resaleDeals.ownerId })
+        .from(resaleDeals)
+        .where(eq(resaleDeals.id, inv.resaleDealId));
+      if (!d) throw new NotFoundError();
+      await getVisibleOwner(tx, ctx, d.ownerId);
     } else throw new NotFoundError();
   }
   return inv;
@@ -1044,6 +1054,15 @@ export async function saveInvoiceDraft(
     const [l] = await tx.select().from(leases).where(eq(leases.id, inv.leaseId));
     const cap = l?.[LEASE_SIDE_CAP[inv.leaseSide]];
     const billed = await invoicedForLease(tx, inv.leaseId, inv.leaseSide, inv.id);
+    if (cap !== undefined && billed + taxable > cap)
+      throw new ValidationError(
+        `That is more than the brokerage left to bill (${formatINR(cap - billed)}).`,
+      );
+  }
+  if (inv.resaleDealId && inv.resaleSide) {
+    const [d] = await tx.select().from(resaleDeals).where(eq(resaleDeals.id, inv.resaleDealId));
+    const cap = d?.[DEAL_SIDE_CAP[inv.resaleSide]];
+    const billed = await invoicedForDeal(tx, inv.resaleDealId, inv.resaleSide, inv.id);
     if (cap !== undefined && billed + taxable > cap)
       throw new ValidationError(
         `That is more than the brokerage left to bill (${formatINR(cap - billed)}).`,

@@ -28,6 +28,7 @@ import { ReferralsSample } from "@/components/referrals/referrals";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
+import { ResaleSample } from "@/components/inventory/resale";
 import { PaymentStateChip } from "@/components/buyer/buyer-view";
 import { PayoutStatusChip, RegistrationChip } from "@/components/channel/channel-partners";
 import { InventorySamples } from "@/components/design/inventory-samples";
@@ -898,6 +899,17 @@ export default async function DesignPage() {
               }}
             />
           </div>
+        </Section>
+
+        <Section title="Resale offers and deals (M46)" id="resale">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Offer chips (sky open, amber countered, emerald accepted, rose declined, neutral
+            withdrawn) on the buyer&apos;s lead and the flat&apos;s page; deal chips (amber token,
+            violet agreement, emerald registered, rose cancelled). The deal page has a three-step
+            stepper (brand-50 once reached), a title-papers checklist with 40px rows and brokerage
+            cards for the seller&apos;s and buyer&apos;s side, each with its own invoice button.
+          </p>
+          <ResaleSample />
         </Section>
 
         <Section title="Construction progress (M45)" id="construction">

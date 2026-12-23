@@ -45,6 +45,7 @@ import { normalizeEmail, normalizePhone } from "@/lib/phone";
 import { uuidv7 } from "@/lib/uuid";
 import { freeText } from "@/lib/validation";
 import { eraseEoiNotes } from "./eoi";
+import { eraseResaleText } from "./resale";
 import { erasePossessionText } from "./possession";
 import { eraseReferrer } from "./referrals";
 
@@ -260,6 +261,8 @@ export async function eraseForRequest(
   counts.snagsCleared = ids.length ? await erasePossessionText(tx, ids) : 0;
   // M43: notes on their pre-launch EOIs.
   counts.eoiNotes = await eraseEoiNotes(tx, ids);
+  // M46: notes on their resale offers and deals (as buyer).
+  counts.resaleNotes = await eraseResaleText(tx, ids, null);
   await tx
     .delete(leadImportRows)
     .where(
@@ -374,6 +377,8 @@ export async function eraseForRequest(
 
   // As a landlord: lease notes about their homes go too.
   await tx.update(leases).set({ notes: null, endReason: null }).where(eq(leases.ownerId, c));
+  // M46: and notes on resale deals and offers for their flats.
+  await eraseResaleText(tx, [], c);
   // M30: and their homes come off the portals.
   await pauseOwnerListings(tx, c, now);
 

@@ -450,7 +450,17 @@
       "eoiRecorded": "EOI {queue} for {project}",
       "eoiRefunded": "EOI {queue} for {project} refunded",
       "eoiConverted": "EOI {queue} for {project} booked as {unit}",
-      "demandRaised": "Demand raised: {label} ({amount}) due {date}, as {stage} is done"
+      "demandRaised": "Demand raised: {label} ({amount}) due {date}, as {stage} is done",
+      "resaleOffer": "Offer of {amount} on {unit}",
+      "resaleCounter": "Owner countered at {amount} on {unit}",
+      "resaleAccepted": "Offer of {amount} accepted on {unit}",
+      "resaleDeclined": "Offer on {unit} declined",
+      "resaleWithdrawn": "Offer on {unit} withdrawn",
+      "resaleSoldOther": "{unit} went to another buyer",
+      "resaleDeal": "Resale deal started on {unit} at {amount}",
+      "resaleAgreement": "Agreement signed for {unit}",
+      "resaleRegistered": "Sale of {unit} registered",
+      "resaleCancelled": "Resale deal on {unit} cancelled"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -1148,7 +1158,8 @@
       "mandates": "Mandates",
       "partners": "Partner inventory",
       "developers": "Developers",
-      "portals": "Portals"
+      "portals": "Portals",
+      "resale": "Resale deals"
     },
     "addProject": "Add project",
     "editProject": "Edit project",
@@ -3660,6 +3671,11 @@
         "received": "Paid on",
         "tdsAmount": "TDS"
       }
+    },
+    "resale": "Resale deal",
+    "resaleSide": {
+      "seller": "Resale · seller's side",
+      "buyer": "Resale · buyer's side"
     }
   },
   "team": {
@@ -5596,6 +5612,146 @@
       "done": "Done {date}",
       "planned": "Planned {date}",
       "waits": "Due when {stage} is done"
+    }
+  },
+  "resale": {
+    "offerStatus": {
+      "open": "Open",
+      "countered": "Countered",
+      "accepted": "Accepted",
+      "declined": "Declined",
+      "withdrawn": "Withdrawn"
+    },
+    "dealStatus": {
+      "token": "Token paid",
+      "agreement": "Agreement signed",
+      "registered": "Registered",
+      "cancelled": "Cancelled"
+    },
+    "papers": {
+      "title_chain": "Title chain (previous sale deeds)",
+      "index_ii": "Index II",
+      "share_certificate": "Society share certificate",
+      "society_noc": "Society NOC for transfer",
+      "loan_closure": "Seller's loan closure letter",
+      "property_tax": "Property tax and maintenance paid",
+      "encumbrance": "Encumbrance / title search report"
+    },
+    "below": "{pct}% below asking",
+    "above": "{pct}% above asking",
+    "counterLine": "Owner's counter: {amount}",
+    "openDeal": "Open deal",
+    "papersDone": "{n} of {total} papers",
+    "sellerLine": "Seller: {name}",
+    "buyerLine": "Buyer: {name}",
+    "tokenLine": "Token {amount} · {date}",
+    "subtitle": "Offers from buyers on owners' flats, and the deals that come out of them: token, agreement, registration, title papers and brokerage from both sides.",
+    "deals": "Deals",
+    "dealsHint": "Each accepted offer that became a deal. The flat stays blocked until it is registered or the deal is cancelled.",
+    "noDeals": "No resale deals yet. Accept an offer on a resale flat, then start the deal.",
+    "offers": "Offers waiting",
+    "offersHint": "Live offers on resale flats, and accepted ones waiting for a deal.",
+    "noOffers": "No live offers right now.",
+    "kpi": {
+      "liveOffers": "Live offers",
+      "running": "Deals running",
+      "runningValue": "Value in progress",
+      "brokerage": "Brokerage agreed"
+    },
+    "col": {
+      "flat": "Flat",
+      "parties": "Seller and buyer",
+      "price": "Price",
+      "brokerage": "Brokerage",
+      "status": "Status"
+    },
+    "lead": {
+      "title": "Resale offers",
+      "add": "Make offer",
+      "none": "No offers yet.",
+      "madeOn": "Offered {date}",
+      "validTill": "valid till {date}",
+      "takeCounter": "Take counter",
+      "withdraw": "Withdraw"
+    },
+    "unit": {
+      "title": "Offers",
+      "subtitle": "What buyers have offered for this flat. Counter, accept or decline for the owner.",
+      "none": "No offers on this flat yet. Agents make offers from the buyer's lead page.",
+      "otherBuyer": "Another agent's buyer",
+      "decline": "Decline",
+      "counter": "Counter",
+      "accept": "Accept",
+      "startDeal": "Start deal"
+    },
+    "form": {
+      "offerTitle": "Make an offer",
+      "flat": "Flat",
+      "amount": "Offer amount",
+      "asking": "Asking {amount}",
+      "validTill": "Valid till",
+      "note": "Note",
+      "notePlaceholder": "e.g. Loan pre-approved, can pay 30% in a month",
+      "send": "Record offer",
+      "counterTitle": "Counter an offer of {amount}",
+      "counter": "Owner's price",
+      "counterHint": "Must be more than the buyer's offer.",
+      "sendCounter": "Send counter",
+      "dealTitle": "Start deal · {unit}",
+      "dealHint": "The flat is blocked for this buyer, other offers on it are declined and the lead is marked won.",
+      "price": "Agreed price",
+      "token": "Token paid",
+      "tokenOn": "Token paid on",
+      "agreementOn": "Agreement (banakhat) signed on",
+      "agreementHint": "Leave empty if it is not signed yet.",
+      "registrationOn": "Registration on",
+      "plannedHint": "Planned or actual day.",
+      "brokerageSeller": "Brokerage from seller",
+      "brokerageBuyer": "Brokerage from buyer",
+      "notes": "Notes",
+      "startDeal": "Start deal"
+    },
+    "deal": {
+      "asked": "Owner asked {amount}",
+      "agent": "Agent {name}",
+      "edit": "Edit deal",
+      "steps": "Deal steps",
+      "notYet": "Not yet",
+      "cancelledLine": "Cancelled on {date}: {reason}",
+      "to": {
+        "agreement": "Agreement signed",
+        "registered": "Sale registered"
+      },
+      "toHint": {
+        "agreement": "Record the day the sale agreement (banakhat) was signed.",
+        "registered": "Record the day the sale deed was registered. The flat is marked sold."
+      },
+      "onDay": "On",
+      "save": "Save",
+      "cancel": "Cancel deal",
+      "cancelTitle": "Cancel this deal",
+      "cancelHint": "The flat goes back on the market. Invoices already raised stay as they are.",
+      "reason": "Reason",
+      "reasonPlaceholder": "e.g. Loan not sanctioned",
+      "cancelConfirm": "Cancel deal",
+      "parties": "Deal",
+      "seller": "Seller",
+      "buyer": "Buyer",
+      "token": "Token",
+      "flat": "Flat",
+      "papers": "Title papers",
+      "papersHint": "Tick each paper once you have checked it. Tick again to undo.",
+      "brokerage": "Brokerage",
+      "brokerageHint": "Billed on its own GST invoice to each side.",
+      "side": {
+        "seller": "From seller",
+        "buyer": "From buyer"
+      },
+      "left": "{amount} still to bill",
+      "billed": "Fully invoiced",
+      "noneAgreed": "None agreed",
+      "invoice": "Create invoice",
+      "draft": "Draft"
     }
   }
 }

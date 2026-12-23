@@ -57,6 +57,7 @@ changing anything.
 | **M43 Pre-launch EOI**            | For a project before launch: open an EOI window (usual token, launch date), record a buyer's refundable token and wishes (BHK, tower, floor, budget) from their lead page with the next queue number and a printable acknowledgement; on launch day allot flats in queue order (best-matching free flats first, "out of turn" when needed), which books the flat with the token as the first payment; refund tokens of buyers who drop out                                                                                                 | **Done** |
 | **M44 Telecaller calling queue**  | **Calling** shows one buyer at a time from your own open leads: call-backs that are due, then new enquiries nobody has spoken to, then unanswered buyers to try again (after a gap, up to a few tries), then quiet buyers with no plan. Call, pick how it went, book a call-back in one tap, and the next buyer loads; skip for later or tomorrow. Your calls today on the side; managers see everyone's calls today and set the retry rules                                                                                               | **Done** |
 | **M45 Construction progress**     | Each project has a **Construction** tab: stages in order for the whole project or one tower, a progress bar, and site updates with up to six photos. Link an installment on a booking to a stage and leave its date empty; when the stage is marked done it falls due after the firm's days (15 by default), the buyer's lead says "Demand raised", payment reminders take over and the booking offers a **Demand letter** PDF. Buyers see the stages and the updates you share on their page.                                             |
+| **M46 Resale offers and deals**   | Agents record a buyer's **offer** on an owner's resale flat from the buyer's lead. The owner's side counters, accepts or declines it on the flat's page. An accepted offer becomes a **deal**: agreed price, token, agreement (banakhat) and registration, a seven-item title-papers checklist, and brokerage agreed from the seller and the buyer, each billed on its own GST invoice. The flat goes from available to blocked to sold; cancelling puts it back on the market. **Inventory → Resale deals** lists everything.             |
 
 ## Run it locally
 
@@ -525,6 +526,20 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M46 resale offers and deals)
+
+Sign in as the owner (`owner@sabarmati.example.com`).
+
+1. **Inventory → Resale deals.** One deal is running (Satyam Skyline D-503, agreement signed) and two buyers have offered on Shivalik Greens B-402; the owner has countered one at ₹75 L.
+2. Click **B-402** under **Offers waiting**. On the flat's page, the **Offers** card shows each offer, how far it is below the asking price, and **Decline**, **Counter** and **Accept**. Buyers of leads you can't see show as "Another agent's buyer".
+3. Click **Accept** on the open offer, then **Start deal**. Fill in the token (e.g. 1.5 L) and save. Brokerage from each side starts at 1% of the price; change it if you agreed something else. The other buyer's offer is declined, the flat is blocked and the buyer's lead is marked won.
+4. On the deal page, tick the **Title papers** as you check them (Index II, share certificate, society NOC and so on).
+5. Click **Agreement signed**, then **Sale registered**, picking the day each happened. After registration the flat is marked sold.
+6. Under **Brokerage**, click **Create invoice** for the seller's side, then for the buyer's side. Each opens a draft GST invoice; issue it as usual. Brokerage still to bill also shows in **Bookings → Collections**.
+7. To make an offer: open a buyer's lead, click **Make offer** on the **Resale offers** card, pick the flat and type the amount (e.g. "73 L"). If the owner counters, **Take counter** on the same card accepts it for the buyer. **Withdraw** pulls an offer back.
+
+A deal fell through? **Cancel deal** with a reason puts the flat back on the market. Invoices already raised stay as they are.
 
 ## What to click (M45 construction progress)
 

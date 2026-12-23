@@ -18,6 +18,7 @@ import {
   towers,
   units,
   users,
+  resaleDeals,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import type { PolicySubject } from "@/server/policy";
@@ -208,7 +209,43 @@ async function unbilled(tx: Tx, ctx: Subject) {
         leftPaise: left,
       })),
   );
+  // M46: resale deals' brokerage, seller's and buyer's side.
+  const dealInvoiced = (side: "seller" | "buyer") =>
+    sql<string>`(select coalesce(sum(i.taxable_paise), 0)::text from invoices i where i.resale_deal_id = "resale_deals"."id" and i.resale_side = ${side} and i.status <> 'cancelled')`;
+  const rd = await tx
+    .select({
+      id: resaleDeals.id,
+      tokenOn: resaleDeals.tokenOn,
+      seller: resaleDeals.brokerageSellerPaise,
+      buyer: resaleDeals.brokerageBuyerPaise,
+      sellerInvoiced: dealInvoiced("seller"),
+      buyerInvoiced: dealInvoiced("buyer"),
+      society: units.society,
+      unitNumber: units.unitNumber,
+    })
+    .from(resaleDeals)
+    .innerJoin(units, eq(units.id, resaleDeals.unitId))
+    .where(ne(resaleDeals.status, "cancelled"))
+    .orderBy(asc(resaleDeals.tokenOn))
+    .limit(300);
+  const resaleRows = rd.flatMap((r) =>
+    (
+      [
+        ["seller", r.seller - big(r.sellerInvoiced)],
+        ["buyer", r.buyer - big(r.buyerInvoiced)],
+      ] as const
+    )
+      .filter(([, left]) => left > 0n)
+      .map(([side, left]) => ({
+        dealId: r.id,
+        side,
+        tokenOn: r.tokenOn,
+        unit: [r.society, r.unitNumber].filter(Boolean).join(" · "),
+        leftPaise: left,
+      })),
+  );
   return {
+    resale: resaleRows,
     bookings: b.map((r) => ({
       bookingId: r.id,
       bookedOn: r.bookedOn,
@@ -297,7 +334,8 @@ export async function collectionsView(tx: Tx, ctx: Subject, now = new Date()) {
   const toBill = await unbilled(tx, ctx);
   const unbilledPaise =
     toBill.bookings.reduce((s, b) => s + b.leftPaise, 0n) +
-    toBill.leases.reduce((s, l) => s + l.leftPaise, 0n);
+    toBill.leases.reduce((s, l) => s + l.leftPaise, 0n) +
+    toBill.resale.reduce((s, r) => s + r.leftPaise, 0n);
   return {
     today,
     totals,

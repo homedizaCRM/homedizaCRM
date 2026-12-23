@@ -33,6 +33,8 @@ import {
   dataRequests,
   tenantSettings,
   units,
+  resaleDeals,
+  resaleOffers,
 } from "@/server/db/schema";
 import { deleteObject } from "@/server/storage";
 import { DATA_REQUEST_KEEP_MONTHS } from "@/lib/data-requests";
@@ -55,6 +57,8 @@ export type SweepResult = {
   invitesDeleted: number;
   leadsPurged: number;
   leasesDeleted: number;
+  resaleOffersDeleted: number;
+  resaleDealsDeleted: number;
   dataRequestsDeleted: number;
   contactsPurged: number;
   importRowsDeleted: number;
@@ -126,6 +130,34 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       )
       .returning({ id: leases.id });
 
+    // Resale (M46): offers closed, and deals cancelled or registered, longer ago than the firm keeps
+    // closed leads; a deal billed on a GST invoice stays with the invoice.
+    const cut = istDateKey(closedCutoff);
+    const oldOffers = await tx
+      .delete(resaleOffers)
+      .where(
+        and(
+          inArray(resaleOffers.status, ["declined", "withdrawn"]),
+          sql`coalesce(${resaleOffers.decidedOn}, ${resaleOffers.offeredOn}) < ${cut}`,
+        ),
+      )
+      .returning({ id: resaleOffers.id });
+    const oldDeals = await tx
+      .delete(resaleDeals)
+      .where(
+        and(
+          inArray(resaleDeals.status, ["cancelled", "registered"]),
+          sql`coalesce(${resaleDeals.cancelledOn}, ${resaleDeals.registrationOn}, ${resaleDeals.tokenOn}) < ${cut}`,
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(invoices)
+              .where(eq(invoices.resaleDealId, resaleDeals.id)),
+          ),
+        ),
+      )
+      .returning({ id: resaleDeals.id });
+
     // Leads: deleted/merged more than 30 days ago, or closed (won/lost) longer than the firm keeps them.
     const purge = await tx
       .select({ id: leads.id })
@@ -150,6 +182,13 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
               .select({ one: sql`1` })
               .from(leases)
               .where(eq(leases.leadId, leads.id)),
+          ),
+          // So does a buyer's lead while a resale deal that is still kept refers to it (M46).
+          notExists(
+            tx
+              .select({ one: sql`1` })
+              .from(resaleDeals)
+              .where(eq(resaleDeals.leadId, leads.id)),
           ),
         ),
       );
@@ -201,6 +240,12 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
                   .select({ one: sql`1` })
                   .from(leases)
                   .where(eq(leases.ownerId, contacts.id)),
+              ),
+              notExists(
+                tx
+                  .select({ one: sql`1` })
+                  .from(resaleDeals)
+                  .where(eq(resaleDeals.ownerId, contacts.id)),
               ),
             ),
           ),
@@ -324,6 +369,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
       invitesDeleted: removed.length,
       leadsPurged: ids.length,
       leasesDeleted: oldLeases.length,
+      resaleOffersDeleted: oldOffers.length,
+      resaleDealsDeleted: oldDeals.length,
       contactsPurged: orphans.length,
       importRowsDeleted: rows.length,
       filesDeleted,

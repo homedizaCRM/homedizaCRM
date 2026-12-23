@@ -58,6 +58,7 @@ import {
   userMfa,
   bookings,
   constructionStages,
+  resaleOffers,
   commissionRules,
   invoices,
   invoiceFollowups,
@@ -127,6 +128,13 @@ import {
 } from "@/server/domain/possession";
 import { recordEoi, refundEoi } from "@/server/domain/eoi";
 import { completeStage, saveStage, saveUpdate } from "@/server/domain/construction";
+import {
+  advanceDeal,
+  makeOffer,
+  respondToOffer,
+  setPaper,
+  startDeal,
+} from "@/server/domain/resale";
 import { financialYear, istDateKey } from "@/lib/format";
 import { parsePercent } from "@/lib/pricing";
 import {
@@ -2304,6 +2312,205 @@ async function seedConstruction() {
 }
 
 /**
+ * M46: offers and a deal on the owners' resale flats. On the first flat two buyers have offered
+ * and the owner countered one; on the second an offer was accepted, the token paid five days ago
+ * and the agreement signed, with two title papers checked.
+ */
+async function seedResale() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const owner = {
+    userId: ownerId,
+    tenantId,
+    role: "owner" as Role,
+    teamIds: [] as string[],
+    permissions: resolvePermissions("owner", [], []),
+  };
+  const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: resaleOffers.id }).from(resaleOffers).limit(1);
+    if (has) return false;
+    // The early sample resale flat (M5) predates owners: give it one of the sample owners.
+    const [seller] = await tx
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(isNotNull(contacts.ownerSince))
+      .orderBy(asc(contacts.createdAt))
+      .limit(1);
+    if (seller)
+      await tx
+        .update(units)
+        .set({ ownerId: seller.id })
+        .where(and(eq(units.listingKind, "resale"), isNull(units.ownerId)));
+    // A flat of the same owner with a deal running, so the older sample flats stay on the market.
+    const sellerId = seller?.id;
+    if (!sellerId) return false;
+    const dealFlat = uuidv7();
+    await tx.insert(units).values({
+      id: dealFlat,
+      tenantId,
+      listingKind: "resale",
+      unitNumber: "D-503",
+      society: "Satyam Skyline",
+      locality: "Gota",
+      city: "Ahmedabad",
+      floor: 5,
+      bhk: 3,
+      propertyType: "apartment",
+      carpetSqft: 1280,
+      pricePaise: parseINR("92 L"),
+      ageYears: 4,
+      ownerId: sellerId,
+      createdBy: ownerId,
+    });
+    const [offerFlat] = await tx
+      .select({ id: units.id, pricePaise: units.pricePaise })
+      .from(units)
+      .where(and(eq(units.listingKind, "resale"), eq(units.unitNumber, "B-402")))
+      .limit(1);
+    if (!offerFlat?.pricePaise) return false;
+    // Three buyers of their own, looking to buy a resale flat.
+    const pipeline = await ensureDefaultPipeline(tx, tenantId);
+    const stage = pipeline.stages.find((x) => x.category === "open")!;
+    const buyers: { id: string }[] = [];
+    for (const [name, phone] of [
+      ["Kunal Trivedi", "9825077101"],
+      ["Pooja Raval", "9825077102"],
+      ["Harsh Dave", "9825077103"],
+    ] as const) {
+      const e164 = normalizePhone(phone)!;
+      const contactId = await insertContact(tx, tenantId, ownerId, {
+        name,
+        phone: e164,
+        altPhone: null,
+        email: null,
+        pan: null,
+        aadhaarLast4: null,
+        language: null,
+        city: "Ahmedabad",
+      });
+      await recordConsents(
+        tx,
+        tenantId,
+        contactId,
+        ownerId,
+        { source: "walk_in", purposes: ["servicing"] },
+        { via: "seed" },
+      );
+      const leadId = uuidv7();
+      await tx.insert(leads).values({
+        id: leadId,
+        tenantId,
+        contactId,
+        pipelineId: pipeline.id,
+        stageId: stage.id,
+        ownerId,
+        createdBy: ownerId,
+        source: "walk_in",
+        purpose: "buy",
+        budgetMinPaise: parseINR("65 L"),
+        budgetMaxPaise: parseINR("95 L"),
+        bhk: [3],
+        propertyTypes: ["apartment"],
+        localities: ["Chandkheda", "Gota"],
+        possessionTimeline: "immediate",
+      });
+      await record(tx, actor, {
+        action: "contact.create",
+        entityType: "contact",
+        entityId: contactId,
+        after: { name, phone: maskPhone(e164) },
+      });
+      await record(tx, actor, {
+        action: "lead.create",
+        entityType: "lead",
+        entityId: leadId,
+        after: { source: "walk_in" },
+      });
+      buyers.push({ id: leadId });
+    }
+    const flats = [offerFlat, { id: dealFlat, pricePaise: parseINR("92 L") }];
+    const [a, b] = flats as [
+      { id: string; pricePaise: bigint },
+      { id: string; pricePaise: bigint },
+    ];
+    const lakh = 100_000_00n;
+    const now = new Date();
+    const today = istDateKey(now);
+    const pct = (p: bigint, n: bigint) => ((p * n) / 100n / lakh) * lakh;
+    // Flat 1: two live offers, one countered.
+    const o1 = await makeOffer(
+      tx,
+      owner,
+      actor,
+      {
+        unitId: a.id,
+        leadId: buyers[0]!.id,
+        amount: pct(a.pricePaise, 92n),
+        validTill: addDays(today, 7),
+        note: "Home loan pre-approved; can pay 25% within a month.",
+      },
+      now,
+    );
+    await respondToOffer(
+      tx,
+      owner,
+      actor,
+      { offerId: o1.id, answer: "counter", counter: pct(a.pricePaise, 97n) },
+      now,
+    );
+    await makeOffer(
+      tx,
+      owner,
+      actor,
+      { unitId: a.id, leadId: buyers[1]!.id, amount: pct(a.pricePaise, 88n), validTill: null },
+      now,
+    );
+    // Flat 2: accepted, token paid, agreement signed.
+    const o3 = await makeOffer(
+      tx,
+      owner,
+      actor,
+      { unitId: b.id, leadId: buyers[2]!.id, amount: pct(b.pricePaise, 95n), validTill: null },
+      now,
+    );
+    await respondToOffer(tx, owner, actor, { offerId: o3.id, answer: "accept" }, now);
+    const price = pct(b.pricePaise, 95n);
+    const deal = await startDeal(
+      tx,
+      owner,
+      actor,
+      {
+        offerId: o3.id,
+        price,
+        token: lakh,
+        tokenOn: addDays(today, -5),
+        agreementOn: null,
+        brokerageSeller: price / 100n,
+        brokerageBuyer: price / 100n,
+        notes: "Seller's HDFC loan to be closed before registration.",
+      },
+      now,
+    );
+    for (const paper of ["index_ii", "share_certificate"] as const)
+      await setPaper(tx, owner, actor, { dealId: deal.id, paper, doneOn: addDays(today, -3) }, now);
+    await advanceDeal(tx, owner, actor, { dealId: deal.id, on: addDays(today, -2) }, now);
+    // Back-date the offers so the story reads in order.
+    await tx
+      .update(resaleOffers)
+      .set({ offeredOn: addDays(today, -8), decidedOn: addDays(today, -6) })
+      .where(eq(resaleOffers.id, o3.id));
+    await tx
+      .update(resaleOffers)
+      .set({ offeredOn: addDays(today, -3) })
+      .where(ne(resaleOffers.id, o3.id));
+    return true;
+  });
+  if (made)
+    console.log("Added resale samples (two offers on one flat, a deal at agreement on another).");
+}
+
+/**
  * M43: Riverfront Residency is pre-launch and taking EOIs (usual token ₹2 L, launch in 20 days).
  * Four buyers are in the queue; one took the token back.
  */
@@ -4272,6 +4479,7 @@ async function main() {
     await seedEoi();
     await seedCallQueue();
     await seedConstruction();
+    await seedResale();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -4468,6 +4676,7 @@ async function main() {
   await seedEoi();
   await seedCallQueue();
   await seedConstruction();
+  await seedResale();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

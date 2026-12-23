@@ -8,6 +8,8 @@ import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-pane
 import { ReasonChips, ScoreRing } from "@/components/matching/lead-matches";
 import { ListingCard } from "@/components/inventory/portals";
 import { UnitPriceHistory } from "@/components/price-news/price-news";
+import { UnitOffersCard } from "@/components/inventory/resale";
+import { unitOffersQuery } from "@/server/queries/resale";
 import { load } from "@/server/ops/page";
 import { unitListing } from "@/server/queries/portal-listings";
 import { customPanel } from "@/server/queries/custom-fields";
@@ -19,6 +21,7 @@ import {
   formatPriceRange,
   formatRent,
   formatRentRange,
+  istDateKey,
 } from "@/lib/format";
 import { isUuid } from "@/lib/uuid";
 
@@ -36,6 +39,10 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
   const ti = await getTranslations("inventory");
   const u = d.unit;
   const rental = u.listingKind === "rental";
+  const offers =
+    u.listingKind === "resale" && u.ownerId && d.can.owners
+      ? await load(() => unitOffersQuery.run({ unitId: id }))
+      : null;
   const title = [
     u.projectName ?? u.society,
     u.towerName ? `${u.towerName} · ${u.unitNumber}` : u.unitNumber,
@@ -89,6 +96,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
         </span>
       </div>
       {rental ? null : <UnitPriceHistory items={d.priceHistory} />}
+      {offers ? <UnitOffersCard d={offers} today={istDateKey(new Date())} /> : null}
       {listing ? <ListingCard d={listing} /> : null}
       {custom ? <CustomFieldsPanel entity="unit" id={id} data={custom} className="mb-6" /> : null}
       {!d.can.leads ? (

@@ -92,6 +92,8 @@ import {
   callQueueSkips,
   constructionStages,
   constructionUpdates,
+  resaleDeals,
+  resaleOffers,
   referrals,
   referrers,
   priceAlertRecipients,
@@ -477,6 +479,68 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       rentPaise: 25_000_00n,
       depositPaise: 1_00_000_00n,
       ownerId: ownerContactId,
+    });
+    // M46: a resale flat of the same owner with a live offer from the lead; a second flat with an
+    // accepted offer and a deal running.
+    const resaleUnitId = uuidv7();
+    const resaleUnit2 = uuidv7();
+    for (const [id, n] of [
+      [resaleUnitId, "S1"],
+      [resaleUnit2, "S2"],
+    ] as const)
+      await tx.insert(units).values({
+        id,
+        tenantId,
+        listingKind: "resale",
+        unitNumber: `${marker}-${n}`,
+        bhk: 3,
+        society: `${marker} Society`,
+        locality: `${marker}nagar`,
+        pricePaise: 90_00_000_00n,
+        ownerId: ownerContactId,
+        status: n === "S2" ? "blocked" : "available",
+      });
+    const resaleOfferId = uuidv7();
+    const resaleAcceptedOfferId = uuidv7();
+    await tx.insert(resaleOffers).values([
+      {
+        id: resaleOfferId,
+        tenantId,
+        unitId: resaleUnitId,
+        leadId,
+        amountPaise: 85_00_000_00n,
+        note: `${marker} offer note`,
+        offeredOn: "2026-12-01",
+        createdBy: owner.userId,
+      },
+      {
+        id: resaleAcceptedOfferId,
+        tenantId,
+        unitId: resaleUnit2,
+        leadId,
+        amountPaise: 88_00_000_00n,
+        status: "accepted",
+        offeredOn: "2026-11-20",
+        decidedOn: "2026-11-22",
+        createdBy: owner.userId,
+      },
+    ]);
+    const resaleDealId = uuidv7();
+    await tx.insert(resaleDeals).values({
+      id: resaleDealId,
+      tenantId,
+      unitId: resaleUnit2,
+      ownerId: ownerContactId,
+      leadId,
+      offerId: resaleAcceptedOfferId,
+      agentId: owner.userId,
+      pricePaise: 88_00_000_00n,
+      tokenPaise: 1_00_000_00n,
+      tokenOn: "2026-11-25",
+      brokerageSellerPaise: 88_000_00n,
+      brokerageBuyerPaise: 88_000_00n,
+      notes: `${marker} deal note`,
+      createdBy: owner.userId,
     });
     const leaseId = uuidv7();
     await tx.insert(leases).values({
@@ -1290,6 +1354,10 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       constructionStageId,
       constructionUpdateId,
       constructionPhotoId,
+      resaleUnitId,
+      resaleOfferId,
+      resaleAcceptedOfferId,
+      resaleDealId,
       membershipId,
       teamId,
       inviteId,

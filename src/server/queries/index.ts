@@ -43,3 +43,4 @@ import "./possession";
 import "./eoi";
 import "./call-queue";
 import "./construction";
+import "./resale";

@@ -325,7 +325,9 @@ export function InvoiceDraftEditor({ d, today }: { d: InvoiceDetail; today: stri
                       ? `/bookings/${inv.bookingId}`
                       : inv.leaseId
                         ? "/inventory?tab=leases"
-                        : "/bookings?tab=invoices",
+                        : inv.resaleDealId
+                          ? `/inventory/resale/${inv.resaleDealId}`
+                          : "/bookings?tab=invoices",
                   ),
               );
           }}

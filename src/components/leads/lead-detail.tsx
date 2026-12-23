@@ -23,6 +23,8 @@ import type { LeadReferralData } from "@/server/queries/referrals";
 import { LeadReferralCard } from "@/components/referrals/referrals";
 import { LeadEoisCard } from "@/components/inventory/eoi";
 import type { LeadEoisData } from "@/server/queries/eoi";
+import { LeadOffersCard } from "@/components/inventory/resale";
+import type { LeadOffersData } from "@/server/queries/resale";
 import { LeadRegistrationNote } from "@/components/channel/channel-partners";
 import type { LeadRegistration } from "@/server/queries/channel-partners";
 import {
@@ -59,9 +61,11 @@ export function LeadDetailView({
   pulse,
   referral,
   eoi,
+  offers,
 }: {
   /** M43: the buyer's pre-launch EOIs (and the projects taking them), with today's IST date. */
   eoi?: { data: LeadEoisData; today: string };
+  offers?: LeadOffersData;
   /** M38: the buyer's referral code and link, and who referred them. */
   referral?: LeadReferralData;
   /** M27: the lead's score and its reasons. */
@@ -224,6 +228,9 @@ export function LeadDetailView({
           <LeadBookingsCard d={d} />
           {quotes ? <LeadQuotesCard leadId={d.lead.id} q={quotes} /> : null}
           {eoi ? <LeadEoisCard leadId={d.lead.id} d={eoi.data} today={eoi.today} /> : null}
+          {offers && eoi ? (
+            <LeadOffersCard leadId={d.lead.id} d={offers} today={eoi.today} />
+          ) : null}
           {referral ? (
             <LeadReferralCard leadId={d.lead.id} name={d.contact.name} data={referral} />
           ) : null}

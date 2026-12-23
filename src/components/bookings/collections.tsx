@@ -277,7 +277,9 @@ export function CollectionsBoard({ data }: { data: CollectionsData }) {
 
       <Section title={t("unbilledTitle")} icon={FileText} testId="collections-unbilled">
         <p className="text-ink-soft -mt-1 mb-3 text-[14px]">{t("unbilledBody")}</p>
-        {!data.unbilled.bookings.length && !data.unbilled.leases.length ? (
+        {!data.unbilled.bookings.length &&
+        !data.unbilled.leases.length &&
+        !data.unbilled.resale.length ? (
           <p className="glass-inset text-ink-muted rounded-xl p-4 text-[14px]">{t("allBilled")}</p>
         ) : (
           <ul className="divide-line glass-inset divide-y rounded-xl">
@@ -321,6 +323,26 @@ export function CollectionsBoard({ data }: { data: CollectionsData }) {
                   </p>
                 </div>
                 <p className="text-price font-semibold">{formatINR(l.leftPaise)}</p>
+              </li>
+            ))}
+            {data.unbilled.resale.map((r) => (
+              <li
+                key={`${r.dealId}-${r.side}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 p-4"
+                data-testid="unbilled-resale"
+              >
+                <div className="min-w-0 flex-1">
+                  <Link
+                    href={`/inventory/resale/${r.dealId}`}
+                    className="text-brand-900 font-medium hover:underline"
+                  >
+                    {r.unit || t("resale")}
+                  </Link>
+                  <p className="text-ink-muted text-[13px]">
+                    {t(`resaleSide.${r.side}`)} · {formatDate(r.tokenOn)}
+                  </p>
+                </div>
+                <p className="text-price font-semibold">{formatINR(r.leftPaise)}</p>
               </li>
             ))}
           </ul>

@@ -10,6 +10,7 @@ import { leadQuotesQuery } from "@/server/queries/quotes";
 import { leadScoreQuery } from "@/server/queries/lead-scores";
 import { leadReferralQuery } from "@/server/queries/referrals";
 import { leadEoisQuery } from "@/server/queries/eoi";
+import { leadOffersQuery } from "@/server/queries/resale";
 import { istDateKey } from "@/lib/format";
 import { storageEnabled } from "@/server/storage";
 import { leadPulse } from "@/lib/analytics";
@@ -22,8 +23,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   // Everything the screen needs, fetched at once rather than one after another.
-  const [d, opts, f, m, leadCustom, registration, quotes, score, referral, eoi] = await Promise.all(
-    [
+  const [d, opts, f, m, leadCustom, registration, quotes, score, referral, eoi, offers] =
+    await Promise.all([
       load(() => getLead.run({ leadId: id })),
       load(() => leadFormOptions.run({})),
       load(() => leadFollowups.run({ leadId: id })),
@@ -34,8 +35,8 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       load(() => leadScoreQuery.run({ leadId: id })),
       load(() => leadReferralQuery.run({ leadId: id })),
       load(() => leadEoisQuery.run({ leadId: id })),
-    ],
-  );
+      load(() => leadOffersQuery.run({ leadId: id })),
+    ]);
   const custom = { lead: leadCustom, contact: await customPanel("contact", d.contact.id) };
   return (
     <LeadDetailView
@@ -51,6 +52,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       score={score}
       referral={referral}
       eoi={{ data: eoi, today: istDateKey(new Date()) }}
+      offers={offers}
       pulse={leadPulse(d.timeline, d.lead.createdAt, new Date())}
     />
   );

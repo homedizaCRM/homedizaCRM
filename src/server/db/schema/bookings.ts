@@ -159,6 +159,9 @@ export const invoices = pgTable(
     /** M12: brokerage on a lease, billed to its owner or its tenant. */
     leaseId: uuid(),
     leaseSide: text().$type<"owner" | "tenant">(),
+    /** M46: brokerage on a resale deal, billed to its seller or its buyer (FK added by hand). */
+    resaleDealId: uuid(),
+    resaleSide: text().$type<"seller" | "buyer">(),
     billedName: text().notNull(),
     billedGstin: text(),
     billedStateCode: text().notNull(),

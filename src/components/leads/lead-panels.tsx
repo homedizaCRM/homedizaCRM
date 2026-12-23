@@ -842,6 +842,26 @@ export function useActivityLabel() {
           date: str("dueOn") === "—" ? "" : formatDate(str("dueOn")),
         });
       }
+      case "resale": {
+        const v = {
+          unit: str("unit"),
+          amount: /^\d+$/.test(str("amountPaise")) ? formatINR(BigInt(str("amountPaise"))) : "",
+        };
+        const key = {
+          offer_made: "resaleOffer",
+          countered: "resaleCounter",
+          accepted: "resaleAccepted",
+          declined: "resaleDeclined",
+          withdrawn: "resaleWithdrawn",
+          sold_to_other: "resaleSoldOther",
+          deal_started: "resaleDeal",
+          agreement: "resaleAgreement",
+          registered: "resaleRegistered",
+          cancelled: "resaleCancelled",
+        } as const;
+        const e = str("event");
+        return ta(e in key ? key[e as keyof typeof key] : "resaleOffer", v);
+      }
       case "possession": {
         const event = str("event");
         const room = (SNAG_ROOMS as readonly string[]).includes(str("room"))

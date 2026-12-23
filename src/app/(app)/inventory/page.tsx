@@ -1,4 +1,6 @@
 import { Building2, Megaphone } from "lucide-react";
+import { ResaleBoard } from "@/components/inventory/resale";
+import { resaleBoardQuery } from "@/server/queries/resale";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { EmptyState, PageHeader } from "@/components/crm/blocks";
@@ -33,6 +35,7 @@ const TABS = [
   "units",
   "owners",
   "leases",
+  "resale",
   "mandates",
   "partners",
   "portals",
@@ -47,6 +50,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
   const gate: Partial<Record<(typeof TABS)[number], boolean>> = {
     owners: canSeeOwners(ctx),
     leases: canSeeOwners(ctx),
+    resale: canSeeOwners(ctx),
     mandates: allowed(ctx, "mandate.read"),
     partners: allowed(ctx, "inventory.hold"),
   };
@@ -133,6 +137,18 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
         <PageHeader eyebrow={t("tabs.leases")} title={t("title")} description={tz("subtitle")} />
         {tabs}
         <LeaseList d={data} />
+      </>
+    );
+  }
+
+  if (tab === "resale") {
+    const data = await load(() => resaleBoardQuery.run({}));
+    const tr = await getTranslations("resale");
+    return (
+      <>
+        <PageHeader eyebrow={t("tabs.resale")} title={t("title")} description={tr("subtitle")} />
+        {tabs}
+        <ResaleBoard d={data} />
       </>
     );
   }

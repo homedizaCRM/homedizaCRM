@@ -114,6 +114,11 @@ export type IsolationFixture = {
   constructionStageId: string;
   constructionUpdateId: string;
   constructionPhotoId: string;
+  /** M46: B's resale flat with a live offer, and a second one with an accepted offer and a deal. */
+  resaleUnitId: string;
+  resaleOfferId: string;
+  resaleAcceptedOfferId: string;
+  resaleDealId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */
