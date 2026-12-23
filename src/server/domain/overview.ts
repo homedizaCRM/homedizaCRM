@@ -1,0 +1,379 @@
+import "server-only";
+import { and, asc, count, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import type { Tx } from "@/server/db/client";
+import {
+  bookingPayments,
+  bookings,
+  channelPartnerPayouts,
+  incentives,
+  leadScores,
+  leads,
+  memberships,
+  messages,
+  pipelineStages,
+  salesTargets,
+  siteVisits,
+  tasks,
+  units,
+  users,
+} from "@/server/db/schema";
+import { can, type PolicySubject } from "@/server/policy";
+import { followupFilter } from "@/server/queries/leads";
+import { istDateKey, istDayStart } from "@/lib/ist";
+import {
+  DUE_SOON_DAYS,
+  FAILED_DAYS,
+  HOT_QUIET_DAYS,
+  monthToDate,
+  type OverviewWarning,
+} from "@/lib/overview";
+import { SELLING_ROLES } from "@/lib/targets";
+import { confirmedBooking } from "./bookings";
+import { collectionsView } from "./collections";
+import { leadVisible } from "./leads";
+import { rewardsList } from "./referrals";
+
+/**
+ * M40 owner dashboard: the whole firm on one screen. Called only for firm-wide viewers
+ * (canSeeFirmOverview); every money block also needs its own permission. Counts and money only:
+ * names are staff names, never buyers' details.
+ */
+
+const DAY = 86_400_000;
+const ist = (d: string) => new Date(`${d}T00:00:00+05:30`);
+const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
+const big = (v: string | null | undefined) => BigInt(v ?? "0");
+
+export async function firmOverview(
+  tx: Tx,
+  ctx: PolicySubject & { tenantId: string },
+  now = new Date(),
+) {
+  const today = istDateKey(now);
+  const m = monthToDate(today);
+  const seeBookings = can(ctx, "booking.read");
+  const seeVisits = can(ctx, "visit.read");
+
+  // ---- This month so far vs the same days last month ----
+  const period = async (from: string, to: string) => {
+    const [start, end] = [ist(from), ist(to)];
+    const newLeads = await n(
+      tx
+        .select({ n: count() })
+        .from(leads)
+        .where(
+          and(
+            leadVisible(ctx),
+            isNull(leads.mergedIntoId),
+            gte(leads.createdAt, start),
+            lt(leads.createdAt, end),
+          ),
+        ),
+    );
+    const visitsDone = seeVisits
+      ? await n(
+          tx
+            .select({ n: count() })
+            .from(siteVisits)
+            .where(
+              and(
+                eq(siteVisits.status, "done"),
+                gte(siteVisits.scheduledAt, start),
+                lt(siteVisits.scheduledAt, end),
+              ),
+            ),
+        )
+      : null;
+    const [b] = seeBookings
+      ? await tx
+          .select({
+            n: sql<number>`count(*)::int`,
+            value: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text`,
+            brokerage: sql<string>`coalesce(sum(${bookings.commissionPaise}), 0)::text`,
+          })
+          .from(bookings)
+          .where(and(confirmedBooking(), gte(bookings.bookedOn, from), lt(bookings.bookedOn, to)))
+      : [];
+    return {
+      newLeads,
+      visitsDone,
+      bookings: b ? b.n : null,
+      valuePaise: b ? b.value : null,
+      brokeragePaise: b ? b.brokerage : null,
+    };
+  };
+  const thisMonth = await period(m.from, m.to);
+  const lastMonth = await period(m.prevFrom, m.prevTo);
+
+  const [target] = can(ctx, "target.read")
+    ? await tx
+        .select({
+          visits: sql<number>`coalesce(sum(${salesTargets.visits}), 0)::int`,
+          bookings: sql<number>`coalesce(sum(${salesTargets.bookings}), 0)::int`,
+          value: sql<string>`coalesce(sum(${salesTargets.valuePaise}), 0)::text`,
+        })
+        .from(salesTargets)
+        .where(eq(salesTargets.month, m.from))
+    : [];
+
+  // ---- Pipeline ----
+  const open = eq(pipelineStages.category, "open");
+  const stages = await tx
+    .select({
+      name: pipelineStages.name,
+      tone: pipelineStages.tone,
+      position: sql<number>`min(${pipelineStages.position})::int`,
+      n: sql<number>`count(*)::int`,
+      budget: sql<string>`coalesce(sum(coalesce(${leads.budgetMaxPaise}, ${leads.budgetMinPaise})), 0)::text`,
+    })
+    .from(leads)
+    .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+    .where(and(leadVisible(ctx), open, isNull(leads.mergedIntoId)))
+    .groupBy(pipelineStages.name, pipelineStages.tone)
+    .orderBy(sql`min(${pipelineStages.position})`);
+  const hot = await n(
+    tx
+      .select({ n: count() })
+      .from(leads)
+      .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+      .innerJoin(leadScores, eq(leadScores.leadId, leads.id))
+      .where(and(leadVisible(ctx), open, eq(leadScores.band, "hot"))),
+  );
+  const [onHold] = seeBookings
+    ? await tx
+        .select({
+          n: sql<number>`count(*)::int`,
+          value: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text`,
+        })
+        .from(bookings)
+        .where(eq(bookings.stage, "tentative"))
+    : [];
+
+  // ---- Money coming in ----
+  const buyerPayments = seeBookings
+    ? await (async () => {
+        const left = sql`${bookingPayments.amountPaise} - ${bookingPayments.receivedPaise}`;
+        const sum = (where: ReturnType<typeof and>) =>
+          tx
+            .select({
+              n: sql<number>`count(*)::int`,
+              amount: sql<string>`coalesce(sum(${left}), 0)::text`,
+            })
+            .from(bookingPayments)
+            .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
+            .where(
+              and(
+                confirmedBooking(),
+                sql`${bookingPayments.receivedPaise} < ${bookingPayments.amountPaise}`,
+                where,
+              ),
+            );
+        const soonTo = istDateKey(new Date(istDayStart(now).getTime() + DUE_SOON_DAYS * DAY));
+        const [overdue] = await sum(and(lt(bookingPayments.dueOn, today)));
+        const [soon] = await sum(
+          and(gte(bookingPayments.dueOn, today), lt(bookingPayments.dueOn, soonTo)),
+        );
+        return {
+          overdue: { n: overdue?.n ?? 0, amountPaise: overdue?.amount ?? "0" },
+          dueSoon: { n: soon?.n ?? 0, amountPaise: soon?.amount ?? "0" },
+        };
+      })()
+    : null;
+  const brokerage = can(ctx, "invoice.read")
+    ? await collectionsView(tx, ctx, now).then((c) => ({
+        outstandingPaise: c.outstandingPaise.toString(),
+        overduePaise: c.overduePaise.toString(),
+        unbilledPaise: c.unbilledPaise.toString(),
+      }))
+    : null;
+
+  // ---- Money going out ----
+  const owed = async <T>(ok: boolean, f: () => Promise<T>) => (ok ? f() : null);
+  const partnerPayouts = await owed(can(ctx, "channel.payout"), async () => {
+    const [r] = await tx
+      .select({
+        n: sql<number>`count(*)::int`,
+        amount: sql<string>`coalesce(sum(${channelPartnerPayouts.amountPaise}), 0)::text`,
+      })
+      .from(channelPartnerPayouts)
+      .where(eq(channelPartnerPayouts.status, "due"));
+    return { n: r?.n ?? 0, amountPaise: r?.amount ?? "0" };
+  });
+  const referralRewards = await owed(can(ctx, "referral.payout"), async () => {
+    const r = await rewardsList(tx, "earned");
+    return { n: r.owedCount, amountPaise: r.owedPaise.toString() };
+  });
+  const staffIncentives = await owed(can(ctx, "incentive.manage"), async () => {
+    const rows = await tx
+      .select({
+        status: incentives.status,
+        n: sql<number>`count(*)::int`,
+        amount: sql<string>`coalesce(sum(${incentives.amountPaise}), 0)::text`,
+      })
+      .from(incentives)
+      .where(inArray(incentives.status, ["pending", "approved"]))
+      .groupBy(incentives.status);
+    const of = (s: string) => rows.find((r) => r.status === s);
+    return {
+      toApprove: { n: of("pending")?.n ?? 0, amountPaise: of("pending")?.amount ?? "0" },
+      toPay: { n: of("approved")?.n ?? 0, amountPaise: of("approved")?.amount ?? "0" },
+    };
+  });
+
+  // ---- Needs attention ----
+  const openLead = (extra: ReturnType<typeof and>) =>
+    n(
+      tx
+        .select({ n: count() })
+        .from(leads)
+        .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+        .where(and(leadVisible(ctx), open, extra)),
+    );
+  const warnings: { key: OverviewWarning; n: number }[] = [
+    {
+      key: "waiting",
+      n: await openLead(and(isNull(leads.firstRespondedAt), lt(leads.firstResponseDueAt, now))),
+    },
+    { key: "overdueTasks", n: await openLead(and(followupFilter("overdue"))) },
+    { key: "noFeedback", n: seeVisits ? await openLead(and(followupFilter("no_feedback"))) : 0 },
+    {
+      key: "hotQuiet",
+      n: await n(
+        tx
+          .select({ n: count() })
+          .from(leads)
+          .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+          .innerJoin(leadScores, eq(leadScores.leadId, leads.id))
+          .where(
+            and(
+              leadVisible(ctx),
+              open,
+              eq(leadScores.band, "hot"),
+              lt(leads.lastActivityAt, new Date(now.getTime() - HOT_QUIET_DAYS * DAY)),
+            ),
+          ),
+      ),
+    },
+    {
+      key: "failedMessages",
+      n: await n(
+        tx
+          .select({ n: count() })
+          .from(messages)
+          .where(
+            and(
+              eq(messages.status, "failed"),
+              gte(messages.failedAt, istDayStart(now, -FAILED_DAYS)),
+            ),
+          ),
+      ),
+    },
+    {
+      key: "holdsExpiring",
+      n: can(ctx, "inventory.read")
+        ? await n(
+            tx
+              .select({ n: count() })
+              .from(units)
+              .where(
+                and(
+                  eq(units.status, "hold"),
+                  gte(units.holdUntil, now),
+                  lt(units.holdUntil, new Date(now.getTime() + DAY)),
+                ),
+              ),
+          )
+        : 0,
+    },
+  ];
+
+  // ---- Team this month ----
+  const monthStart = ist(m.from);
+  const monthEnd = ist(m.to);
+  const people = await tx
+    .select({ userId: memberships.userId, name: users.name, role: memberships.role })
+    .from(memberships)
+    .innerJoin(users, eq(users.id, memberships.userId))
+    .where(and(eq(memberships.status, "active"), inArray(memberships.role, [...SELLING_ROLES])))
+    .orderBy(asc(users.name));
+  const byOwner = await tx
+    .select({
+      userId: leads.ownerId,
+      open: sql<number>`count(*) FILTER (WHERE ${pipelineStages.category} = 'open')::int`,
+      newLeads: sql<number>`count(*) FILTER (WHERE ${leads.createdAt} >= ${monthStart} AND ${leads.createdAt} < ${monthEnd})::int`,
+      waiting: sql<number>`count(*) FILTER (WHERE ${pipelineStages.category} = 'open' AND ${leads.firstRespondedAt} IS NULL AND ${leads.firstResponseDueAt} < ${now})::int`,
+    })
+    .from(leads)
+    .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+    .where(and(leadVisible(ctx), isNull(leads.mergedIntoId)))
+    .groupBy(leads.ownerId);
+  const overdueBy = await tx
+    .select({ userId: tasks.assigneeId, n: sql<number>`count(*)::int` })
+    .from(tasks)
+    .where(and(isNull(tasks.doneAt), lt(tasks.dueAt, now)))
+    .groupBy(tasks.assigneeId);
+  const visitsBy = seeVisits
+    ? await tx
+        .select({ userId: siteVisits.agentId, n: sql<number>`count(*)::int` })
+        .from(siteVisits)
+        .where(
+          and(
+            eq(siteVisits.status, "done"),
+            gte(siteVisits.scheduledAt, monthStart),
+            lt(siteVisits.scheduledAt, monthEnd),
+          ),
+        )
+        .groupBy(siteVisits.agentId)
+    : [];
+  const soldBy = seeBookings
+    ? await tx
+        .select({
+          userId: bookings.ownerId,
+          n: sql<number>`count(*)::int`,
+          value: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text`,
+        })
+        .from(bookings)
+        .where(and(confirmedBooking(), gte(bookings.bookedOn, m.from), lt(bookings.bookedOn, m.to)))
+        .groupBy(bookings.ownerId)
+    : [];
+  const team = people.map((p) => {
+    const o = byOwner.find((r) => r.userId === p.userId);
+    const s = soldBy.find((r) => r.userId === p.userId);
+    return {
+      userId: p.userId,
+      name: p.name,
+      role: p.role,
+      openLeads: o?.open ?? 0,
+      newLeads: o?.newLeads ?? 0,
+      waiting: o?.waiting ?? 0,
+      overdueTasks: overdueBy.find((r) => r.userId === p.userId)?.n ?? 0,
+      visitsDone: seeVisits ? (visitsBy.find((r) => r.userId === p.userId)?.n ?? 0) : null,
+      bookings: seeBookings ? (s?.n ?? 0) : null,
+      valuePaise: seeBookings ? (s?.value ?? "0") : null,
+    };
+  });
+  const unassigned = byOwner.find((r) => r.userId === null)?.open ?? 0;
+
+  return {
+    today,
+    month: m.month,
+    day: m.day,
+    thisMonth,
+    lastMonth,
+    target: target
+      ? { visits: target.visits, bookings: target.bookings, valuePaise: target.value }
+      : null,
+    pipeline: {
+      openLeads: stages.reduce((a, s) => a + s.n, 0),
+      budgetPaise: stages.reduce((a, s) => a + big(s.budget), 0n).toString(),
+      hot,
+      unassigned,
+      stages: stages.map((s) => ({ name: s.name, tone: s.tone, n: s.n, budgetPaise: s.budget })),
+      onHold: onHold ? { n: onHold.n, valuePaise: onHold.value } : null,
+    },
+    moneyIn: { buyerPayments, brokerage },
+    moneyOut: { partnerPayouts, referralRewards, staffIncentives },
+    warnings,
+    team,
+  };
+}

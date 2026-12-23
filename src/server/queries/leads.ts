@@ -135,7 +135,7 @@ async function applySmartList<T extends { list?: string }>(tx: Tx, ctx: TenantCo
 }
 
 /** Follow-up filters for the lead list and smart lists. */
-function followupFilter(f: FollowupFilter): SQL {
+export function followupFilter(f: FollowupFilter): SQL {
   const now = new Date();
   switch (f) {
     case "overdue":

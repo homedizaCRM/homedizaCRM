@@ -38,3 +38,4 @@ import "./winback";
 import "./price-news";
 import "./referrals";
 import "./source-quality";
+import "./overview";

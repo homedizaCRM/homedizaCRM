@@ -20,6 +20,7 @@ import { HandoverSample } from "@/components/team/handover";
 import { DuplicatesSample } from "@/components/leads/duplicates";
 import { WinbackSample } from "@/components/winback/winback";
 import { PriceNewsSample } from "@/components/price-news/price-news";
+import { OverviewSample } from "@/components/overview/overview";
 import { SourceQualitySample } from "@/components/reports/source-quality";
 import { ReferralsSample } from "@/components/referrals/referrals";
 import { FailedMessages } from "@/components/today/failed-messages";
@@ -709,6 +710,17 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Owner dashboard (M40)" id="overview">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Overview (owner and admins): &ldquo;Needs attention&rdquo; first, each line a link to
+            the list where you act; month-to-date tiles with the change against the same days last
+            month in words (brand green up, rose down) and progress to target; pipeline by stage in
+            one-hue bars; money in and out as glass-inset rows; the team table with rose and amber
+            chips for waiting leads and overdue follow-ups. No blur on the table.
+          </p>
+          <OverviewSample />
         </Section>
 
         <Section title="Lead source quality (M39)" id="source-quality">

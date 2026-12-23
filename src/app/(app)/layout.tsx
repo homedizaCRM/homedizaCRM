@@ -5,13 +5,20 @@ import { TopBar } from "@/components/shell/topbar";
 import type { NavKey } from "@/components/shell/nav-config";
 import { getTenantContext, getUserContext, listMyTenants } from "@/server/context";
 import { load } from "@/server/ops/page";
-import { can, canSeeAdRoi, canUseInbox, type PolicySubject } from "@/server/policy";
+import {
+  can,
+  canSeeAdRoi,
+  canSeeFirmOverview,
+  canUseInbox,
+  type PolicySubject,
+} from "@/server/policy";
 import { inboxUnreadQuery } from "@/server/queries/wa-inbox";
 
 export const dynamic = "force-dynamic";
 
 function allowedNav(s: PolicySubject): NavKey[] {
   const out: NavKey[] = ["today"];
+  if (canSeeFirmOverview(s)) out.push("overview");
   if (can(s, "lead.read") || can(s, "channel.lead.register")) out.push("leads");
   if (canUseInbox(s)) out.push("inbox");
   if (can(s, "inventory.read")) out.push("inventory");

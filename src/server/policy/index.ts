@@ -148,6 +148,9 @@ export function incentiveScope(s: PolicySubject, userColumn: AnyColumn): SQL {
  * needs the firm-wide lead view as well as reports.
  */
 export const canSeeAdRoi = (s: PolicySubject) => can(s, "report.read") && recordScope(s) === "all";
+/** M40: the owner dashboard is firm-wide numbers, so only people who see every lead get it. */
+export const canSeeFirmOverview = (s: PolicySubject) =>
+  can(s, "report.read") && can(s, "lead.read") && recordScope(s) === "all";
 
 /** M24: a campaign is changed, sent or cancelled by whoever made it, or by someone firm-wide. */
 export const canEditCampaign = (s: PolicySubject, createdBy: string) =>

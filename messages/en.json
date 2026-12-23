@@ -47,6 +47,7 @@
   "nav": {
     "main": "Main navigation",
     "today": "Today",
+    "overview": "Overview",
     "leads": "Leads",
     "inbox": "Inbox",
     "inventory": "Inventory",
@@ -4989,6 +4990,89 @@
     },
     "design": {
       "title": "Lead source quality (M39)"
+    }
+  },
+  "overview": {
+    "title": "Overview",
+    "subtitle": "Your whole firm on one screen. Tap any number to act on it.",
+    "asOf": "{date} · {day, plural, one {first day of the month} other {first # days of the month}}",
+    "month": {
+      "title": "This month so far",
+      "vsLast": "vs same days last month",
+      "newLeads": "New leads",
+      "visitsDone": "Site visits done",
+      "bookings": "Bookings",
+      "value": "Booking value",
+      "brokerage": "Brokerage earned",
+      "up": "Up from {before}",
+      "down": "Down from {before}",
+      "same": "Same as last month",
+      "target": "Target {value}",
+      "ofTarget": "{value}% of target"
+    },
+    "pipeline": {
+      "title": "Pipeline",
+      "open": "Open leads",
+      "budget": "Buyers' budgets",
+      "budgetHint": "Total of the top of each open lead's budget",
+      "hot": "Hot leads",
+      "unassigned": "No owner",
+      "onHold": "On hold (tentative bookings)",
+      "stagesLabel": "Open leads by stage"
+    },
+    "moneyIn": {
+      "title": "Money coming in",
+      "overdue": "Buyer payments overdue",
+      "dueSoon": "Buyer payments due in 7 days",
+      "brokerageOut": "Brokerage to collect",
+      "brokerageOverdue": "of it overdue",
+      "unbilled": "Not billed yet",
+      "count": "{n, plural, one {# payment} other {# payments}}"
+    },
+    "moneyOut": {
+      "title": "Money going out",
+      "partners": "Channel partner payouts due",
+      "referrals": "Referral rewards to pay",
+      "incentivesApprove": "Incentives to approve",
+      "incentivesPay": "Incentives to pay",
+      "count": "{n, plural, =0 {Nothing owed} one {# owed} other {# owed}}",
+      "none": "Nothing to pay right now."
+    },
+    "warnings": {
+      "title": "Needs attention",
+      "allClear": "Nothing urgent. Well done.",
+      "see": "See them",
+      "waiting": "{n, plural, one {# new lead} other {# new leads}} still waiting for a first call past the target time",
+      "overdueTasks": "{n, plural, one {# lead has} other {# leads have}} an overdue follow-up",
+      "noFeedback": "{n, plural, one {# site visit} other {# site visits}} marked done without the buyer's feedback",
+      "hotQuiet": "{n, plural, one {# hot lead} other {# hot leads}} with no activity for 3 days",
+      "failedMessages": "{n, plural, one {# WhatsApp message} other {# WhatsApp messages}} failed this week",
+      "holdsExpiring": "{n, plural, one {# home's hold ends} other {# homes' holds end}} in the next 24 hours"
+    },
+    "team": {
+      "title": "Team this month",
+      "person": "Person",
+      "open": "Open leads",
+      "new": "New this month",
+      "waiting": "Waiting for first call",
+      "overdue": "Overdue follow-ups",
+      "visits": "Visits done",
+      "bookings": "Bookings",
+      "value": "Value",
+      "empty": "No sales staff yet. Add them in Settings → Team."
+    },
+    "links": {
+      "leads": "Leads",
+      "bookings": "Bookings",
+      "collections": "Collections",
+      "partners": "Partner payouts",
+      "referrals": "Referral rewards",
+      "incentives": "Incentives",
+      "team": "Team",
+      "reports": "Reports"
+    },
+    "design": {
+      "title": "Owner dashboard (M40)"
     }
   }
 }

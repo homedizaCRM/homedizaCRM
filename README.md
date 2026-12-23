@@ -51,6 +51,7 @@ changing anything.
 | **M37 Price news**                | Every price change and new unit is kept (unit form, price sheet, upload); Inventory → Price news lists projects with news in the last 30 days (prices down, prices up, new homes); per project, pick what to tell (or announce a price rise on a date), check the message line, and send a WhatsApp marketing template to the open buyers in your list who fit those homes, only with marketing and WhatsApp consent and never twice in 14 days; Today nudges until someone tells buyers; price history on each unit                       | **Done** |
 | **M38 Referral rewards**          | Any buyer gets a 6-letter code and a private link to send friends (copy or share on WhatsApp); a friend who fills the link's form becomes a new lead for the buyer's agent, with consent, and is tagged to the buyer (numbers the firm already knows earn nothing); staff can type a code on a lead; when a referred friend's booking is confirmed the firm's reward (money or a gift, set by the owner) is earned, a cancelled booking cancels it, and Accounts marks it paid; Leads → Referrals shows top referrers, friends and rewards | **Done** |
 | **M39 Lead source quality**       | Reports → Lead sources: for leads that came in during the month, quarter, financial year or last 30 days, per source and campaign: how many were reached and called on time, the median time to the first call, visit and booking rates, what was lost and the main reason, and (owner and admins) ad spend per lead and per booking; plain findings at the top ("₹85,000 spent on Social media with no bookings"); a watermarked, audited CSV download                                                                                    | **Done** |
+| **M40 Owner dashboard**           | Overview (owner and admins): what needs attention (leads waiting for a first call, overdue follow-ups, visits without feedback, hot leads going quiet, failed WhatsApp messages, holds ending), this month so far against the same days last month and the targets, the open pipeline by stage, money coming in (buyer payments, brokerage to collect) and going out (partner payouts, referral rewards, incentives), and each salesperson's month; every line links to the place you act on it                                            | **Done** |
 
 ## Run it locally
 
@@ -519,6 +520,16 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M40 owner dashboard)
+
+1. Sign in as the owner. **Overview** is the second item in the sidebar (on a phone, under **More**).
+2. **Needs attention** lists what to chase today, for example "6 new leads still waiting for a first call". Tap a line to open that list of leads.
+3. **This month so far** compares new leads, visits, bookings, booking value and brokerage with the same days last month ("Up from 1"), and shows progress against the month's targets from **Team**.
+4. **Pipeline** shows open leads by stage with the buyers' budgets, hot leads, leads with no owner and homes on hold.
+5. **Money coming in** shows buyer payments overdue and due this week, and brokerage to collect. **Money going out** shows partner payouts, referral rewards and incentives waiting. Tap a row to go where you pay or chase it.
+6. **Team this month** shows each salesperson's open leads, new leads, leads waiting for a first call, overdue follow-ups, visits and bookings.
+7. Sign in as an agent: there is no Overview. Managers see their team on **Team** and **Today** instead.
 
 ## What to click (M39 lead source quality)
 

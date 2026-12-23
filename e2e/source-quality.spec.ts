@@ -5,6 +5,8 @@ test("owner checks which lead sources book, and downloads the CSV", async ({ pag
   await signInToToday(page, "owner@sabarmati.example.com");
   await page.goto("/reports");
   await page.getByRole("link", { name: "Lead sources" }).click();
+  await expect(page).toHaveURL(/tab=sources/);
+  await expect(page.getByTestId("source-quality")).toBeVisible();
   await page.getByRole("link", { name: "This financial year" }).click();
   await expect(page).toHaveURL(/tab=sources&period=fy/);
   const report = page.getByTestId("source-quality");

@@ -1,6 +1,7 @@
 import {
   BarChart3,
   Building2,
+  Gauge,
   CalendarCheck2,
   Handshake,
   MapPinned,
@@ -14,6 +15,7 @@ import {
 
 export type NavKey =
   | "today"
+  | "overview"
   | "leads"
   | "inbox"
   | "inventory"
@@ -26,6 +28,7 @@ export type NavKey =
 
 export const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: "today", href: "/today", icon: CalendarCheck2 },
+  { key: "overview", href: "/overview", icon: Gauge },
   { key: "leads", href: "/leads", icon: Users },
   { key: "inbox", href: "/inbox", icon: MessageCircle },
   { key: "inventory", href: "/inventory", icon: Building2 },
