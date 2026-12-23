@@ -1466,7 +1466,8 @@
         "page": "Page {n} of {of}"
       }
     },
-    "portalsSubtitle": "Write listings for owners' homes and send them to property portals through a feed."
+    "portalsSubtitle": "Write listings for owners' homes and send them to property portals through a feed.",
+    "priceNewsLink": "Price news"
   },
   "roles": {
     "owner": "Owner",
@@ -2210,6 +2211,9 @@
         },
         "quote": {
           "link": "Quote link (cost sheet)"
+        },
+        "price": {
+          "news": "Price news line"
         }
       },
       "noTemplates": "No templates yet.",
@@ -4731,5 +4735,74 @@
       "skip": "Never bring back leads lost because:",
       "saved": "Saved."
     }
+  },
+  "priceNews": {
+    "eyebrow": "Inventory",
+    "title": "Price news",
+    "subtitle": "Prices that moved and new homes in the last 30 days. Tell the buyers they fit, in a few taps.",
+    "empty": "No price changes or new homes in the last 30 days. When prices move or units are added, they show up here.",
+    "up": "{n, plural, one {# price up} other {# prices up}}",
+    "down": "{n, plural, one {# price down} other {# prices down}}",
+    "added": "{n, plural, one {# new home} other {# new homes}}",
+    "pct": "avg {pct}%",
+    "changedOn": "Latest change {date}",
+    "told": "Told {n, plural, one {# buyer} other {# buyers}} on {date}{by, select, none {} other { · {by}}}",
+    "notTold": "Buyers not told yet",
+    "tell": "Tell buyers",
+    "open": "See news",
+    "back": "Price news",
+    "projectSub": "Pick the news, check the line, choose buyers, send.",
+    "kinds": {
+      "price_down": "Prices down",
+      "new_units": "New homes",
+      "rise_coming": "Price rise coming",
+      "price_up": "Prices up"
+    },
+    "kindHelp": {
+      "price_down": "Buyers who fit the homes that got cheaper.",
+      "new_units": "Buyers who fit the homes just added.",
+      "rise_coming": "Buyers who fit homes still available, before prices go up.",
+      "price_up": "Buyers who fit the homes whose price went up."
+    },
+    "defaults": {
+      "price_down": "Prices reduced on {n, plural, one {# home} other {# homes}} at {project}",
+      "new_units": "{n, plural, one {# new home} other {# new homes}} just opened at {project}",
+      "rise_coming": "Prices at {project} go up on {date}. Book at today's rates",
+      "price_up": "Prices at {project} have been revised. A few homes left at the old rates"
+    },
+    "homes": "Homes in this news",
+    "homesMore": "and {n} more",
+    "headline": "News line (goes in the message)",
+    "headlineHint": "Short and plain. No phone numbers or personal details.",
+    "effectiveOn": "Prices go up on",
+    "template": "WhatsApp template (marketing)",
+    "noTemplates": "Add a marketing WhatsApp template in Settings → Templates first.",
+    "buyers": "Buyers who fit ({n})",
+    "noBuyers": "No open buyers in your list fit these homes.",
+    "selectAll": "Select all who can get it",
+    "clear": "Clear",
+    "fit": "{score}% fit · {unit}",
+    "cantMessage": "No marketing or WhatsApp consent",
+    "toldAt": "Told {date}",
+    "send": "Send to {n, plural, one {# buyer} other {# buyers}}",
+    "sent": "Sent to {sent, plural, one {# buyer} other {# buyers}}{skipped, plural, =0 {} other {, # skipped}}.",
+    "consentNote": "Only buyers who agreed to marketing and WhatsApp messages get this, and nobody hears about the same project twice in 14 days.",
+    "demoMode": "WhatsApp isn't connected, so messages are recorded but not delivered.",
+    "history": "Sent before",
+    "historyItem": "{kind} · {sent} sent, {skipped} skipped · {date}{by, select, none {} other { · {by}}}",
+    "noAccess": "You can see the news, but telling buyers needs lead access.",
+    "unitHistory": "Price history",
+    "unitAdded": "Listed at {price}",
+    "unitChanged": "{from} → {to} ({pct}%)",
+    "sources": {
+      "edit": "edited",
+      "sheet": "price sheet",
+      "import": "upload"
+    },
+    "today": {
+      "title": "{n, plural, one {Price news at # project} other {Price news at # projects}}",
+      "sub": "Prices moved or new homes opened. Tell the buyers they fit."
+    },
+    "design": "Price news (M37)"
   }
 }

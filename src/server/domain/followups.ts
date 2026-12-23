@@ -554,6 +554,8 @@ type FillContext = {
   quoteUrl?: string | null;
   /** M31: the buyer's rating link for their last finished visit. */
   ratingUrl?: string | null;
+  /** M37: the news line of a price alert. */
+  priceNews?: string | null;
 };
 
 /** Resolve template variables on the server; the browser only sends a template id and custom text. */
@@ -646,6 +648,8 @@ export async function queueMessageForLead(
     quoteUrl?: string | null;
     /** M24: the campaign it belongs to (a broadcast: the lead's last activity is not touched). */
     campaign?: { id: string; name: string };
+    /** M37: a price alert (also a broadcast): its project fills {project} and its news line. */
+    priceAlert?: { id: string; projectId: string; headline: string };
   } = {},
 ) {
   const contact = (await tx.select().from(contacts).where(eq(contacts.id, lead.contactId)))[0]!;
@@ -662,7 +666,8 @@ export async function queueMessageForLead(
       .where(and(eq(messageTemplates.id, input.templateId), eq(messageTemplates.active, true)))
   )[0];
   if (!tpl) throw new ValidationError("Pick a template.", { templateId: ["Pick a template."] });
-  const projectId = visit?.projectId ?? null;
+  const projectId = visit?.projectId ?? extra.priceAlert?.projectId ?? null;
+  const broadcast = !!extra.campaign || !!extra.priceAlert;
   const [firm] = await tx.select({ name: tenants.name }).from(tenants).limit(1);
   const agentId = visit?.agentId ?? lead.ownerId ?? senderId;
   const [agent] = await tx.select({ name: users.name }).from(users).where(eq(users.id, agentId));
@@ -684,6 +689,7 @@ export async function queueMessageForLead(
       ratingUrl: tpl.variables.some((x) => x.field === "visit.rating_link")
         ? await ratingUrlForLead(tx, tenantId, lead.id, env().APP_URL)
         : null,
+      priceNews: extra.priceAlert?.headline ?? null,
     },
     input.custom,
   );
@@ -701,7 +707,7 @@ export async function queueMessageForLead(
     visitId: visit?.id ?? null,
   });
   // M29: a template in a chat the buyer started shows in the inbox (a campaign stays out of it).
-  if (!extra.campaign)
+  if (!broadcast)
     await touchThreadOut(tx, tenantId, lead.id, rendered, { markRead: !extra.automated });
   await addActivity(
     tx,
@@ -714,9 +720,10 @@ export async function queueMessageForLead(
       template: tpl.label,
       ...(extra.automated ? { automated: true } : {}),
       ...(extra.campaign ? { campaign: extra.campaign.name } : {}),
+      ...(extra.priceAlert ? { priceAlert: extra.priceAlert.headline } : {}),
     },
-    !extra.automated,
-    !extra.campaign,
+    !extra.automated && !extra.priceAlert,
+    !broadcast,
   );
   await record(tx, actor, {
     action: "message.send",
@@ -728,6 +735,7 @@ export async function queueMessageForLead(
       language: tpl.language,
       visitId: visit?.id ?? null,
       ...(extra.campaign ? { campaignId: extra.campaign.id } : {}),
+      ...(extra.priceAlert ? { priceAlertId: extra.priceAlert.id } : {}),
     },
   });
   return { id };

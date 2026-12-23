@@ -62,6 +62,8 @@ import {
   savedReports,
   dataRequests,
   channelPartnerProfiles,
+  unitPriceEvents,
+  priceAlerts,
 } from "@/server/db/schema";
 import {
   addActivity,
@@ -1134,13 +1136,19 @@ async function seedTargets() {
       ["agent", 12, 2, "3 Cr"],
       ["agent2", 10, 1, "1.5 Cr"],
     ] as const) {
-      await setTarget(tx, mgr, actorFor(managerId), {
-        userId: ids[key]!,
-        month,
-        visits,
-        bookings: bookingsN,
-        value: parseINR(value)!,
-      });
+      // On a demo someone may have changed a sample person's role; skip whoever can't have targets.
+      try {
+        await setTarget(tx, mgr, actorFor(managerId), {
+          userId: ids[key]!,
+          month,
+          visits,
+          bookings: bookingsN,
+          value: parseINR(value)!,
+        });
+      } catch (e) {
+        if (!(e instanceof NotFoundError)) throw e;
+        console.log(`Skipped a sample target: ${key} can't have targets in this firm now.`);
+      }
     }
     await saveIncentivePlan(tx, actorFor(accountsId), {
       enabled: true,
@@ -1686,6 +1694,155 @@ async function seedInbox() {
 }
 
 /** M36: three buyers lost a few months ago who are worth another try (fictional). */
+/**
+ * M37 price news: a price drop on four Sabarmati Skyline homes and two homes just listed there, a
+ * small rise at Visat Heights already told to buyers, the "price_update" marketing template, and
+ * marketing consent for the buyers who fit, so Inventory → Price news has something to send.
+ */
+async function seedPriceNews() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const done = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    // Done once: the "price_update" template marks it (other steps can add unit events).
+    const [has] = await tx
+      .select({ id: messageTemplates.id })
+      .from(messageTemplates)
+      .where(eq(messageTemplates.name, "price_update"))
+      .limit(1);
+    if (has) return false;
+    const templateId = uuidv7();
+    await tx.insert(messageTemplates).values({
+      id: templateId,
+      tenantId,
+      createdBy: ownerId,
+      name: "price_update",
+      label: "Price update",
+      category: "marketing",
+      body: "Hi {{1}}, news from {{2}}: {{3}}. Want me to hold a home or share the new price sheet? – {{4}}",
+      variables: [
+        { field: "lead.first_name", fallback: "there" },
+        { field: "project.name", fallback: "our projects" },
+        { field: "price.news", fallback: null },
+        { field: "agent.name", fallback: "Sabarmati Realty" },
+      ],
+    });
+    const DAY = 86_400_000;
+    const projectUnits = async (name: string) => {
+      const [p] = await tx
+        .select({ id: projects.id })
+        .from(projects)
+        .where(eq(projects.name, name));
+      if (!p) return { projectId: null, list: [] };
+      const list = await tx
+        .select({ id: units.id, price: units.pricePaise, bhk: units.bhk })
+        .from(units)
+        .where(and(eq(units.projectId, p.id), eq(units.status, "available")))
+        .orderBy(asc(units.floor), asc(units.unitNumber));
+      // Homes in the middle of the price range, so the project's range and cheapest price stay put.
+      const priced = list.filter((u) => u.price !== null);
+      const prices = priced.map((u) => u.price!);
+      const min = prices.reduce((a, b) => (b < a ? b : a), prices[0] ?? 0n);
+      const max = prices.reduce((a, b) => (b > a ? b : a), prices[0] ?? 0n);
+      return {
+        projectId: p.id,
+        list: priced.filter(
+          (u) => (u.price! * 955n) / 1000n > min && (u.price! * 1030n) / 1000n < max,
+        ),
+      };
+    };
+    // Rounded to the nearest ₹1,000.
+    const round = (paise: bigint) => (paise / 100_000n) * 100_000n;
+    const skyline = await projectUnits("Sabarmati Skyline");
+    if (skyline.projectId) {
+      const drop = skyline.list.slice(0, 4);
+      for (const u of drop) {
+        const to = round((u.price! * 955n) / 1000n);
+        await tx.update(units).set({ pricePaise: to }).where(eq(units.id, u.id));
+        await tx.insert(unitPriceEvents).values({
+          id: uuidv7(),
+          tenantId,
+          unitId: u.id,
+          projectId: skyline.projectId,
+          kind: "changed",
+          oldPaise: u.price,
+          newPaise: to,
+          source: "sheet",
+          changedBy: ownerId,
+          createdAt: new Date(Date.now() - 2 * DAY),
+        });
+      }
+      for (const u of skyline.list.slice(4, 6))
+        await tx.insert(unitPriceEvents).values({
+          id: uuidv7(),
+          tenantId,
+          unitId: u.id,
+          projectId: skyline.projectId,
+          kind: "added",
+          newPaise: u.price,
+          source: "import",
+          changedBy: ownerId,
+          createdAt: new Date(Date.now() - 3 * DAY),
+        });
+    }
+    const visat = await projectUnits("Visat Heights");
+    if (visat.projectId) {
+      for (const u of visat.list.slice(0, 3)) {
+        const to = round((u.price! * 1030n) / 1000n);
+        await tx.update(units).set({ pricePaise: to }).where(eq(units.id, u.id));
+        await tx.insert(unitPriceEvents).values({
+          id: uuidv7(),
+          tenantId,
+          unitId: u.id,
+          projectId: visat.projectId,
+          kind: "changed",
+          oldPaise: u.price,
+          newPaise: to,
+          source: "sheet",
+          changedBy: ownerId,
+          createdAt: new Date(Date.now() - 12 * DAY),
+        });
+      }
+      await tx.insert(priceAlerts).values({
+        id: uuidv7(),
+        tenantId,
+        projectId: visat.projectId,
+        kind: "price_up",
+        headline: "Prices at Visat Heights have been revised. A few homes left at the old rates",
+        templateId,
+        sentBy: ownerId,
+        sentCount: 3,
+        skippedCount: 1,
+        createdAt: new Date(Date.now() - 11 * DAY),
+      });
+    }
+    // Buyers who said yes to offers at the walk-in (with WhatsApp already recorded).
+    for (const name of [
+      "Rohan Bhatt",
+      "Priya Soni",
+      "Harsh Vyas",
+      "Pooja Iyer",
+      "Manish Agarwal",
+    ]) {
+      const cs = await tx
+        .select({ id: contacts.id })
+        .from(contacts)
+        .where(and(eq(contacts.name, name), isNull(contacts.anonymizedAt)));
+      for (const c of cs)
+        await recordConsents(
+          tx,
+          tenantId,
+          c.id,
+          ownerId,
+          { source: "walk_in", purposes: ["marketing", "whatsapp"] },
+          { via: "seed" },
+        );
+    }
+    for (const p of [skyline.projectId, visat.projectId]) if (p) await refreshProjectSummary(tx, p);
+    return true;
+  });
+  if (done) console.log("Added price news: a price drop and new homes at Sabarmati Skyline.");
+}
+
 async function seedWinback() {
   const tenantId = SEED_TENANT_ID;
   const people = [
@@ -3418,6 +3575,7 @@ async function main() {
     await seedHandover();
     await seedDuplicates();
     await seedWinback();
+    await seedPriceNews();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -3608,6 +3766,7 @@ async function main() {
   await seedDigest();
   await seedDuplicates();
   await seedWinback();
+  await seedPriceNews();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

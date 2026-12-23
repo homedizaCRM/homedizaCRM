@@ -1,7 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { signInToToday, watchConsole } from "./helpers";
 
-test("quick actions on a lead row, then win-back: reopen and snooze lost leads, and a lost stage asks why", async ({
+test("quick actions on a lead row, win-back for lost leads, and price news to fitting buyers", async ({
   page,
 }) => {
   const problems = watchConsole(page);
@@ -85,5 +85,33 @@ test("quick actions on a lead row, then win-back: reopen and snooze lost leads, 
   await page.getByLabel("Note (optional)").fill("Booked with another builder");
   await page.getByTestId("lost-confirm").click();
   await expect(page.getByText("Bought elsewhere · Booked with another builder")).toBeVisible();
+
+  // M37, same sign-in: price news. The Skyline price drop reaches the agent's buyer who agreed to offers.
+  await page.goto("/today");
+  await page.getByTestId("price-news-today").click();
+  await page.waitForURL(/\/inventory\/price-news$/);
+  const skyline = page.getByTestId("price-news-item").filter({ hasText: "Sabarmati Skyline" });
+  await expect(skyline).toContainText("4 prices down");
+  await skyline.getByTestId("price-news-tell").click();
+  await page.waitForURL(/\/inventory\/price-news\/[0-9a-f-]+$/);
+  await expect(page.getByTestId("price-kind-price_down")).toHaveAttribute("aria-current", "page");
+  await expect(page.getByTestId("price-news-headline")).toHaveValue(
+    "Prices reduced on 4 homes at Sabarmati Skyline",
+  );
+  const manish = page.getByTestId("price-news-buyer").filter({ hasText: "Manish Agarwal" });
+  await expect(manish.getByRole("checkbox")).toBeChecked();
+  await page.getByTestId("price-news-send").click();
+  await expect(page.getByTestId("price-news-sent")).toContainText("Sent to 1 buyer");
+  await page.reload();
+  await expect(manish).toContainText("Told");
+  await expect(manish.getByRole("checkbox")).toBeDisabled();
+  await expect(page.getByTestId("price-news-history")).toContainText("Prices down · 1 sent");
+  // A price rise needs its day before the line is filled in.
+  await page.getByTestId("price-kind-rise_coming").click();
+  await expect(page.getByTestId("price-news-headline")).toHaveValue("");
+  await page.getByTestId("price-news-date").fill("2030-01-01");
+  await expect(page.getByTestId("price-news-headline")).toHaveValue(
+    "Prices at Sabarmati Skyline go up on 1 Jan 2030. Book at today's rates",
+  );
   expect(problems).toEqual([]);
 });

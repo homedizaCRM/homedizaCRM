@@ -100,6 +100,8 @@ export type IsolationFixture = {
   handoverId: string;
   duplicatePairId: string;
   winbackId: string;
+  /** M37: a price alert on the project, sent to the lead. */
+  priceAlertId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

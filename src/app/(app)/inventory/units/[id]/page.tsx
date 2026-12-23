@@ -7,6 +7,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-panel";
 import { ReasonChips, ScoreRing } from "@/components/matching/lead-matches";
 import { ListingCard } from "@/components/inventory/portals";
+import { UnitPriceHistory } from "@/components/price-news/price-news";
 import { load } from "@/server/ops/page";
 import { unitListing } from "@/server/queries/portal-listings";
 import { customPanel } from "@/server/queries/custom-fields";
@@ -87,6 +88,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
             .join(" · ")}
         </span>
       </div>
+      {rental ? null : <UnitPriceHistory items={d.priceHistory} />}
       {listing ? <ListingCard d={listing} /> : null}
       {custom ? <CustomFieldsPanel entity="unit" id={id} data={custom} className="mb-6" /> : null}
       {!d.can.leads ? (

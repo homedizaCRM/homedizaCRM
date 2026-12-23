@@ -42,6 +42,7 @@ import {
 } from "@/lib/inventory-options";
 import { parsePercent, priceUnit, type SheetInput } from "@/lib/pricing";
 import { uuidv7 } from "@/lib/uuid";
+import { recordPriceEvents } from "./price-events";
 import { freeText, GSTIN, noAadhaar } from "@/lib/validation";
 
 // ---- Shared input pieces ----------------------------------------------------------------------------
@@ -752,6 +753,21 @@ export async function saveUnit(
       entityId: id,
       after: auditableUnit({ ...values, status: "available" }),
     });
+    if (!rental)
+      await recordPriceEvents(
+        tx,
+        actor,
+        [
+          {
+            unitId: id,
+            projectId: values.projectId,
+            oldPaise: null,
+            newPaise: values.pricePaise,
+            added: true,
+          },
+        ],
+        "edit",
+      );
   } else if (before) {
     await tx.update(units).set(values).where(eq(units.id, id));
     await record(tx, actor, {
@@ -760,6 +776,19 @@ export async function saveUnit(
       entityId: id,
       ...diff(auditableUnit(before), auditableUnit({ ...before, ...values })),
     });
+    await recordPriceEvents(
+      tx,
+      actor,
+      [
+        {
+          unitId: id,
+          projectId: values.projectId,
+          oldPaise: before.pricePaise,
+          newPaise: values.pricePaise,
+        },
+      ],
+      "edit",
+    );
     if (before.projectId && before.projectId !== values.projectId)
       await refreshProjectSummary(tx, before.projectId);
   }
@@ -1081,6 +1110,8 @@ export async function applyPriceSheet(tx: Tx, actor: AuditActor, projectId: stri
     );
   let changed = 0;
   let skipped = 0;
+  const events: { unitId: string; projectId: string; oldPaise: bigint | null; newPaise: bigint }[] =
+    [];
   for (const u of rows) {
     const p = priceUnit(sheet, u);
     if (!p) {
@@ -1089,8 +1120,10 @@ export async function applyPriceSheet(tx: Tx, actor: AuditActor, projectId: stri
     }
     if (p.agreementPaise === u.pricePaise) continue;
     await tx.update(units).set({ pricePaise: p.agreementPaise }).where(eq(units.id, u.id));
+    events.push({ unitId: u.id, projectId, oldPaise: u.pricePaise, newPaise: p.agreementPaise });
     changed++;
   }
+  await recordPriceEvents(tx, actor, events, "sheet");
   await refreshProjectSummary(tx, projectId);
   await record(tx, actor, {
     action: "price_sheet.apply",
@@ -1366,6 +1399,7 @@ export async function importUnits(
       towerId: units.towerId,
       unitNumber: units.unitNumber,
       status: units.status,
+      pricePaise: units.pricePaise,
     })
     .from(units)
     .where(eq(units.projectId, projectId));
@@ -1438,6 +1472,13 @@ export async function importUnits(
     });
   }
   const createdIds: string[] = [];
+  const events: {
+    unitId: string;
+    projectId: string;
+    oldPaise: bigint | null;
+    newPaise: bigint | null;
+    added?: boolean;
+  }[] = [];
   for (const r of parsed) {
     const towerId = r.tower ? towerByName.get(r.tower.toLowerCase())!.id : null;
     const prev = byKey.get(unitKey(towerId, r.unitNumber));
@@ -1457,9 +1498,16 @@ export async function importUnits(
         .update(units)
         .set({ ...values, ...(r.status && !keepStatus ? { status: r.status } : {}) })
         .where(eq(units.id, prev.id));
+      events.push({
+        unitId: prev.id,
+        projectId,
+        oldPaise: prev.pricePaise,
+        newPaise: r.pricePaise,
+      });
     } else {
       const id = uuidv7();
       createdIds.push(id);
+      events.push({ unitId: id, projectId, oldPaise: null, newPaise: r.pricePaise, added: true });
       await tx.insert(units).values({
         id,
         tenantId: ctx.tenantId,
@@ -1474,6 +1522,7 @@ export async function importUnits(
       });
     }
   }
+  await recordPriceEvents(tx, actor, events, "import");
   await refreshProjectSummary(tx, projectId);
   await record(tx, actor, {
     action: "unit.import",

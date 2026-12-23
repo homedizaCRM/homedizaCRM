@@ -84,6 +84,9 @@ import {
   handoverMoves,
   duplicatePairs,
   winbacks,
+  priceAlerts,
+  priceAlertRecipients,
+  unitPriceEvents,
 } from "@/server/db/schema";
 import { THREAD_PREVIEW } from "@/server/domain/wa-threads";
 import { FEED_PHONE, FEED_TOKEN } from "@/server/domain/portal-listings";
@@ -857,6 +860,36 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       quietUntil: new Date(Date.now() + 30 * 86_400_000),
       decidedBy: owner.userId,
     });
+    // M37: the unit's price went up, and the owner told the lead about the project.
+    await tx.insert(unitPriceEvents).values({
+      id: uuidv7(),
+      tenantId,
+      unitId,
+      projectId,
+      kind: "changed",
+      oldPaise: 9_000_000_00n,
+      newPaise: 9_500_000_00n,
+      source: "edit",
+      changedBy: owner.userId,
+    });
+    const priceAlertId = uuidv7();
+    await tx.insert(priceAlerts).values({
+      id: priceAlertId,
+      tenantId,
+      projectId,
+      kind: "price_up",
+      headline: `Prices revised ${marker}`,
+      templateId,
+      sentBy: owner.userId,
+      sentCount: 1,
+    });
+    await tx.insert(priceAlertRecipients).values({
+      id: uuidv7(),
+      tenantId,
+      alertId: priceAlertId,
+      leadId,
+      projectId,
+    });
     // M35: the two leads look like the same buyer.
     const duplicatePairId = uuidv7();
     await tx.insert(duplicatePairs).values({
@@ -1125,6 +1158,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       handoverId,
       duplicatePairId,
       winbackId,
+      priceAlertId,
       membershipId,
       teamId,
       inviteId,

@@ -21,6 +21,8 @@ import { DigestCard } from "@/components/today/digest";
 import { myDigestQuery } from "@/server/queries/digest";
 import { winbackCountQuery } from "@/server/queries/winback";
 import { WinbackTodayCard } from "@/components/winback/winback";
+import { PriceNewsTodayCard } from "@/components/price-news/price-news";
+import { priceNewsCountQuery } from "@/server/queries/price-news";
 
 export const metadata = { title: "Today" };
 
@@ -85,6 +87,11 @@ export default async function TodayPage() {
   ]);
   // M36: lost leads worth another try.
   const winback = can(ctx, "lead.update") ? (await load(() => winbackCountQuery.run({}))).n : 0;
+  // M37: projects whose prices moved or that got new homes, not told to buyers yet.
+  const priceNews =
+    can(ctx, "lead.update") && can(ctx, "inventory.read")
+      ? (await load(() => priceNewsCountQuery.run({}))).n
+      : 0;
   const mine = board?.rows.find((r) => r.me && r.target) ?? null;
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
   return (
@@ -109,6 +116,8 @@ export default async function TodayPage() {
       <DigestCard d={digest} />
 
       <WinbackTodayCard n={winback} />
+
+      <PriceNewsTodayCard n={priceNews} />
 
       {mine ? <MyMonth row={mine} month={month} /> : null}
 

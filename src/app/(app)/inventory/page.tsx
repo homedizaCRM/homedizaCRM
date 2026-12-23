@@ -1,4 +1,4 @@
-import { Building2 } from "lucide-react";
+import { Building2, Megaphone } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { EmptyState, PageHeader } from "@/components/crm/blocks";
@@ -210,12 +210,22 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
       />
       <div className="flex flex-wrap items-center justify-between gap-3">
         {tabs}
-        <Link
-          href={archived ? "/inventory" : "/inventory?archived=1"}
-          className="text-ink-soft hover:text-brand-900 mb-5 inline-flex h-10 items-center text-[13px] underline-offset-2 hover:underline"
-        >
-          {archived ? t("showActive") : t("showArchived")}
-        </Link>
+        <div className="mb-5 flex flex-wrap items-center gap-4">
+          {/* M37 */}
+          <Link
+            href="/inventory/price-news"
+            className="text-brand-700 hover:text-brand-900 inline-flex h-10 items-center gap-1.5 text-[13px] font-medium underline-offset-2 hover:underline"
+            data-testid="price-news-link"
+          >
+            <Megaphone className="size-4" aria-hidden /> {t("priceNewsLink")}
+          </Link>
+          <Link
+            href={archived ? "/inventory" : "/inventory?archived=1"}
+            className="text-ink-soft hover:text-brand-900 inline-flex h-10 items-center text-[13px] underline-offset-2 hover:underline"
+          >
+            {archived ? t("showActive") : t("showArchived")}
+          </Link>
+        </div>
       </div>
       {projects.length === 0 ? (
         <EmptyState icon={Building2} title={t("emptyTitle")} body={t("emptyBody")} />

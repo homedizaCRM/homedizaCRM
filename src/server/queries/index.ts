@@ -35,3 +35,4 @@ import "./calendar";
 import "./handover";
 import "./duplicates";
 import "./winback";
+import "./price-news";

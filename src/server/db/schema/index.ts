@@ -30,3 +30,4 @@ export * from "./calendar";
 export * from "./handover";
 export * from "./duplicates";
 export * from "./winback";
+export * from "./price-news";

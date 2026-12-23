@@ -6,6 +6,7 @@ import {
   matchesForUnit,
   openSharePage,
 } from "@/server/domain/matching";
+import { unitPriceHistory } from "@/server/domain/price-news";
 import { defineQuery } from "@/server/ops/define";
 import { can, canSeeOwners } from "@/server/policy";
 
@@ -36,7 +37,9 @@ export const unitMatches = defineQuery({
   probe: (b) => ({ unitId: b.unitId }),
   handler: async ({ tx, ctx, input }) => {
     const m = await matchesForUnit(tx, ctx, input.unitId);
-    return { ...m, can: { leads: can(ctx, "lead.read"), owners: canSeeOwners(ctx) } };
+    // M37: the sale price's history (no personal data).
+    const priceHistory = await unitPriceHistory(tx, input.unitId);
+    return { ...m, priceHistory, can: { leads: can(ctx, "lead.read"), owners: canSeeOwners(ctx) } };
   },
 });
 export type UnitMatchData = Awaited<ReturnType<typeof unitMatches.run>>;

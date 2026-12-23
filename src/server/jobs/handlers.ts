@@ -5,6 +5,7 @@ import { prunePaymentReminders } from "@/server/domain/payment-reminders";
 import { pruneDigests } from "@/server/domain/digest";
 import { pruneInvoiceFollowups } from "@/server/domain/collections";
 import { pruneCampaignRecipients } from "@/server/domain/campaigns";
+import { prunePriceNews } from "@/server/domain/price-news";
 import { pruneQuotes } from "@/server/domain/quotes";
 import { pruneWorkflowRuns } from "@/server/domain/workflows";
 import { and, eq, inArray, isNotNull, isNull, lt, ne, notExists, or, sql } from "drizzle-orm";
@@ -305,6 +306,8 @@ export async function runRetentionSweep(tenantId: string, now = new Date()): Pro
     const followupsGone = await pruneInvoiceFollowups(tx, now);
     // M24: who a campaign went to, two years after it finished.
     const campaignGone = await pruneCampaignRecipients(tx, now);
+    // M37: who got a price alert (ids only), two years on.
+    await prunePriceNews(tx, now);
     // M26: quotes that never became a booking, two years after they expired.
     const quotesGone = await pruneQuotes(tx, now);
 

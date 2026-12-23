@@ -93,6 +93,7 @@ export const TEMPLATE_FIELDS = [
   "buyer.link",
   "quote.link",
   "visit.rating_link",
+  "price.news",
   "custom",
 ] as const;
 export type TemplateField = (typeof TEMPLATE_FIELDS)[number];

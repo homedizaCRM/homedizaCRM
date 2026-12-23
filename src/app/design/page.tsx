@@ -19,6 +19,7 @@ import { CalendarSample } from "@/components/visits/calendar-link";
 import { HandoverSample } from "@/components/team/handover";
 import { DuplicatesSample } from "@/components/leads/duplicates";
 import { WinbackSample } from "@/components/winback/winback";
+import { PriceNewsSample } from "@/components/price-news/price-news";
 import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
@@ -706,6 +707,18 @@ export default async function DesignPage() {
             <LoanStatusChip status="rejected" />
             <LoanStatusChip status="withdrawn" />
           </div>
+        </Section>
+
+        <Section title="Price news (M37)" id="price-news">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Inventory &rarr; Price news: one glass card per project with news in the last 30 days.
+            Chips by meaning: emerald for prices down (good for buyers), amber for prices up, sky
+            for new homes; an amber &ldquo;not told yet&rdquo; chip turns emerald once buyers were
+            told. &ldquo;Tell buyers&rdquo; opens the project page: news pills, the message line, a
+            marketing template, and a checklist of buyers who fit (masked contact details never
+            reach the page).
+          </p>
+          <PriceNewsSample />
         </Section>
 
         <Section title="Win-back (M36)" id="winback">
