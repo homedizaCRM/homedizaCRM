@@ -99,6 +99,10 @@ export const bookingPayments = pgTable(
     /** Cheque number or UTR. Not an account number. */
     reference: text(),
     position: integer().notNull().default(0),
+    /** M45: due when this construction stage is completed (FK added by hand in 0056). */
+    stageId: uuid(),
+    /** M45: the day the stage was completed and this installment was demanded. */
+    demandedOn: date(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

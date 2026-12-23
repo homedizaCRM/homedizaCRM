@@ -831,6 +831,17 @@ export function useActivityLabel() {
             ? ta("eoiRefunded", v)
             : ta("eoiRecorded", v);
       }
+      case "demand": {
+        const amount = /^\d+$/.test(str("amountPaise"))
+          ? formatINR(BigInt(str("amountPaise")))
+          : "";
+        return ta("demandRaised", {
+          label: str("label"),
+          amount,
+          stage: str("stage"),
+          date: str("dueOn") === "—" ? "" : formatDate(str("dueOn")),
+        });
+      }
       case "possession": {
         const event = str("event");
         const room = (SNAG_ROOMS as readonly string[]).includes(str("room"))

@@ -149,6 +149,8 @@ export const tenantSettings = pgTable(
     queueRetryMinutes: integer().notNull().default(120),
     queueMaxTries: integer().notNull().default(3),
     queueQuietDays: integer().notNull().default(7),
+    /** M45: days after a construction stage is completed that its installments fall due. */
+    demandDueDays: integer().notNull().default(15),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],

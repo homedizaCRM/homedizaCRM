@@ -12,7 +12,10 @@ export function FilePicker({
   pending,
   testId,
   variant = "outline",
+  accept = DOCUMENT_ACCEPT,
 }: {
+  /** Which files the chooser offers (the server checks again). */
+  accept?: string;
   label: string;
   onFile: (file: File) => void;
   pending?: boolean;
@@ -25,7 +28,7 @@ export function FilePicker({
       <input
         ref={ref}
         type="file"
-        accept={DOCUMENT_ACCEPT}
+        accept={accept}
         className="sr-only"
         aria-label={label}
         data-testid={testId}

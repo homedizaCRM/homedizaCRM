@@ -79,6 +79,7 @@ export const activityKind = pgEnum("activity_kind", [
   "possession",
   // M43: a pre-launch EOI recorded, refunded or turned into a booking.
   "eoi",
+  "demand",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

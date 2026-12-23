@@ -39,6 +39,7 @@ import {
   getVisibleBooking,
   visibleBooking,
 } from "@/server/domain/bookings";
+import { stagesForBooking } from "@/server/domain/construction";
 import { filesFor } from "@/server/domain/files";
 import { effectiveStatus } from "@/server/domain/inventory";
 import { leadVisible } from "@/server/domain/leads";
@@ -259,6 +260,8 @@ export const bookingDetail = defineQuery({
       "booking_payment",
       payments.map((p) => p.id),
     );
+    // M45: construction stages an installment can wait on.
+    const stages = await stagesForBooking(tx, b);
     const invs = await tx
       .select({
         id: invoices.id,
@@ -298,8 +301,10 @@ export const bookingDetail = defineQuery({
         notes: b.notes,
         cancelReason: b.cancelReason,
       },
+      stages,
       payments: payments.map((p) => ({
         ...p,
+        stageName: stages.find((st) => st.id === p.stageId)?.name ?? null,
         receipts: files
           .filter((f) => f.entityId === p.id)
           .map((f) => ({ id: f.id, name: f.name, contentType: f.contentType })),

@@ -1,5 +1,5 @@
 "use client";
-import { Check, FileText, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
+import { Check, FileText, HardHat, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
@@ -119,16 +119,21 @@ export function StageStepper({
 
 type Payment = BookingDetail["payments"][number];
 
+type StageOption = BookingDetail["stages"][number];
+
 export function PaymentSchedule({
   bookingId,
   payments,
   canManage,
   today,
+  stages = [],
 }: {
   bookingId: string;
   payments: Payment[];
   canManage: boolean;
   today: string;
+  /** M45: construction stages an installment can wait on. */
+  stages?: StageOption[];
 }) {
   const t = useTranslations("bookings.payments");
   const tm = useTranslations("bookings.modes");
@@ -184,8 +189,19 @@ export function PaymentSchedule({
                 <li key={p.id} className="flex flex-wrap items-center gap-x-4 gap-y-1.5 py-3">
                   <div className="min-w-40 flex-1">
                     <p className="text-ink text-[14px] font-medium">{p.label}</p>
+                    {p.stageName ? (
+                      <p
+                        className="text-ink-soft flex items-center gap-1 text-[12px]"
+                        data-testid="payment-stage"
+                      >
+                        <HardHat className="text-brand-600 size-3.5" aria-hidden />
+                        {p.dueOn
+                          ? t("demanded", { stage: p.stageName })
+                          : t("waiting", { stage: p.stageName })}
+                      </p>
+                    ) : null}
                     <p className="text-ink-muted text-[12px]">
-                      {p.dueOn ? formatDate(p.dueOn) : "—"}
+                      {p.dueOn ? formatDate(p.dueOn) : p.stageName ? t("whenDone") : "—"}
                       {p.receivedOn
                         ? ` · ${t("received")} ${formatDate(p.receivedOn)}${p.mode ? ` · ${tm(p.mode)}` : ""}`
                         : ""}
@@ -231,8 +247,19 @@ export function PaymentSchedule({
                       </Button>
                     </span>
                   ) : null}
-                  {p.receipts.length || canManage ? (
+                  {p.receipts.length || canManage || (p.demandedOn && p.dueOn) ? (
                     <div className="flex w-full flex-wrap items-center gap-2">
+                      {p.demandedOn && p.dueOn ? (
+                        <a
+                          href={`/api/demands/${p.id}`}
+                          target="_blank"
+                          rel="noopener"
+                          data-testid="demand-letter"
+                          className="glass-inset text-brand-900 focus-visible:ring-brand-600 inline-flex min-h-8 items-center gap-1 rounded-full px-3 text-[12px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                        >
+                          <FileText className="size-3.5" aria-hidden /> {t("demandLetter")}
+                        </a>
+                      ) : null}
                       {p.receipts.map((r) => (
                         <span
                           key={r.id}
@@ -286,6 +313,7 @@ export function PaymentSchedule({
       )}
       {editing ? (
         <PaymentDialog
+          stages={stages}
           bookingId={bookingId}
           payment={editing === "new" ? null : editing}
           onOpenChange={(o) => !o && setEditing(null)}
@@ -305,8 +333,10 @@ export function PaymentSchedule({
 function PaymentDialog({
   bookingId,
   payment,
+  stages,
   onOpenChange,
 }: {
+  stages: StageOption[];
   bookingId: string;
   payment: Payment | null;
   onOpenChange: (o: boolean) => void;
@@ -317,6 +347,7 @@ function PaymentDialog({
     label: payment?.label ?? "",
     dueOn: payment?.dueOn ?? "",
     amount: payment ? typedAmount(payment.amountPaise) : "",
+    stageId: payment?.stageId ?? "",
   });
   return (
     <Dialog open onOpenChange={onOpenChange}>
@@ -326,7 +357,13 @@ function PaymentDialog({
           onSubmit={(e) => {
             e.preventDefault();
             run(
-              () => savePaymentAction({ ...(payment ? { id: payment.id } : {}), bookingId, ...f }),
+              () =>
+                savePaymentAction({
+                  ...(payment ? { id: payment.id } : {}),
+                  bookingId,
+                  ...f,
+                  stageId: f.stageId || null,
+                }),
               () => onOpenChange(false),
             );
           }}
@@ -346,6 +383,27 @@ function PaymentDialog({
               onChange={(e) => setF({ ...f, label: e.target.value })}
             />
           </Field>
+          {stages.length ? (
+            <Field
+              label={t("stage")}
+              htmlFor="pm-stage"
+              hint={t("stageHint")}
+              error={fieldErr("stageId")}
+            >
+              <Select
+                id="pm-stage"
+                value={f.stageId}
+                onChange={(e) => setF({ ...f, stageId: e.target.value })}
+              >
+                <option value="">{t("noStage")}</option>
+                {stages.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.completedOn ? t("stageDone", { stage: s.name }) : s.name}
+                  </option>
+                ))}
+              </Select>
+            </Field>
+          ) : null}
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label={t("due")} htmlFor="pm-due" error={fieldErr("dueOn")}>
               <Input

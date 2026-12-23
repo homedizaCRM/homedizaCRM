@@ -449,7 +449,8 @@
       "possessionSnagReported": "Buyer reported a snag: {room}",
       "eoiRecorded": "EOI {queue} for {project}",
       "eoiRefunded": "EOI {queue} for {project} refunded",
-      "eoiConverted": "EOI {queue} for {project} booked as {unit}"
+      "eoiConverted": "EOI {queue} for {project} booked as {unit}",
+      "demandRaised": "Demand raised: {label} ({amount}) due {date}, as {stage} is done"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -793,7 +794,15 @@
       "addReceipt": "Add receipt",
       "removeReceipt": "Remove {name}",
       "removeReceiptConfirm": "Remove this receipt?",
-      "receiptsHint": "Attach the cheque, transfer slip or developer's receipt (PDF or photo, up to 4 MB)."
+      "receiptsHint": "Attach the cheque, transfer slip or developer's receipt (PDF or photo, up to 4 MB).",
+      "stage": "Due when this stage is done",
+      "stageHint": "Leave the date empty: it is set when the stage is marked done.",
+      "noStage": "No stage (fixed date)",
+      "stageDone": "{stage} (done)",
+      "waiting": "Waits on {stage}",
+      "demanded": "Demanded: {stage} done",
+      "whenDone": "Due when the stage is done",
+      "demandLetter": "Demand letter"
     },
     "modes": {
       "cheque": "Cheque",
@@ -1166,7 +1175,8 @@
       "pricing": "Price sheet",
       "media": "Brochures and photos",
       "partners": "Partners",
-      "eoi": "EOIs"
+      "eoi": "EOIs",
+      "construction": "Construction"
     },
     "form": {
       "name": "Project name",
@@ -5493,5 +5503,99 @@
       "saved": "Saved."
     },
     "permission": "Your firm hasn't given you the calling queue."
+  },
+  "construction": {
+    "title": "Construction progress",
+    "subtitle": "Stages for the project or each tower. When a stage is done, installments waiting on it fall due, and buyers see the updates you share on their page.",
+    "progress": "{done} of {total} stages done",
+    "progressLabel": "Construction progress",
+    "addStage": "Add stage",
+    "editStage": "Edit stage",
+    "deleteStage": "Delete stage",
+    "deleteStageConfirm": "Delete this stage?",
+    "postUpdate": "Post update",
+    "editUpdate": "Edit update",
+    "stages": "Stages",
+    "noStages": "No stages yet. Add the building stages in order, e.g. Plinth, Slab 1, Slab 2, Plaster.",
+    "updates": "Site updates",
+    "noUpdates": "No updates yet. Post one with photos from the site.",
+    "doneOn": "Done {date}",
+    "plannedOn": "Planned {date}",
+    "noDate": "No planned date",
+    "linkedWaiting": "{n, plural, one {# installment} other {# installments}} · {amount} waiting",
+    "linkedDone": "{n, plural, one {# installment} other {# installments}} · {amount} demanded",
+    "markDone": "Mark done",
+    "reopen": "Not done",
+    "reopenConfirm": "Mark this stage not done? Installments it made due go back to waiting, unless money has come in.",
+    "moveUp": "Move up",
+    "moveDown": "Move down",
+    "stageName": "Stage",
+    "stageNameHint": "e.g. Slab 5, Plaster, Lift installed",
+    "tower": "Tower",
+    "wholeProject": "Whole project",
+    "planned": "Planned date",
+    "save": "Save",
+    "completeTitle": "Mark {stage} done",
+    "doneDay": "Done on",
+    "completeHint": "{n, plural, one {# installment} other {# installments}} ({amount}) will fall due {days} days after this date. Buyers get the usual payment reminders.",
+    "completeHintNone": "No installments wait on this stage.",
+    "demandedResult": "{n, plural, one {# installment is} other {# installments are}} now due on {date}.",
+    "noneDemanded": "Stage marked done. No installments were waiting on it.",
+    "demandedNext": "Open each booking to download the demand letter.",
+    "close": "Done",
+    "photosAfter": "Add photos after you save.",
+    "updateTitle": "Title",
+    "updateTitleHint": "e.g. Slab 5 cast, Plaster started on floors 1–4",
+    "note": "Note (optional)",
+    "date": "Date",
+    "aboutStage": "Stage (optional)",
+    "noStage": "No stage",
+    "shareLabel": "Show on buyers' pages",
+    "buyersSee": "Buyers see this",
+    "staffOnly": "Staff only",
+    "addPhoto": "Add photo",
+    "removePhoto": "Remove photo",
+    "removePhotoConfirm": "Remove this photo?",
+    "photoOf": "{title}, photo {n}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteUpdateConfirm": "Delete this update and its photos?",
+    "state": {
+      "done": "Done",
+      "late": "Running late",
+      "planned": "Planned"
+    },
+    "rule": {
+      "days": "Days to pay after a stage",
+      "hint": "0–90 days. Used for installments that wait on a stage.",
+      "save": "Save",
+      "saved": "Saved.",
+      "summary": "Installments fall due {days} days after their stage is done."
+    },
+    "pdf": {
+      "title": "Demand letter",
+      "dated": "Date: {date}",
+      "to": "To",
+      "unit": "Unit {unit}",
+      "body": "We are pleased to tell you that {stage} at {project} was completed on {date}. As per your payment schedule, the installment linked to this stage is now due.",
+      "payBy": "Please pay by {date}",
+      "project": "Project",
+      "stage": "Stage completed",
+      "installment": "Installment",
+      "alreadyPaid": "Already paid",
+      "agreement": "Agreement value",
+      "receivedSoFar": "Received so far",
+      "earlierOverdue": "Earlier dues still open",
+      "note": "Amounts are as per your payment schedule. Applicable taxes are as per the developer's invoice. Please share the payment reference with us after you pay. Ignore this letter if you have already paid.",
+      "footer": "Issued by {by} on {at} from HomedizaCRM"
+    },
+    "buyer": {
+      "title": "Construction progress",
+      "stages": "Stages",
+      "updates": "Latest from the site",
+      "done": "Done {date}",
+      "planned": "Planned {date}",
+      "waits": "Due when {stage} is done"
+    }
   }
 }

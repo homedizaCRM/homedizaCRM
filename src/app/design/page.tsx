@@ -67,6 +67,7 @@ import { ListingChipsDemo } from "@/components/inventory/portals";
 import { PaperStatusChip } from "@/components/papers/papers";
 import { EoiStatusChip, LeadEoisCard } from "@/components/inventory/eoi";
 import { BucketChip } from "@/components/calls/call-queue";
+import { StageChip, StageProgress, UpdateCard } from "@/components/inventory/construction";
 import { DaysLeft, PossessionPanel, PossessionStatusChip } from "@/components/bookings/possession";
 import { ScoreChip } from "@/components/scores/score";
 
@@ -896,6 +897,41 @@ export default async function DesignPage() {
                 ],
               }}
             />
+          </div>
+        </Section>
+
+        <Section title="Construction progress (M45)" id="construction">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Project &rarr; Construction: a brand progress bar, the stages in order with chips
+            (emerald done, sky planned, rose running late) and how many installments wait on each;
+            &ldquo;Mark done&rdquo; makes them due and offers a demand letter on the booking. Site
+            updates are glass cards with up to six photos (inner media 16px, scale 1.04 on hover)
+            and an emerald &ldquo;Buyers see this&rdquo; or neutral &ldquo;Staff only&rdquo; chip.
+            The buyer&apos;s page shows the same bar, stage pills and the shared updates.
+          </p>
+          <div className="grid gap-4 lg:grid-cols-2">
+            <div className="space-y-3">
+              <StageProgress done={4} total={9} />
+              <div className="flex flex-wrap gap-2">
+                <StageChip state="done" />
+                <StageChip state="planned" />
+                <StageChip state="late" />
+              </div>
+            </div>
+            <ul>
+              <UpdateCard
+                u={{
+                  id: "00000000-0000-7000-8000-000000000045",
+                  title: "Slab 5 cast in Tower A",
+                  body: "Shuttering comes off next week; plaster has started on floors 1–3.",
+                  postedOn: "2026-12-18",
+                  towerName: "Tower A",
+                  stageName: "Slab 5",
+                  photos: [],
+                  sharedWithBuyers: true,
+                }}
+              />
+            </ul>
           </div>
         </Section>
 

@@ -1,5 +1,6 @@
 import "server-only";
 import { buyerPossession, type BuyerPossession } from "./possession";
+import { buyerConstruction, buyerMaySeePhoto, type BuyerConstruction } from "./construction";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -22,6 +23,7 @@ import {
   towers,
   units,
   users,
+  constructionStages,
 } from "@/server/db/schema";
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import type { PolicySubject } from "@/server/policy";
@@ -561,6 +563,8 @@ export type BuyerPayment = {
   id: string;
   label: string;
   dueOn: string | null;
+  /** M45: the construction stage it waits on (or was demanded by). */
+  stageName: string | null;
   amountPaise: string;
   receivedPaise: string;
   receivedOn: string | null;
@@ -597,6 +601,8 @@ export type BuyerPortalView = {
   papers: BuyerPaper[];
   /** M42: possession date, checklist and snags. */
   possession: BuyerPossession;
+  /** M45: construction stages and shared site updates. */
+  construction: BuyerConstruction;
 };
 
 export type BuyerGate =
@@ -687,10 +693,12 @@ export async function portalView(
   if (!b) throw new NotFoundError();
   const [firm] = await tx.select({ name: tenants.name }).from(tenants).limit(1);
   const pays = await tx
-    .select()
+    .select({ p: bookingPayments, stageName: constructionStages.name })
     .from(bookingPayments)
+    .leftJoin(constructionStages, eq(constructionStages.id, bookingPayments.stageId))
     .where(eq(bookingPayments.bookingId, bookingId))
-    .orderBy(asc(bookingPayments.position), asc(bookingPayments.createdAt));
+    .orderBy(asc(bookingPayments.position), asc(bookingPayments.createdAt))
+    .then((rows) => rows.map((r) => ({ ...r.p, stageName: r.stageName })));
   const receipts = await filesFor(
     tx,
     tenantId,
@@ -751,6 +759,7 @@ export async function portalView(
       id: p.id,
       label: p.label,
       dueOn: p.dueOn,
+      stageName: p.stageName,
       amountPaise: p.amountPaise.toString(),
       receivedPaise: p.receivedPaise.toString(),
       receivedOn: p.receivedOn,
@@ -767,6 +776,7 @@ export async function portalView(
     documents: docs.map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt })),
     papers: await papersForBuyer(tx, bookingId),
     possession: await buyerPossession(tx, b.booking, now),
+    construction: await buyerConstruction(tx, tenantId, b.booking),
   };
 }
 
@@ -818,14 +828,32 @@ export async function buyerFile(
         ),
       )
       .limit(1);
-    if (!a) return null;
+    const photo =
+      a ??
+      (await (async () => {
+        const [c] = await tx
+          .select()
+          .from(attachments)
+          .where(
+            and(
+              eq(attachments.id, attachmentId),
+              eq(attachments.entityType, "construction_update"),
+              isNull(attachments.deletedAt),
+            ),
+          )
+          .limit(1);
+        if (!c) return null;
+        const [bk] = await tx.select().from(bookings).where(eq(bookings.id, found.link.bookingId));
+        return bk && (await buyerMaySeePhoto(tx, bk, c.entityId)) ? c : null;
+      })());
+    if (!photo) return null;
     await record(tx, systemActor(tenantId, meta), {
       action: "buyer_portal.file.view",
       entityType: "booking",
       entityId: found.link.bookingId,
-      after: { attachmentId: a.id, linkId: found.link.id },
+      after: { attachmentId: photo.id, linkId: found.link.id },
     });
-    return { tenantId, attachment: a };
+    return { tenantId, attachment: photo };
   });
 }
 

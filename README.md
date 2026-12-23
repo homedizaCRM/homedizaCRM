@@ -56,6 +56,7 @@ changing anything.
 | **M42 Possession and handover**   | Each booking gets a possession panel: the possession, offer and inspection dates, a 7-step handover checklist, a snag list (add, mark fixed, reopen) and a keys handover that moves the booking to Possession; Bookings → Possession lists flats due in 90 days or with open snags; the agent and buyer get reminders 30 and 7 days before; the buyer sees it all on their page, reports snags and accepts fixed ones                                                                                                                      | **Done** |
 | **M43 Pre-launch EOI**            | For a project before launch: open an EOI window (usual token, launch date), record a buyer's refundable token and wishes (BHK, tower, floor, budget) from their lead page with the next queue number and a printable acknowledgement; on launch day allot flats in queue order (best-matching free flats first, "out of turn" when needed), which books the flat with the token as the first payment; refund tokens of buyers who drop out                                                                                                 | **Done** |
 | **M44 Telecaller calling queue**  | **Calling** shows one buyer at a time from your own open leads: call-backs that are due, then new enquiries nobody has spoken to, then unanswered buyers to try again (after a gap, up to a few tries), then quiet buyers with no plan. Call, pick how it went, book a call-back in one tap, and the next buyer loads; skip for later or tomorrow. Your calls today on the side; managers see everyone's calls today and set the retry rules                                                                                               | **Done** |
+| **M45 Construction progress**     | Each project has a **Construction** tab: stages in order for the whole project or one tower, a progress bar, and site updates with up to six photos. Link an installment on a booking to a stage and leave its date empty; when the stage is marked done it falls due after the firm's days (15 by default), the buyer's lead says "Demand raised", payment reminders take over and the booking offers a **Demand letter** PDF. Buyers see the stages and the updates you share on their page.                                             |
 
 ## Run it locally
 
@@ -524,6 +525,20 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M45 construction progress)
+
+Sign in as the owner (`owner@sabarmati.example.com`).
+
+1. **Inventory → Visat Heights → Construction.** Five of eight stages are done. **Slab 12** says "2 installments · ₹17 L demanded"; **Brickwork** says "2 installments · ₹12 L waiting".
+2. Click **Mark done** on Brickwork, keep today's date and confirm. It tells you both installments are now due, 15 days from today. Change **Days to pay after a stage** if your firm gives more or less time.
+3. Click **Post update**, give it a title (e.g. "Brickwork done on all floors"), pick the stage and save. Use **Add photo** on the card to add site photos (JPG, PNG or WEBP). Switch off **Show on buyers' pages** for notes only your team should see.
+4. **Bookings → Nisha Rao.** In the payment schedule, "On brickwork" now says "Demanded: Brickwork done" with a due date. Click **Demand letter** for the PDF to send her.
+5. To link a new installment to a stage: **Add payment**, pick a stage under **Due when this stage is done** and leave the date empty.
+6. Open her lead → **Activity**: "Demand raised: On brickwork (₹6 L) due …".
+7. Make a buyer link on the booking and open it: the buyer sees the progress bar, the stages and the updates you shared (not the staff-only ones), and "Due when Brickwork is done" next to waiting installments.
+
+Marked a stage done by mistake? Click **Not done**: installments it made due go back to waiting, unless money has already come in.
 
 ## What to click (M44 telecaller calling queue)
 

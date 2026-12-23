@@ -146,6 +146,7 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
           <PaymentSchedule
             bookingId={b.id}
             payments={d.payments}
+            stages={d.stages}
             canManage={d.can.manage && b.stage !== "cancelled"}
             today={today}
           />

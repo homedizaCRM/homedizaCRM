@@ -90,6 +90,8 @@ import {
   snagItems,
   eois,
   callQueueSkips,
+  constructionStages,
+  constructionUpdates,
   referrals,
   referrers,
   priceAlertRecipients,
@@ -1145,6 +1147,38 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       entityId: bookingPaymentId,
       storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
     });
+    // M45: a construction stage, an installment waiting on it, and a site update with a photo.
+    const constructionStageId = uuidv7();
+    await tx.insert(constructionStages).values({
+      id: constructionStageId,
+      tenantId,
+      projectId,
+      name: `${marker} Slab 5`,
+      createdBy: owner.userId,
+    });
+    await tx
+      .update(bookingPayments)
+      .set({ stageId: constructionStageId })
+      .where(eq(bookingPayments.id, bookingPaymentId));
+    const constructionUpdateId = uuidv7();
+    await tx.insert(constructionUpdates).values({
+      id: constructionUpdateId,
+      tenantId,
+      projectId,
+      stageId: constructionStageId,
+      title: `${marker} slab cast`,
+      postedOn: "2026-12-01",
+      createdBy: owner.userId,
+    });
+    const constructionPhotoId = uuidv7();
+    await tx.insert(attachments).values({
+      ...fileBase,
+      id: constructionPhotoId,
+      entityType: "construction_update",
+      entityId: constructionUpdateId,
+      contentType: "image/jpeg",
+      storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
+    });
     const customFileId = uuidv7();
     await tx.insert(attachments).values({
       ...fileBase,
@@ -1253,6 +1287,9 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       referralRewardId,
       snagId,
       eoiId,
+      constructionStageId,
+      constructionUpdateId,
+      constructionPhotoId,
       membershipId,
       teamId,
       inviteId,

@@ -44,6 +44,7 @@ import {
 import { NotFoundError, ValidationError } from "@/server/ops/errors";
 import { bookingScope, can, type PolicySubject } from "@/server/policy";
 import { markQuotesBooked } from "./quotes";
+import { resolvePaymentStage } from "./construction";
 import { discardAttachment, filesFor, findAttachment, storeAttachment } from "./files";
 import { addActivity, assertActiveMember, getVisibleLead } from "./leads";
 import { mandateRateFor } from "./mandates";
@@ -676,6 +677,8 @@ export const paymentInput = z.object({
   label: reqText(1, 80, "Name this payment, e.g. On agreement."),
   dueOn: optDate,
   amount: amount(),
+  /** M45: due when this construction stage is done (leave the date empty). */
+  stageId: z.uuid().nullable().optional(),
 });
 
 export async function savePayment(
@@ -686,13 +689,23 @@ export async function savePayment(
 ) {
   const b = await getVisibleBooking(tx, ctx, input.bookingId);
   if (b.stage === "cancelled") throw new ValidationError("This booking is cancelled.");
-  const values = { label: input.label, dueOn: input.dueOn ?? null, amountPaise: input.amount };
+  const linked = await resolvePaymentStage(tx, b, input.stageId ?? null, input.dueOn ?? null);
+  const values = {
+    label: input.label,
+    dueOn: linked.dueOn,
+    amountPaise: input.amount,
+    stageId: linked.stageId,
+    demandedOn: linked.demandedOn,
+  };
   if (input.id) {
     const [before] = await tx
       .select()
       .from(bookingPayments)
       .where(and(eq(bookingPayments.id, input.id), eq(bookingPayments.bookingId, b.id)));
     if (!before) throw new NotFoundError();
+    // Keep the demand day of an installment that was already demanded by the same stage.
+    if (before.stageId === values.stageId && before.demandedOn && values.dueOn)
+      values.demandedOn = before.demandedOn;
     await tx.update(bookingPayments).set(values).where(eq(bookingPayments.id, before.id));
     await record(tx, actor, {
       action: "booking.payment.update",
@@ -703,6 +716,7 @@ export async function savePayment(
         label: before.label,
         dueOn: before.dueOn,
         amountPaise: str(before.amountPaise),
+        stageId: before.stageId,
       },
       after: { paymentId: before.id, ...values, amountPaise: str(values.amountPaise) },
     });

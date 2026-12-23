@@ -4,6 +4,7 @@ import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { Card, CardBody } from "@/components/ui/card";
 import { BuyerPapers } from "@/components/papers/papers";
 import { BuyerPossessionCard } from "./buyer-possession";
+import { BuyerConstructionCard } from "./buyer-construction";
 import { formatArea, formatDate, formatINRFull } from "@/lib/format";
 import type { BuyerPayment, BuyerPortalView } from "@/server/domain/buyer-portal";
 
@@ -45,6 +46,7 @@ export function BuyerPortalBody({
   const t = useTranslations("buyer.page");
   const tr = useTranslations("buyer.reminders");
   const tb = useTranslations("bookings");
+  const tc = useTranslations("construction.buyer");
   const u = view.unit;
   const flat = [u.towerName, u.unitNumber].filter(Boolean).join(" · ");
   const facts: [string, React.ReactNode][] = [
@@ -112,6 +114,10 @@ export function BuyerPortalBody({
         <BuyerPossessionCard token={token} p={view.possession} />
       ) : null}
 
+      {view.construction ? (
+        <BuyerConstructionCard token={token} c={view.construction} today={today} />
+      ) : null}
+
       <Card data-testid="buyer-payments">
         <CardBody className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -167,11 +173,13 @@ export function BuyerPortalBody({
                       <div className="min-w-0">
                         <p className="text-ink text-[15px] font-medium">{p.label}</p>
                         <p className="text-ink-muted text-[12px]">
-                          {s === "paid" && p.receivedOn
-                            ? t("receivedOn", { date: formatDate(p.receivedOn) })
-                            : p.dueOn
-                              ? t("due", { date: formatDate(p.dueOn) })
-                              : t("noDate")}
+                          {!p.dueOn && p.stageName && s !== "paid"
+                            ? tc("waits", { stage: p.stageName })
+                            : s === "paid" && p.receivedOn
+                              ? t("receivedOn", { date: formatDate(p.receivedOn) })
+                              : p.dueOn
+                                ? t("due", { date: formatDate(p.dueOn) })
+                                : t("noDate")}
                           {s === "part"
                             ? ` · ${t("partPaid", {
                                 paid: formatINRFull(BigInt(p.receivedPaise)),

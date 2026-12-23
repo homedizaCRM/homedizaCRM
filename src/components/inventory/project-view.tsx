@@ -29,6 +29,8 @@ import { Alert } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { EoiBoard } from "@/components/inventory/eoi";
 import type { EoiBoardData } from "@/server/queries/eoi";
+import { ConstructionBoard } from "@/components/inventory/construction";
+import type { ConstructionData } from "@/server/queries/construction";
 import {
   CustomFieldsPanel,
   type CustomPanelData,
@@ -84,7 +86,10 @@ export function ProjectView({
   sharing,
   tab,
   eoi,
+  construction,
 }: {
+  /** M45: construction stages and site updates. */
+  construction?: ConstructionData | null;
   /** M43: the project's pre-launch EOIs (shown while pre-launch, open, or once any exist). */
   eoi?: EoiBoardData | null;
   d: ProjectDetail;
@@ -92,7 +97,7 @@ export function ProjectView({
   custom?: CustomPanelData | null;
   /** M18: live links and partner hold requests (only for those who may share). */
   sharing?: ProjectSharing | null;
-  tab?: "partners" | "eoi";
+  tab?: "partners" | "eoi" | "construction";
 }) {
   const t = useTranslations("inventory");
   const tk = useTranslations("inventory.kpi");
@@ -199,7 +204,13 @@ export function ProjectView({
 
       <Tabs
         defaultValue={
-          tab === "partners" && sharing ? "partners" : tab === "eoi" && eoi ? "eoi" : "units"
+          tab === "partners" && sharing
+            ? "partners"
+            : tab === "eoi" && eoi
+              ? "eoi"
+              : tab === "construction" && construction
+                ? "construction"
+                : "units"
         }
       >
         <TabsList className="max-w-full overflow-x-auto">
@@ -213,6 +224,16 @@ export function ProjectView({
               {eoi.kpis.active ? (
                 <span className="text-brand-800 ml-1.5 text-[12px] tabular-nums">
                   {eoi.kpis.active}
+                </span>
+              ) : null}
+            </TabsTrigger>
+          ) : null}
+          {construction ? (
+            <TabsTrigger value="construction">
+              {tt("construction")}
+              {construction.progress.total ? (
+                <span className="text-brand-800 ml-1.5 text-[12px] tabular-nums">
+                  {construction.progress.done}/{construction.progress.total}
                 </span>
               ) : null}
             </TabsTrigger>
@@ -248,6 +269,11 @@ export function ProjectView({
         {eoi ? (
           <TabsContent value="eoi" className="mt-4">
             <EoiBoard d={eoi} today={today} />
+          </TabsContent>
+        ) : null}
+        {construction ? (
+          <TabsContent value="construction" className="mt-4">
+            <ConstructionBoard d={construction} today={today} />
           </TabsContent>
         ) : null}
         {sharing ? (

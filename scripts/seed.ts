@@ -57,6 +57,7 @@ import {
   tenants,
   userMfa,
   bookings,
+  constructionStages,
   commissionRules,
   invoices,
   invoiceFollowups,
@@ -125,6 +126,7 @@ import {
   setSnagStatus,
 } from "@/server/domain/possession";
 import { recordEoi, refundEoi } from "@/server/domain/eoi";
+import { completeStage, saveStage, saveUpdate } from "@/server/domain/construction";
 import { financialYear, istDateKey } from "@/lib/format";
 import { parsePercent } from "@/lib/pricing";
 import {
@@ -2183,6 +2185,125 @@ async function seedPossession() {
 }
 
 /**
+ * M45: Visat Heights is being built. Eight stages, five done; Slab 12 was finished three days ago,
+ * so the "On slab 12" installments of Meera Kapadia and Nisha Rao are now due (with a demand
+ * letter), and "On brickwork" waits. Three site updates, one for staff only.
+ */
+async function seedConstruction() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const owner = {
+    userId: ownerId,
+    tenantId,
+    role: "owner" as Role,
+    teamIds: [] as string[],
+    permissions: resolvePermissions("owner", [], []),
+  };
+  const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: constructionStages.id }).from(constructionStages).limit(1);
+    if (has) return false;
+    const [visat] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.name, "Visat Heights"))
+      .limit(1);
+    if (!visat) return false;
+    const today = istDateKey(new Date());
+    const now = new Date();
+    const plan: [string, number, number | null][] = [
+      ["Excavation and foundation", -300, -310],
+      ["Plinth", -240, -236],
+      ["Slab 4", -170, -165],
+      ["Slab 8", -100, -92],
+      ["Slab 12", -10, null],
+      ["Brickwork", 45, null],
+      ["Plaster", 110, null],
+      ["Lifts and finishing", 200, null],
+    ];
+    const ids: Record<string, string> = {};
+    for (const [name, planned, done] of plan) {
+      const { id } = await saveStage(tx, owner, actor, {
+        projectId: visat.id,
+        towerId: null,
+        name,
+        plannedOn: addDays(today, planned),
+      });
+      ids[name] = id;
+      if (done !== null)
+        await tx
+          .update(constructionStages)
+          .set({ completedOn: addDays(today, done) })
+          .where(eq(constructionStages.id, id));
+    }
+    const buyers = await tx
+      .select({ id: bookings.id })
+      .from(bookings)
+      .innerJoin(leads, eq(leads.id, bookings.leadId))
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(
+        and(
+          inArray(contacts.name, ["Meera Kapadia", "Nisha Rao"]),
+          notInArray(bookings.stage, ["cancelled", "tentative"]),
+        ),
+      );
+    for (const b of buyers) {
+      await savePayment(tx, owner, actor, {
+        bookingId: b.id,
+        label: "On slab 12",
+        dueOn: null,
+        amount: 8_50_000_00n,
+        stageId: ids["Slab 12"]!,
+      });
+      await savePayment(tx, owner, actor, {
+        bookingId: b.id,
+        label: "On brickwork",
+        dueOn: null,
+        amount: 6_00_000_00n,
+        stageId: ids["Brickwork"]!,
+      });
+    }
+    await completeStage(
+      tx,
+      owner,
+      actor,
+      { stageId: ids["Slab 12"]!, completedOn: addDays(today, -3) },
+      now,
+    );
+    const posts: [string, string | null, number, string | null, boolean][] = [
+      ["Slab 8 cast", "All columns up to the 8th floor are done.", -92, "Slab 8", true],
+      [
+        "Slab 12 cast, terrace next",
+        "Shuttering comes off this week. Brickwork starts on floors 1–4 after that.",
+        -3,
+        "Slab 12",
+        true,
+      ],
+      ["Cement delivery delayed by two days", null, -1, null, false],
+    ];
+    for (const [title, body, d, stage, shared] of posts)
+      await saveUpdate(
+        tx,
+        owner,
+        actor,
+        {
+          projectId: visat.id,
+          towerId: null,
+          stageId: stage ? ids[stage]! : null,
+          title,
+          body,
+          postedOn: addDays(today, d),
+          sharedWithBuyers: shared,
+        },
+        now,
+      );
+    return true;
+  });
+  if (made)
+    console.log("Added construction samples (Visat Heights: Slab 12 done, demands raised).");
+}
+
+/**
  * M43: Riverfront Residency is pre-launch and taking EOIs (usual token ₹2 L, launch in 20 days).
  * Four buyers are in the queue; one took the token back.
  */
@@ -4150,6 +4271,7 @@ async function main() {
     await seedPossession();
     await seedEoi();
     await seedCallQueue();
+    await seedConstruction();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -4345,6 +4467,7 @@ async function main() {
   await seedPossession();
   await seedEoi();
   await seedCallQueue();
+  await seedConstruction();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

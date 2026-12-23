@@ -110,6 +110,10 @@ export type IsolationFixture = {
   snagId: string;
   /** M43: an active pre-launch EOI on B's lead for B's project. */
   eoiId: string;
+  /** M45: a construction stage, a site update and its photo of B's project. */
+  constructionStageId: string;
+  constructionUpdateId: string;
+  constructionPhotoId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */
