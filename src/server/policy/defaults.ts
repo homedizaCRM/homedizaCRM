@@ -40,6 +40,8 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "campaign.manage",
     // M25: managers, agents and accounts run home loan files on bookings they can see.
     "loan.manage",
+    // M43: managers and agents take pre-launch EOIs on their leads.
+    "eoi.manage",
   ],
   sales_agent: [
     "app.access",
@@ -58,6 +60,7 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "booking.read",
     "target.read",
     "loan.manage",
+    "eoi.manage",
   ],
   // Telecallers work their own queue and call through the bridge; numbers stay masked.
   telecaller: [

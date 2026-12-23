@@ -122,6 +122,7 @@ import {
   setChecklistItem,
   setSnagStatus,
 } from "@/server/domain/possession";
+import { recordEoi, refundEoi } from "@/server/domain/eoi";
 import { financialYear, istDateKey } from "@/lib/format";
 import { parsePercent } from "@/lib/pricing";
 import {
@@ -2179,6 +2180,157 @@ async function seedPossession() {
   if (made) console.log("Added possession samples (Kiran Chauhan in 25 days, with snags).");
 }
 
+/**
+ * M43: Riverfront Residency is pre-launch and taking EOIs (usual token ₹2 L, launch in 20 days).
+ * Four buyers are in the queue; one took the token back.
+ */
+async function seedEoi() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const owner = {
+    userId: ownerId,
+    tenantId,
+    role: "owner" as Role,
+    teamIds: [] as string[],
+    permissions: resolvePermissions("owner", [], []),
+  };
+  const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(eq(projects.name, "Riverfront Residency"))
+      .limit(1);
+    if (has) return false;
+    const [dev] = await tx.select({ id: developers.id }).from(developers).limit(1);
+    const today = istDateKey(new Date());
+    const projectId = uuidv7();
+    await tx.insert(projects).values({
+      id: projectId,
+      tenantId,
+      developerId: dev?.id ?? null,
+      name: "Riverfront Residency",
+      locality: "Ambli",
+      city: "Ahmedabad",
+      status: "pre_launch",
+      propertyType: "apartment",
+      bhkOptions: [3, 4],
+      minPricePaise: 1_45_00_000_00n,
+      maxPricePaise: 2_60_00_000_00n,
+      possessionDate: "2030-03-31",
+      description: "Two towers of 3 and 4 BHK homes facing the riverfront garden. Launching soon.",
+      eoiOpen: true,
+      eoiTokenPaise: 2_00_000_00n,
+      launchOn: addDays(today, 20),
+    });
+    const towerIds: Record<string, string> = {};
+    for (const [i, name] of ["Tower A", "Tower B"].entries()) {
+      const id = uuidv7();
+      towerIds[name] = id;
+      await tx
+        .insert(towers)
+        .values({ id, tenantId, projectId, name, totalFloors: 12, position: i });
+      for (let floor = 1; floor <= 12; floor++)
+        for (const [j, bhk] of [3, 4].entries())
+          await tx.insert(units).values({
+            id: uuidv7(),
+            tenantId,
+            projectId,
+            towerId: id,
+            unitNumber: `R${name.slice(-1)}-${floor}0${j + 1}`,
+            floor,
+            bhk,
+            propertyType: "apartment",
+            carpetSqft: bhk === 3 ? 1750 : 2400,
+            pricePaise:
+              (bhk === 3 ? 1_45_00_000_00n : 2_00_00_000_00n) + BigInt(floor) * 1_00_000_00n,
+            status: "available",
+            createdBy: ownerId,
+          });
+    }
+    // Four open buyers without a booking, in a fixed order.
+    const buyers = await tx
+      .select({ id: leads.id })
+      .from(leads)
+      .innerJoin(contacts, eq(contacts.id, leads.contactId))
+      .where(
+        and(
+          isNull(leads.deletedAt),
+          sql`not exists (select 1 from bookings b where b.lead_id = ${leads.id})`,
+          sql`${contacts.name} not like 'Erased%'`,
+        ),
+      )
+      .orderBy(asc(contacts.name))
+      .limit(4);
+    const wishes = [
+      {
+        bhk: [4],
+        tower: "Tower A",
+        floorBand: "high" as const,
+        budget: "2.6 Cr",
+        days: -12,
+        mode: "cheque" as const,
+        ref: "CHQ 448120",
+      },
+      {
+        bhk: [3],
+        tower: null,
+        floorBand: "mid" as const,
+        budget: "1.7 Cr",
+        days: -9,
+        mode: "neft" as const,
+        ref: "UTR 3381902",
+      },
+      {
+        bhk: [3, 4],
+        tower: "Tower B",
+        floorBand: "any" as const,
+        budget: null,
+        days: -6,
+        mode: "upi" as const,
+        ref: null,
+      },
+      {
+        bhk: [3],
+        tower: null,
+        floorBand: "low" as const,
+        budget: "1.6 Cr",
+        days: -4,
+        mode: "cheque" as const,
+        ref: "CHQ 448377",
+      },
+    ];
+    const made: string[] = [];
+    for (const [i, b] of buyers.entries()) {
+      const w = wishes[i]!;
+      const r = await recordEoi(tx, owner, actor, {
+        leadId: b.id,
+        projectId,
+        token: 2_00_000_00n,
+        paidOn: addDays(today, w.days),
+        mode: w.mode,
+        reference: w.ref,
+        bhk: w.bhk,
+        towerId: w.tower ? towerIds[w.tower]! : null,
+        floorBand: w.floorBand,
+        budgetMax: w.budget ? parseINR(w.budget) : null,
+        notes: null,
+      });
+      made.push(r.id);
+    }
+    // The third buyer changed their mind and took the token back.
+    if (made[2])
+      await refundEoi(tx, owner, actor, {
+        eoiId: made[2],
+        refundedOn: addDays(today, -2),
+        amount: null,
+        reference: "NEFT 5520193",
+      });
+    return true;
+  });
+  if (made) console.log("Added a pre-launch project, Riverfront Residency, with 4 EOIs.");
+}
+
 /** M35: run the duplicate scan so the repeat enquiries show up on Leads → Possible duplicates. */
 async function seedDuplicates() {
   const tenantId = SEED_TENANT_ID;
@@ -3801,6 +3953,7 @@ async function main() {
     await seedPriceNews();
     await seedReferrals();
     await seedPossession();
+    await seedEoi();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -3994,6 +4147,7 @@ async function main() {
   await seedPriceNews();
   await seedReferrals();
   await seedPossession();
+  await seedEoi();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

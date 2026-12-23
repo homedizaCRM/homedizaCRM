@@ -33,3 +33,4 @@ export * from "./winback";
 export * from "./price-news";
 export * from "./referrals";
 export * from "./possession";
+export * from "./eoi";

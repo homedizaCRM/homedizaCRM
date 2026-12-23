@@ -40,3 +40,4 @@ import "./referrals";
 import "./source-quality";
 import "./overview";
 import "./possession";
+import "./eoi";

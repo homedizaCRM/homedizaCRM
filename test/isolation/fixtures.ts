@@ -88,6 +88,7 @@ import {
   referralRewards,
   possessions,
   snagItems,
+  eois,
   referrals,
   referrers,
   priceAlertRecipients,
@@ -948,6 +949,25 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       source: "staff",
       reportedBy: owner.userId,
     });
+    // M43: the project takes EOIs; the lead paid a token and is first in the queue.
+    await tx
+      .update(projects)
+      .set({ eoiOpen: true, eoiTokenPaise: 1_00_000_00n })
+      .where(eq(projects.id, projectId));
+    const eoiId = uuidv7();
+    await tx.insert(eois).values({
+      id: eoiId,
+      tenantId,
+      projectId,
+      leadId,
+      queueNo: 1,
+      tokenPaise: 1_00_000_00n,
+      paidOn: "2026-12-01",
+      mode: "cheque",
+      reference: "CHQ 104455",
+      bhk: [3],
+      createdBy: owner.userId,
+    });
     // M35: the two leads look like the same buyer.
     const duplicatePairId = uuidv7();
     await tx.insert(duplicatePairs).values({
@@ -1222,6 +1242,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       referredLeadId: leadId2,
       referralRewardId,
       snagId,
+      eoiId,
       membershipId,
       teamId,
       inviteId,

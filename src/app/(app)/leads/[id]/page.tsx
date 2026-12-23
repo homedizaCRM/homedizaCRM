@@ -9,6 +9,8 @@ import { leadMatches } from "@/server/queries/matching";
 import { leadQuotesQuery } from "@/server/queries/quotes";
 import { leadScoreQuery } from "@/server/queries/lead-scores";
 import { leadReferralQuery } from "@/server/queries/referrals";
+import { leadEoisQuery } from "@/server/queries/eoi";
+import { istDateKey } from "@/lib/format";
 import { storageEnabled } from "@/server/storage";
 import { leadPulse } from "@/lib/analytics";
 
@@ -20,17 +22,20 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
   const { id } = await params;
   if (!UUID.test(id)) notFound();
   // Everything the screen needs, fetched at once rather than one after another.
-  const [d, opts, f, m, leadCustom, registration, quotes, score, referral] = await Promise.all([
-    load(() => getLead.run({ leadId: id })),
-    load(() => leadFormOptions.run({})),
-    load(() => leadFollowups.run({ leadId: id })),
-    load(() => leadMatches.run({ leadId: id })),
-    customPanel("lead", id),
-    load(() => leadRegistration.run({ leadId: id })),
-    load(() => leadQuotesQuery.run({ leadId: id })),
-    load(() => leadScoreQuery.run({ leadId: id })),
-    load(() => leadReferralQuery.run({ leadId: id })),
-  ]);
+  const [d, opts, f, m, leadCustom, registration, quotes, score, referral, eoi] = await Promise.all(
+    [
+      load(() => getLead.run({ leadId: id })),
+      load(() => leadFormOptions.run({})),
+      load(() => leadFollowups.run({ leadId: id })),
+      load(() => leadMatches.run({ leadId: id })),
+      customPanel("lead", id),
+      load(() => leadRegistration.run({ leadId: id })),
+      load(() => leadQuotesQuery.run({ leadId: id })),
+      load(() => leadScoreQuery.run({ leadId: id })),
+      load(() => leadReferralQuery.run({ leadId: id })),
+      load(() => leadEoisQuery.run({ leadId: id })),
+    ],
+  );
   const custom = { lead: leadCustom, contact: await customPanel("contact", d.contact.id) };
   return (
     <LeadDetailView
@@ -45,6 +50,7 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       quotes={quotes}
       score={score}
       referral={referral}
+      eoi={{ data: eoi, today: istDateKey(new Date()) }}
       pulse={leadPulse(d.timeline, d.lead.createdAt, new Date())}
     />
   );

@@ -445,7 +445,10 @@
       "referralStaff": "Referral code {code} added ({name})",
       "possessionHandedOver": "Keys handed over ({date})",
       "possessionSnagFixed": "Snag fixed: {room}",
-      "possessionSnagReported": "Buyer reported a snag: {room}"
+      "possessionSnagReported": "Buyer reported a snag: {room}",
+      "eoiRecorded": "EOI {queue} for {project}",
+      "eoiRefunded": "EOI {queue} for {project} refunded",
+      "eoiConverted": "EOI {queue} for {project} booked as {unit}"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -1161,7 +1164,8 @@
       "details": "Details",
       "pricing": "Price sheet",
       "media": "Brochures and photos",
-      "partners": "Partners"
+      "partners": "Partners",
+      "eoi": "EOIs"
     },
     "form": {
       "name": "Project name",
@@ -1555,7 +1559,8 @@
     "campaign_manage": "Send WhatsApp and email campaigns",
     "adspend_manage": "Record ad spend",
     "loan_manage": "Run home loan files",
-    "referral_payout": "Pay referral rewards"
+    "referral_payout": "Pay referral rewards",
+    "eoi_manage": "Take pre-launch EOIs on their leads"
   },
   "settings": {
     "title": "Settings",
@@ -5289,5 +5294,114 @@
       "snag_reported": "Buyer reported a snag",
       "undo": "Handover undone"
     }
+  },
+  "eoi": {
+    "tab": "EOIs",
+    "title": "Pre-launch EOIs",
+    "subtitle": "Buyers who paid a refundable token before launch, in queue order. Allot flats in this order on launch day.",
+    "status": {
+      "active": "Waiting",
+      "converted": "Booked",
+      "refunded": "Refunded"
+    },
+    "floorBands": {
+      "any": "Any floor",
+      "low": "Lower floors",
+      "mid": "Middle floors",
+      "high": "Higher floors"
+    },
+    "upTo": "up to {amount}",
+    "anyFlat": "Any flat",
+    "window": {
+      "title": "EOI window",
+      "open": "Taking EOIs",
+      "closed": "Not taking EOIs",
+      "openLabel": "Take EOIs for this project",
+      "token": "Usual token",
+      "tokenHint": "Filled in for new EOIs; can be changed per buyer.",
+      "launchOn": "Launch date",
+      "save": "Save",
+      "saved": "Saved.",
+      "summary": "Usual token {token} · launch {date}",
+      "summaryNoDate": "Usual token {token} · launch date not set",
+      "noToken": "not set"
+    },
+    "kpi": {
+      "active": "Waiting",
+      "held": "Token held",
+      "converted": "Booked",
+      "refunded": "Refunded"
+    },
+    "col": {
+      "queue": "No.",
+      "buyer": "Buyer",
+      "token": "Token",
+      "wishes": "Wishes",
+      "status": "Status"
+    },
+    "empty": "No EOIs yet. Add one from a buyer's lead page.",
+    "emptyClosed": "Open the EOI window above, then add EOIs from buyers' lead pages.",
+    "allot": "Allot flat",
+    "refund": "Refund",
+    "edit": "Edit",
+    "receipt": "Acknowledgement",
+    "bookedUnit": "Booked {unit}",
+    "refundedLine": "Refunded {amount} on {date}",
+    "allotTitle": "Allot a flat to {name} ({queue})",
+    "allotBody": "Pick a free flat. Best matches for the buyer's wishes come first. The token becomes the booking's token payment.",
+    "match": "{n} of 4 match",
+    "noUnits": "No free flats in this project. Add units or free one up first.",
+    "unit": "Flat",
+    "bookedOn": "Booking date",
+    "agreementValue": "Agreement value",
+    "ahead": "{n, plural, one {# earlier EOI is} other {# earlier EOIs are}} still waiting.",
+    "outOfTurn": "Allot out of turn",
+    "confirmAllot": "Book this flat",
+    "refundTitle": "Refund {name}'s token ({queue})",
+    "refundBody": "Marks the EOI as refunded. Leave the amount blank to refund the whole token ({amount}).",
+    "refundedOn": "Refunded on",
+    "refundAmount": "Amount refunded",
+    "reference": "Cheque no. or UTR",
+    "confirmRefund": "Mark refunded",
+    "lead": {
+      "title": "Pre-launch EOIs",
+      "add": "Add EOI",
+      "none": "No EOIs for this buyer.",
+      "noOpen": "No project is taking EOIs right now.",
+      "queueIn": "{queue} in {project}"
+    },
+    "form": {
+      "addTitle": "Add an EOI",
+      "editTitle": "Edit EOI {queue}",
+      "project": "Project",
+      "token": "Token amount",
+      "paidOn": "Paid on",
+      "mode": "Paid by",
+      "bhk": "BHK wanted",
+      "tower": "Tower",
+      "anyTower": "Any tower",
+      "floor": "Floor",
+      "budget": "Budget up to",
+      "budgetHint": "Optional, e.g. 1.2 Cr",
+      "notes": "Notes",
+      "save": "Save EOI",
+      "queueGiven": "EOI saved. Queue number {queue}."
+    },
+    "pdf": {
+      "title": "EOI acknowledgement",
+      "queue": "Queue number",
+      "token": "Token received",
+      "amount": "Amount",
+      "paidOn": "Paid on",
+      "mode": "Paid by",
+      "wishesTitle": "Your wishes",
+      "wishes": "Looking for",
+      "launch": "Expected launch",
+      "launchTbc": "To be announced",
+      "status": "Status",
+      "disclaimer": "This acknowledges a refundable expression of interest. It is not a booking or an allotment of any flat. Flats are offered in queue order on launch day, subject to availability and the developer's final price list.",
+      "footer": "Downloaded by {by} on {at} (IST)"
+    },
+    "floorN": "Floor {n}"
   }
 }

@@ -44,6 +44,7 @@ import { istDateKey } from "@/lib/format";
 import { normalizeEmail, normalizePhone } from "@/lib/phone";
 import { uuidv7 } from "@/lib/uuid";
 import { freeText } from "@/lib/validation";
+import { eraseEoiNotes } from "./eoi";
 import { erasePossessionText } from "./possession";
 import { eraseReferrer } from "./referrals";
 
@@ -257,6 +258,8 @@ export async function eraseForRequest(
   counts.referralLinks = await eraseReferrer(tx, c, now);
   // M42: what the buyer typed about their flat, and the handover notes.
   counts.snagsCleared = ids.length ? await erasePossessionText(tx, ids) : 0;
+  // M43: notes on their pre-launch EOIs.
+  counts.eoiNotes = await eraseEoiNotes(tx, ids);
   await tx
     .delete(leadImportRows)
     .where(

@@ -77,6 +77,8 @@ export const activityKind = pgEnum("activity_kind", [
   "referral",
   // M42: keys handed over, or a snag reported or fixed.
   "possession",
+  // M43: a pre-launch EOI recorded, refunded or turned into a booking.
+  "eoi",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

@@ -108,6 +108,8 @@ export type IsolationFixture = {
   referralRewardId: string;
   /** M42: an open snag on B's booking. */
   snagId: string;
+  /** M43: an active pre-launch EOI on B's lead for B's project. */
+  eoiId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

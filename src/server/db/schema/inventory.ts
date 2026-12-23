@@ -6,6 +6,7 @@
 import { sql } from "drizzle-orm";
 import {
   bigint,
+  boolean,
   date,
   doublePrecision,
   index,
@@ -87,6 +88,10 @@ export const projects = pgTable(
     ownerTenantId: uuid(),
     /** M8: custom field values keyed by custom_field_defs.key. */
     custom: jsonb().$type<Record<string, unknown>>().notNull().default({}),
+    /** M43: taking pre-launch EOIs, the usual token, and the launch day. */
+    eoiOpen: boolean().notNull().default(false),
+    eoiTokenPaise: bigint({ mode: "bigint" }),
+    launchOn: date(),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

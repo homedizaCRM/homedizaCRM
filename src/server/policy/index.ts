@@ -167,6 +167,19 @@ export function bookingScope(s: PolicySubject, ownerColumn: AnyColumn): SQL {
 }
 
 /**
+ * M43: pre-launch EOIs carry a token amount and a buyer. Those who see every booking
+ * (`booking.manage`) see every EOI, so the launch-day queue is complete for them; everyone else
+ * sees the EOIs of leads they can see.
+ */
+export function eoiScope(
+  s: PolicySubject,
+  leadCols: { ownerId: AnyColumn | SQL; createdBy: AnyColumn | SQL; deletedAt: AnyColumn | SQL },
+): SQL {
+  if (can(s, "booking.manage")) return sql`true`;
+  return leadScope(s, leadCols);
+}
+
+/**
  * THE lead visibility rule. Every list, lookup, search and get of leads (and of the contacts, notes,
  * documents and timeline hanging off them) must AND this in. Own scope also includes the leads the
  * subject registered (createdBy), which is how channel partners see their buyers. Soft-deleted and

@@ -55,6 +55,8 @@ export const PERMISSIONS = [
   "booking.manage",
   "invoice.read",
   "invoice.manage",
+  // Pre-launch EOIs (M43)
+  "eoi.manage",
   // Home loan desk (M25)
   "loan.manage",
   // Reports (M8)

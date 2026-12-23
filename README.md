@@ -54,6 +54,7 @@ changing anything.
 | **M40 Owner dashboard**           | Overview (owner and admins): what needs attention (leads waiting for a first call, overdue follow-ups, visits without feedback, hot leads going quiet, failed WhatsApp messages, holds ending), this month so far against the same days last month and the targets, the open pipeline by stage, money coming in (buyer payments, brokerage to collect) and going out (partner payouts, referral rewards, incentives), and each salesperson's month; every line links to the place you act on it                                            | **Done** |
 | **M41 Analytics look**            | The Overview style on Today (day numbers and your month in a dark band), Reports → Dashboard (headline band, trend tiles, hover month columns, won-inside-leads source bars, team brokerage bars), Team (team booking value against target, day of month) and each lead (a Lead pulse card: age, touches, last touch, touches per week)                                                                                                                                                                                                    | **Done** |
 | **M42 Possession and handover**   | Each booking gets a possession panel: the possession, offer and inspection dates, a 7-step handover checklist, a snag list (add, mark fixed, reopen) and a keys handover that moves the booking to Possession; Bookings → Possession lists flats due in 90 days or with open snags; the agent and buyer get reminders 30 and 7 days before; the buyer sees it all on their page, reports snags and accepts fixed ones                                                                                                                      | **Done** |
+| **M43 Pre-launch EOI**            | For a project before launch: open an EOI window (usual token, launch date), record a buyer's refundable token and wishes (BHK, tower, floor, budget) from their lead page with the next queue number and a printable acknowledgement; on launch day allot flats in queue order (best-matching free flats first, "out of turn" when needed), which books the flat with the token as the first payment; refund tokens of buyers who drop out                                                                                                 | **Done** |
 
 ## Run it locally
 
@@ -522,6 +523,14 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M43 pre-launch EOI)
+
+1. **Inventory → Riverfront Residency** (a pre-launch project) → **EOIs** tab. The EOI window is open with a usual token of ₹2 L and a launch date. Below it: waiting, token held, booked and refunded, and the queue #001 to #004 (one refunded).
+2. Open a buyer's lead (for example **Rohan Bhatt**). The right side has **Pre-launch EOIs** → **Add EOI**. The token is filled in; pick BHK, tower, floor and budget, and save. The buyer gets the next queue number, and **Acknowledgement** downloads a one-page PDF for them.
+3. Back on the EOIs tab, click **Allot flat** on any waiting buyer. Free flats come best match first ("4 of 4 match"). If earlier buyers are still waiting, tick **Allot out of turn**. **Book this flat** makes the booking, with the token as its first payment, and the row shows "Booked".
+4. **Refund** marks a token returned (leave the amount blank for the full token).
+5. Agents can take EOIs on their own leads; allotting and refunds need booking access (owner, admin, sales manager, accounts). **/design** has a section "Pre-launch EOIs (M43)".
 
 ## What to click (M42 possession and handover)
 

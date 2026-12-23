@@ -823,6 +823,14 @@ export function useActivityLabel() {
           name: str("referrer"),
           code: str("code"),
         });
+      case "eoi": {
+        const v = { queue: str("queue"), project: str("project") };
+        return str("event") === "converted"
+          ? ta("eoiConverted", { ...v, unit: str("unit") })
+          : str("event") === "refunded"
+            ? ta("eoiRefunded", v)
+            : ta("eoiRecorded", v);
+      }
       case "possession": {
         const event = str("event");
         const room = (SNAG_ROOMS as readonly string[]).includes(str("room"))

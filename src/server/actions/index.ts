@@ -48,3 +48,4 @@ import "./winback";
 import "./price-news";
 import "./referrals";
 import "./possession";
+import "./eoi";

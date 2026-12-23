@@ -65,6 +65,7 @@ import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
 import { InboxBubblesDemo } from "@/components/inbox/inbox";
 import { ListingChipsDemo } from "@/components/inventory/portals";
 import { PaperStatusChip } from "@/components/papers/papers";
+import { EoiStatusChip, LeadEoisCard } from "@/components/inventory/eoi";
 import { DaysLeft, PossessionPanel, PossessionStatusChip } from "@/components/bookings/possession";
 import { ScoreChip } from "@/components/scores/score";
 
@@ -842,6 +843,59 @@ export default async function DesignPage() {
               can: { manage: false },
             }}
           />
+        </Section>
+
+        <Section title="Pre-launch EOIs (M43)" id="eoi">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            EOI status chips (amber waiting, emerald booked, neutral refunded) and the lead
+            page&apos;s EOI card: queue number and project, token and date, and a link to the
+            acknowledgement PDF. The project&apos;s EOIs tab adds the EOI window, four number tiles,
+            the queue table (cards on phones) and the allot dialog, which ranks free flats by how
+            many of the buyer&apos;s four wishes they meet.
+          </p>
+          <div className="mb-3 flex flex-wrap gap-2">
+            <EoiStatusChip status="active" />
+            <EoiStatusChip status="converted" />
+            <EoiStatusChip status="refunded" />
+          </div>
+          <div className="max-w-sm">
+            <LeadEoisCard
+              leadId="00000000-0000-7000-8000-000000000043"
+              today="2026-12-23"
+              d={{
+                can: { record: false, allot: false },
+                projects: [],
+                rows: [
+                  {
+                    id: "00000000-0000-7000-8000-000000000e01",
+                    queueNo: 1,
+                    label: "#001",
+                    projectId: "00000000-0000-7000-8000-000000000e02",
+                    projectName: "Riverfront Residency",
+                    leadId: "00000000-0000-7000-8000-000000000043",
+                    buyerName: "Aakash Thakkar",
+                    ownerName: "Pooja Trivedi",
+                    tokenPaise: 2_00_000_00n,
+                    paidOn: "2026-12-12",
+                    mode: "cheque",
+                    reference: null,
+                    bhk: [4],
+                    towerId: null,
+                    towerName: "Tower A",
+                    floorBand: "high",
+                    budgetMaxPaise: 2_60_00_000_00n,
+                    notes: null,
+                    status: "active",
+                    bookingId: null,
+                    unitNumber: null,
+                    convertedOn: null,
+                    refundedOn: null,
+                    refundPaise: null,
+                  },
+                ],
+              }}
+            />
+          </div>
         </Section>
 
         <Section title="Owner dashboard (M40)" id="overview">

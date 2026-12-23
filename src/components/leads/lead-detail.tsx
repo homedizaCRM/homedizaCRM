@@ -21,6 +21,8 @@ import type { LeadPulse } from "@/lib/analytics";
 import type { LeadQuotesData } from "@/server/queries/quotes";
 import type { LeadReferralData } from "@/server/queries/referrals";
 import { LeadReferralCard } from "@/components/referrals/referrals";
+import { LeadEoisCard } from "@/components/inventory/eoi";
+import type { LeadEoisData } from "@/server/queries/eoi";
 import { LeadRegistrationNote } from "@/components/channel/channel-partners";
 import type { LeadRegistration } from "@/server/queries/channel-partners";
 import {
@@ -56,7 +58,10 @@ export function LeadDetailView({
   score,
   pulse,
   referral,
+  eoi,
 }: {
+  /** M43: the buyer's pre-launch EOIs (and the projects taking them), with today's IST date. */
+  eoi?: { data: LeadEoisData; today: string };
   /** M38: the buyer's referral code and link, and who referred them. */
   referral?: LeadReferralData;
   /** M27: the lead's score and its reasons. */
@@ -218,6 +223,7 @@ export function LeadDetailView({
           {score ? <LeadScoreCard data={score} /> : null}
           <LeadBookingsCard d={d} />
           {quotes ? <LeadQuotesCard leadId={d.lead.id} q={quotes} /> : null}
+          {eoi ? <LeadEoisCard leadId={d.lead.id} d={eoi.data} today={eoi.today} /> : null}
           {referral ? (
             <LeadReferralCard leadId={d.lead.id} name={d.contact.name} data={referral} />
           ) : null}

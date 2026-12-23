@@ -27,6 +27,8 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { EoiBoard } from "@/components/inventory/eoi";
+import type { EoiBoardData } from "@/server/queries/eoi";
 import {
   CustomFieldsPanel,
   type CustomPanelData,
@@ -81,13 +83,16 @@ export function ProjectView({
   custom,
   sharing,
   tab,
+  eoi,
 }: {
+  /** M43: the project's pre-launch EOIs (shown while pre-launch, open, or once any exist). */
+  eoi?: EoiBoardData | null;
   d: ProjectDetail;
   today: string;
   custom?: CustomPanelData | null;
   /** M18: live links and partner hold requests (only for those who may share). */
   sharing?: ProjectSharing | null;
-  tab?: "partners";
+  tab?: "partners" | "eoi";
 }) {
   const t = useTranslations("inventory");
   const tk = useTranslations("inventory.kpi");
@@ -192,12 +197,26 @@ export function ProjectView({
         </Card>
       </div>
 
-      <Tabs defaultValue={tab && sharing ? tab : "units"}>
+      <Tabs
+        defaultValue={
+          tab === "partners" && sharing ? "partners" : tab === "eoi" && eoi ? "eoi" : "units"
+        }
+      >
         <TabsList className="max-w-full overflow-x-auto">
           <TabsTrigger value="units">{tt("units")}</TabsTrigger>
           <TabsTrigger value="details">{tt("details")}</TabsTrigger>
           <TabsTrigger value="pricing">{tt("pricing")}</TabsTrigger>
           <TabsTrigger value="media">{tt("media")}</TabsTrigger>
+          {eoi ? (
+            <TabsTrigger value="eoi">
+              {tt("eoi")}
+              {eoi.kpis.active ? (
+                <span className="text-brand-800 ml-1.5 text-[12px] tabular-nums">
+                  {eoi.kpis.active}
+                </span>
+              ) : null}
+            </TabsTrigger>
+          ) : null}
           {sharing ? (
             <TabsTrigger value="partners">
               {tt("partners")}
@@ -226,6 +245,11 @@ export function ProjectView({
         <TabsContent value="media" className="mt-4">
           <MediaPanel d={d} />
         </TabsContent>
+        {eoi ? (
+          <TabsContent value="eoi" className="mt-4">
+            <EoiBoard d={eoi} today={today} />
+          </TabsContent>
+        ) : null}
         {sharing ? (
           <TabsContent value="partners" className="mt-4">
             <ProjectSharingPanel projectId={p.id} d={sharing} />
