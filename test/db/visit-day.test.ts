@@ -12,7 +12,7 @@ import { fillVariables } from "@/server/domain/followups";
 import { registry } from "@/server/ops/registry";
 import type { VisitList } from "@/server/queries/followups";
 import { distanceMeters, formatDistance } from "@/lib/visit-day";
-import { toIstLocal } from "@/lib/ist";
+import { istDayStart, toIstLocal } from "@/lib/ist";
 import { asAdmin } from "../helpers";
 import { buildTenant, type TenantWorld } from "../isolation/fixtures";
 
@@ -35,6 +35,21 @@ let t: TenantWorld;
 let other: TenantWorld;
 let owner: TenantContext;
 
+/**
+ * When a visit `hoursFromNow` away should happen. Offsets under a day mean "today": they are
+ * clamped into the current IST day so the visit stays on today's list (and can be started) even
+ * when the suite runs just after or before IST midnight. Past stays past and future stays future,
+ * because now is always inside the day. Larger offsets (another day) are kept as they are.
+ */
+function visitTime(hoursFromNow: number): Date {
+  const now = new Date();
+  const at = new Date(now.getTime() + Math.round(hoursFromNow * 60) * 60_000);
+  if (Math.abs(hoursFromNow) >= 24) return at;
+  const start = istDayStart(now);
+  const end = new Date(istDayStart(now, 1).getTime() - 1);
+  return new Date(Math.min(Math.max(at.getTime(), start.getTime()), end.getTime()));
+}
+
 async function newVisit(hoursFromNow: number) {
   const r = await call<{ id: string }>("visits.create", owner, {
     leadId: t.leadId,
@@ -43,10 +58,10 @@ async function newVisit(hoursFromNow: number) {
     agentId: owner.userId,
   });
   // Move it to the time the test needs (scheduling refuses the past).
-  await rows(
-    "UPDATE site_visits SET scheduled_at = now() + make_interval(mins => $2) WHERE id = $1",
-    [r.id, Math.round(hoursFromNow * 60)],
-  );
+  await rows("UPDATE site_visits SET scheduled_at = $2 WHERE id = $1", [
+    r.id,
+    visitTime(hoursFromNow),
+  ]);
   return r.id;
 }
 const visit = async (id: string) =>
