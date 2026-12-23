@@ -524,12 +524,13 @@ from one firm and add it in the other.
 ## What to click (M40 owner dashboard)
 
 1. Sign in as the owner. **Overview** is the second item in the sidebar (on a phone, under **More**).
-2. **Needs attention** lists what to chase today, for example "6 new leads still waiting for a first call". Tap a line to open that list of leads.
-3. **This month so far** compares new leads, visits, bookings, booking value and brokerage with the same days last month ("Up from 1"), and shows progress against the month's targets from **Team**.
-4. **Pipeline** shows open leads by stage with the buyers' budgets, hot leads, leads with no owner and homes on hold.
-5. **Money coming in** shows buyer payments overdue and due this week, and brokerage to collect. **Money going out** shows partner payouts, referral rewards and incentives waiting. Tap a row to go where you pay or chase it.
-6. **Team this month** shows each salesperson's open leads, new leads, leads waiting for a first call, overdue follow-ups, visits and bookings.
-7. Sign in as an agent: there is no Overview. Managers see their team on **Team** and **Today** instead.
+2. The dark band at the top shows this month's booking value and brokerage, its 12-month trend, the open pipeline, money to collect and money owed out.
+3. **Needs attention** lists what to chase today, for example "6 new leads still waiting for a first call". Tap a line to open that list of leads.
+4. **This month so far** compares new leads, visits, bookings, booking value and brokerage with the same days last month ("Up from 1"), and shows progress against the month's targets from **Team**.
+5. **Lead flow** draws this month's running total of new leads against last month (hover for any day). **Conversion** shows how the last 90 days' leads moved from reached to visited to booked. **Bookings by month** shows 12 months of booking value (hover a column for bookings and brokerage), and **Where leads come from** ranks sources with their bookings. **Pipeline** shows open leads by stage with the buyers' budgets, hot leads, leads with no owner and homes on hold.
+6. **Money coming in** shows buyer payments overdue and due this week, and brokerage to collect, with a bar showing how old the unpaid brokerage is. **Money going out** shows partner payouts, referral rewards and incentives waiting. Tap a row to go where you pay or chase it.
+7. **Team this month** shows each salesperson's open leads, new leads, leads waiting for a first call, overdue follow-ups, visits and bookings.
+8. Sign in as an agent: there is no Overview. Managers see their team on **Team** and **Today** instead.
 
 ## What to click (M39 lead source quality)
 

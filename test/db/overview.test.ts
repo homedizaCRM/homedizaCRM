@@ -15,6 +15,7 @@ import { registry } from "@/server/ops/registry";
 import type { OverviewData } from "@/server/queries/overview";
 import { istDateKey } from "@/lib/ist";
 import { monthToDate } from "@/lib/overview";
+import { lastMonths } from "@/server/domain/overview";
 import { uuidv7 } from "@/lib/uuid";
 import { buildTenant, type TenantWorld } from "../isolation/fixtures";
 
@@ -242,5 +243,21 @@ describe("M40 owner dashboard", () => {
       prevFrom: "2026-12-01",
       prevTo: "2026-12-06",
     });
+  });
+  it("gives the charts 12 months, daily leads and a 90-day funnel", async () => {
+    const d = await call<OverviewData>("overview.firm", owner, {});
+    const tr = d.trends;
+    expect(tr.monthly).toHaveLength(12);
+    const cur = tr.monthly.at(-1)!;
+    expect(cur.month).toBe(d.month);
+    expect(cur.leads).toBe(d.thisMonth.newLeads);
+    expect(cur.bookings).toBe(d.thisMonth.bookings);
+    expect(cur.valuePaise).toBe(d.thisMonth.valuePaise);
+    expect(tr.daily.thisMonth).toHaveLength(d.day);
+    expect(tr.daily.thisMonth.reduce((a, v) => a + v, 0)).toBe(d.thisMonth.newLeads);
+    expect(tr.funnel.leads).toBeGreaterThanOrEqual(3);
+    expect(tr.funnel.booked! - (before.trends.funnel.booked ?? 0)).toBe(1);
+    expect(tr.sources.reduce((a, s) => a + s.leads, 0)).toBe(tr.funnel.leads);
+    expect(lastMonths("2027-02", 3)).toEqual(["2026-12", "2027-01", "2027-02"]);
   });
 });

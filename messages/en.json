@@ -5008,7 +5008,8 @@
       "down": "Down from {before}",
       "same": "Same as last month",
       "target": "Target {value}",
-      "ofTarget": "{value}% of target"
+      "ofTarget": "{value}% of target",
+      "vsLastShort": "vs same days last month"
     },
     "pipeline": {
       "title": "Pipeline",
@@ -5073,6 +5074,47 @@
     },
     "design": {
       "title": "Owner dashboard (M40)"
+    },
+    "hero": {
+      "label": "{month} so far",
+      "bookingsLine": "{n, plural, one {# booking} other {# bookings}} · {brokerage} brokerage",
+      "leadsHeadline": "New leads this month",
+      "pipeline": "Open pipeline",
+      "toCollect": "Money to collect",
+      "owed": "Money owed out",
+      "trend": "Booking value, last 12 months"
+    },
+    "charts": {
+      "flowTitle": "Lead flow",
+      "flowSub": "Running total of new leads, this month against last month",
+      "thisMonth": "{month}",
+      "lastMonth": "{month}",
+      "monthsTitle": "Bookings by month",
+      "monthsSub": "Booking value, last 12 months (this month so far is lighter)",
+      "monthsCount": "{n, plural, one {# booking} other {# bookings}}",
+      "monthsBrokerage": "{amount} brokerage",
+      "leadsMonthsSub": "New leads, last 12 months",
+      "funnelTitle": "Conversion",
+      "funnelSub": "Leads from the last {days} days",
+      "funnelLeads": "Leads",
+      "funnelReached": "Reached",
+      "funnelVisited": "Visited",
+      "funnelBooked": "Booked",
+      "funnelStep": "{value}% of the step before",
+      "funnelOverall": "{value}% of leads booked",
+      "sourcesTitle": "Where leads come from",
+      "sourcesSub": "Last 90 days · bookings in brackets",
+      "sourcesRest": "Others",
+      "sourcesHint": "{leads} leads · {booked} booked",
+      "ageingTitle": "Brokerage by age",
+      "ageing": {
+        "notDue": "Not due",
+        "d1_30": "1–30 days",
+        "d31_60": "31–60 days",
+        "d61_90": "61–90 days",
+        "d90plus": "Over 90 days"
+      },
+      "sparkLabel": "{name}, last 12 months: {values}"
     }
   }
 }

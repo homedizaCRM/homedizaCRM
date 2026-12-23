@@ -27,6 +27,7 @@ import {
   monthToDate,
   type OverviewWarning,
 } from "@/lib/overview";
+import { AGEING_BUCKETS } from "@/lib/collections";
 import { SELLING_ROLES } from "@/lib/targets";
 import { confirmedBooking } from "./bookings";
 import { collectionsView } from "./collections";
@@ -184,6 +185,7 @@ export async function firmOverview(
         outstandingPaise: c.outstandingPaise.toString(),
         overduePaise: c.overduePaise.toString(),
         unbilledPaise: c.unbilledPaise.toString(),
+        ageing: AGEING_BUCKETS.map((b) => ({ bucket: b, amountPaise: c.totals[b].toString() })),
       }))
     : null;
 
@@ -354,6 +356,9 @@ export async function firmOverview(
   });
   const unassigned = byOwner.find((r) => r.userId === null)?.open ?? 0;
 
+  // ---- Trends for the charts ----
+  const trends = await overviewTrends(tx, ctx, today, m, { seeBookings, seeVisits });
+
   return {
     today,
     month: m.month,
@@ -375,5 +380,153 @@ export async function firmOverview(
     moneyOut: { partnerPayouts, referralRewards, staffIncentives },
     warnings,
     team,
+    trends,
   };
+}
+
+/** Month keys from `count - 1` months before `month` up to `month`, oldest first. */
+export function lastMonths(month: string, count: number): string[] {
+  const [y, mo] = month.split("-").map(Number) as [number, number];
+  return Array.from({ length: count }, (_, i) => {
+    const d = new Date(Date.UTC(y, mo - 1 - (count - 1 - i), 1));
+    return d.toISOString().slice(0, 7);
+  });
+}
+
+const FUNNEL_DAYS = 90;
+const TOP_SOURCES = 6;
+
+/**
+ * Series for the Overview charts: 12 months of leads, visits and bookings; leads per day this month
+ * and last month; the last 90 days' funnel and sources. Same scope and permissions as the rest.
+ */
+async function overviewTrends(
+  tx: Tx,
+  ctx: PolicySubject,
+  today: string,
+  m: ReturnType<typeof monthToDate>,
+  see: { seeBookings: boolean; seeVisits: boolean },
+) {
+  const months = lastMonths(m.month, 12);
+  const from = ist(`${months[0]}-01`);
+  const monthOf = (col: Parameters<typeof sql>[1]) =>
+    sql<string>`to_char((${col} at time zone 'Asia/Kolkata'), 'YYYY-MM')`;
+
+  const leadMonths = await tx
+    .select({ month: monthOf(leads.createdAt), n: sql<number>`count(*)::int` })
+    .from(leads)
+    .where(and(leadVisible(ctx), isNull(leads.mergedIntoId), gte(leads.createdAt, from)))
+    .groupBy(sql`1`);
+  const visitMonths = see.seeVisits
+    ? await tx
+        .select({ month: monthOf(siteVisits.scheduledAt), n: sql<number>`count(*)::int` })
+        .from(siteVisits)
+        .where(and(eq(siteVisits.status, "done"), gte(siteVisits.scheduledAt, from)))
+        .groupBy(sql`1`)
+    : [];
+  const bookingMonths = see.seeBookings
+    ? await tx
+        .select({
+          month: sql<string>`to_char(${bookings.bookedOn}, 'YYYY-MM')`,
+          n: sql<number>`count(*)::int`,
+          value: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text`,
+          brokerage: sql<string>`coalesce(sum(${bookings.commissionPaise}), 0)::text`,
+        })
+        .from(bookings)
+        .where(and(confirmedBooking(), gte(bookings.bookedOn, `${months[0]}-01`)))
+        .groupBy(sql`1`)
+    : [];
+  const monthly = months.map((mo) => {
+    const b = bookingMonths.find((r) => r.month === mo);
+    return {
+      month: mo,
+      leads: leadMonths.find((r) => r.month === mo)?.n ?? 0,
+      visits: see.seeVisits ? (visitMonths.find((r) => r.month === mo)?.n ?? 0) : null,
+      bookings: see.seeBookings ? (b?.n ?? 0) : null,
+      valuePaise: see.seeBookings ? (b?.value ?? "0") : null,
+      brokeragePaise: see.seeBookings ? (b?.brokerage ?? "0") : null,
+    };
+  });
+
+  // Leads per IST day, this month and all of last month.
+  const dayRows = await tx
+    .select({
+      day: sql<string>`to_char((${leads.createdAt} at time zone 'Asia/Kolkata'), 'YYYY-MM-DD')`,
+      n: sql<number>`count(*)::int`,
+    })
+    .from(leads)
+    .where(
+      and(
+        leadVisible(ctx),
+        isNull(leads.mergedIntoId),
+        gte(leads.createdAt, ist(m.prevFrom)),
+        lt(leads.createdAt, ist(m.to)),
+      ),
+    )
+    .groupBy(sql`1`);
+  const daysIn = (month: string) => {
+    const [y, mo] = month.split("-").map(Number) as [number, number];
+    return new Date(Date.UTC(y, mo, 0)).getUTCDate();
+  };
+  const series = (month: string, upTo: number) =>
+    Array.from({ length: upTo }, (_, i) => {
+      const key = `${month}-${String(i + 1).padStart(2, "0")}`;
+      return dayRows.find((r) => r.day === key)?.n ?? 0;
+    });
+  const prevMonth = m.prevFrom.slice(0, 7);
+  const daily = {
+    month: m.month,
+    prevMonth,
+    daysInMonth: daysIn(m.month),
+    thisMonth: series(m.month, m.day),
+    lastMonth: series(prevMonth, daysIn(prevMonth)),
+  };
+
+  // Funnel and sources for leads that came in during the last 90 days.
+  const since = new Date(ist(today).getTime() - (FUNNEL_DAYS - 1) * DAY);
+  const recent = and(leadVisible(ctx), isNull(leads.mergedIntoId), gte(leads.createdAt, since));
+  const booked = sql`EXISTS (SELECT 1 FROM bookings b WHERE b.lead_id = "leads"."id" AND b.stage NOT IN ('tentative', 'cancelled'))`;
+  const visited = sql`EXISTS (SELECT 1 FROM site_visits v WHERE v.lead_id = "leads"."id" AND v.status = 'done')`;
+  const [f] = await tx
+    .select({
+      leads: sql<number>`count(*)::int`,
+      reached: sql<number>`count(*) FILTER (WHERE ${leads.firstRespondedAt} IS NOT NULL)::int`,
+      visited: sql<number>`count(*) FILTER (WHERE ${visited})::int`,
+      booked: sql<number>`count(*) FILTER (WHERE ${booked})::int`,
+    })
+    .from(leads)
+    .where(recent);
+  const funnel = {
+    days: FUNNEL_DAYS,
+    leads: f?.leads ?? 0,
+    reached: f?.reached ?? 0,
+    visited: see.seeVisits ? (f?.visited ?? 0) : null,
+    booked: see.seeBookings ? (f?.booked ?? 0) : null,
+  };
+  const bySource = await tx
+    .select({
+      source: leads.source,
+      leads: sql<number>`count(*)::int`,
+      booked: sql<number>`count(*) FILTER (WHERE ${booked})::int`,
+    })
+    .from(leads)
+    .where(recent)
+    .groupBy(leads.source)
+    .orderBy(sql`count(*) desc`);
+  const top = bySource.slice(0, TOP_SOURCES);
+  const rest = bySource.slice(TOP_SOURCES);
+  const sources = [
+    ...top.map((r) => ({ source: r.source as string, leads: r.leads, booked: r.booked })),
+    ...(rest.length
+      ? [
+          {
+            source: "rest",
+            leads: rest.reduce((a, r) => a + r.leads, 0),
+            booked: rest.reduce((a, r) => a + r.booked, 0),
+          },
+        ]
+      : []),
+  ].map((r) => ({ ...r, booked: see.seeBookings ? r.booked : null }));
+
+  return { monthly, daily, funnel, sources };
 }

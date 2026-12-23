@@ -13,6 +13,11 @@ test("owner sees the whole firm on Overview and jumps to a list", async ({ page 
   await expect(page.getByTestId("overview-pipeline")).toBeVisible();
   await expect(page.getByTestId("owed-referrals")).toBeVisible();
   await expect(page.getByTestId("team-row").first()).toBeVisible();
+  await expect(page.getByTestId("overview-hero")).toBeVisible();
+  // Hovering the lead-flow chart shows the day's running totals.
+  const flow = page.getByTestId("overview-flow").locator("svg[role=img]");
+  await flow.hover();
+  await expect(page.getByTestId("overview-flow").getByRole("status")).toBeVisible();
 
   // A warning takes you to the list behind it.
   const waiting = page.getByTestId("warning-waiting");
