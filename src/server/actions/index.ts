@@ -49,3 +49,4 @@ import "./price-news";
 import "./referrals";
 import "./possession";
 import "./eoi";
+import "./call-queue";

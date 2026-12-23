@@ -66,6 +66,7 @@ import { InboxBubblesDemo } from "@/components/inbox/inbox";
 import { ListingChipsDemo } from "@/components/inventory/portals";
 import { PaperStatusChip } from "@/components/papers/papers";
 import { EoiStatusChip, LeadEoisCard } from "@/components/inventory/eoi";
+import { BucketChip } from "@/components/calls/call-queue";
 import { DaysLeft, PossessionPanel, PossessionStatusChip } from "@/components/bookings/possession";
 import { ScoreChip } from "@/components/scores/score";
 
@@ -895,6 +896,22 @@ export default async function DesignPage() {
                 ],
               }}
             />
+          </div>
+        </Section>
+
+        <Section title="Telecaller calling queue (M44)" id="calls">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            Why a buyer is in the queue, as chips with an icon (amber call-back due, sky new lead,
+            orange try again, violet gone quiet). The /calls page shows one buyer at a time with the
+            call buttons, eight outcome buttons, call-back presets and &quot;Save and next&quot;;
+            the right rail has today&apos;s numbers, what is waiting and who is up next. Managers
+            get a &quot;Team today&quot; table and the queue rules.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <BucketChip bucket="callback" />
+            <BucketChip bucket="new" />
+            <BucketChip bucket="retry" />
+            <BucketChip bucket="quiet" />
           </div>
         </Section>
 

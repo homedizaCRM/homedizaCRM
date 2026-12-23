@@ -79,7 +79,7 @@ export async function whatsappMode(tx: Tx): Promise<"cloud" | "test" | "off"> {
   return pickSender(null).kind === "fake" ? "test" : "off";
 }
 
-async function hasCallPhone(tx: Tx, userId: string) {
+export async function hasCallPhone(tx: Tx, userId: string) {
   const r = await tx
     .select({ phoneEnc: memberships.phoneEnc })
     .from(memberships)

@@ -386,6 +386,13 @@
       "when": 1798054874797,
       "tag": "0054_m43_eoi",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1798062674718,
+      "tag": "0055_m44_call_queue",
+      "breakpoints": true
     }
   ]
 }

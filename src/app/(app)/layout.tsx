@@ -9,6 +9,7 @@ import {
   can,
   canSeeAdRoi,
   canSeeFirmOverview,
+  canUseCallQueue,
   canUseInbox,
   type PolicySubject,
 } from "@/server/policy";
@@ -21,6 +22,7 @@ function allowedNav(s: PolicySubject): NavKey[] {
   if (canSeeFirmOverview(s)) out.push("overview");
   if (can(s, "lead.read") || can(s, "channel.lead.register")) out.push("leads");
   if (canUseInbox(s)) out.push("inbox");
+  if (canUseCallQueue(s)) out.push("calls");
   if (can(s, "inventory.read")) out.push("inventory");
   if (can(s, "visit.read")) out.push("visits");
   if (can(s, "booking.read")) out.push("bookings");

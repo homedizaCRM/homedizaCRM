@@ -55,6 +55,7 @@ changing anything.
 | **M41 Analytics look**            | The Overview style on Today (day numbers and your month in a dark band), Reports → Dashboard (headline band, trend tiles, hover month columns, won-inside-leads source bars, team brokerage bars), Team (team booking value against target, day of month) and each lead (a Lead pulse card: age, touches, last touch, touches per week)                                                                                                                                                                                                    | **Done** |
 | **M42 Possession and handover**   | Each booking gets a possession panel: the possession, offer and inspection dates, a 7-step handover checklist, a snag list (add, mark fixed, reopen) and a keys handover that moves the booking to Possession; Bookings → Possession lists flats due in 90 days or with open snags; the agent and buyer get reminders 30 and 7 days before; the buyer sees it all on their page, reports snags and accepts fixed ones                                                                                                                      | **Done** |
 | **M43 Pre-launch EOI**            | For a project before launch: open an EOI window (usual token, launch date), record a buyer's refundable token and wishes (BHK, tower, floor, budget) from their lead page with the next queue number and a printable acknowledgement; on launch day allot flats in queue order (best-matching free flats first, "out of turn" when needed), which books the flat with the token as the first payment; refund tokens of buyers who drop out                                                                                                 | **Done** |
+| **M44 Telecaller calling queue**  | **Calling** shows one buyer at a time from your own open leads: call-backs that are due, then new enquiries nobody has spoken to, then unanswered buyers to try again (after a gap, up to a few tries), then quiet buyers with no plan. Call, pick how it went, book a call-back in one tap, and the next buyer loads; skip for later or tomorrow. Your calls today on the side; managers see everyone's calls today and set the retry rules                                                                                               | **Done** |
 
 ## Run it locally
 
@@ -523,6 +524,14 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M44 telecaller calling queue)
+
+1. Sign in as the telecaller (**telecaller@sabarmati.example.com**) and click **Calling** in the sidebar (on a phone: **More → Calling**).
+2. The first buyer is **Bhavesh Modi**, whose call-back is due. You see why they are here, their budget and wishes, recent history and a masked mobile number. With the firm's calling line set up, **Call now** rings your phone first and then the buyer.
+3. Pick how it went. For **Call back later**, choose **In 1 hour**, **This evening, 6 pm**, **Tomorrow, 11 am** or your own time, then **Save and next**. The next buyer loads straight away.
+4. **Skip: Later today / Tomorrow** sets a buyer aside; **Bring them back** on the right undoes it. **My calls today** counts calls, people you spoke to, interested buyers and talk time.
+5. Sign in as the owner or a manager, open **Calling → Team today** to see everyone's calls today, and change the **Queue rules** (minutes before trying again, tries before giving up, days before a quiet buyer comes back). **/design** has a section "Telecaller calling queue (M44)".
 
 ## What to click (M43 pre-launch EOI)
 

@@ -41,3 +41,4 @@ import "./source-quality";
 import "./overview";
 import "./possession";
 import "./eoi";
+import "./call-queue";

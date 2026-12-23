@@ -145,6 +145,10 @@ export const tenantSettings = pgTable(
       .default(DEFAULT_REMINDER_SETTINGS),
     /** M23: share of brokerage paid to the closing agent, and a bonus for meeting the target. */
     incentivePlan: jsonb().$type<IncentivePlan>().notNull().default(DEFAULT_INCENTIVE_PLAN),
+    /** M44 calling queue: minutes between unanswered tries, tries before giving up, quiet days. */
+    queueRetryMinutes: integer().notNull().default(120),
+    queueMaxTries: integer().notNull().default(3),
+    queueQuietDays: integer().notNull().default(7),
     updatedAt: updatedAt(),
   },
   () => [tenantIsolation()],

@@ -7,6 +7,7 @@ import {
   MapPinned,
   Megaphone,
   MessageCircle,
+  PhoneCall,
   Settings,
   Trophy,
   Users,
@@ -18,6 +19,7 @@ export type NavKey =
   | "overview"
   | "leads"
   | "inbox"
+  | "calls"
   | "inventory"
   | "visits"
   | "bookings"
@@ -31,6 +33,7 @@ export const NAV: { key: NavKey; href: string; icon: LucideIcon }[] = [
   { key: "overview", href: "/overview", icon: Gauge },
   { key: "leads", href: "/leads", icon: Users },
   { key: "inbox", href: "/inbox", icon: MessageCircle },
+  { key: "calls", href: "/calls", icon: PhoneCall },
   { key: "inventory", href: "/inventory", icon: Building2 },
   { key: "visits", href: "/visits", icon: MapPinned },
   { key: "bookings", href: "/bookings", icon: Handshake },

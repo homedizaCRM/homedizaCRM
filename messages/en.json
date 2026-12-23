@@ -67,7 +67,8 @@
     "team": "Team",
     "campaigns": "Campaigns",
     "unread": "{count, plural, one {# unread chat} other {# unread chats}}",
-    "moreUnread": "New WhatsApp messages in Inbox"
+    "moreUnread": "New WhatsApp messages in Inbox",
+    "calls": "Calling"
   },
   "search": {
     "placeholder": "Search leads, units and projects",
@@ -5403,5 +5404,94 @@
       "footer": "Downloaded by {by} on {at} (IST)"
     },
     "floorN": "Floor {n}"
+  },
+  "calls": {
+    "title": "Calling queue",
+    "subtitle": "One buyer at a time. Call, pick how it went, and the next one loads.",
+    "tabs": {
+      "mine": "My queue",
+      "team": "Team today"
+    },
+    "bucket": {
+      "callback": "Call-back due",
+      "new": "New lead",
+      "retry": "Try again",
+      "quiet": "Gone quiet"
+    },
+    "reason": {
+      "callback": "Call-back was due at {time}",
+      "new": "New lead, came in {date}",
+      "retry": "Try {n} of {max}. Last try {time}",
+      "quiet": "No touch since {date}"
+    },
+    "waiting": "Waiting",
+    "waitingTotal": "{n, plural, =0 {Nothing waiting} one {# buyer waiting} other {# buyers waiting}}",
+    "upNext": "Up next",
+    "openLead": "Open lead",
+    "budget": "Budget",
+    "wants": "Looking for",
+    "source": "Source",
+    "phone": "Mobile",
+    "recent": "Recent",
+    "noRecent": "Nothing yet.",
+    "callNow": "Call now",
+    "calling": "Calling…",
+    "callFromPhone": "Call from my phone",
+    "ringing": "We're ringing your phone first, then the buyer.",
+    "needPhone": "Add your own mobile number to call through the firm's line.",
+    "setPhone": "Add my number",
+    "noCalling": "Calling through the firm's line isn't set up. Ask an admin, or log calls you made another way.",
+    "howDidItGo": "How did it go?",
+    "note": "Notes",
+    "notePlaceholder": "What did you talk about?",
+    "minutes": "Minutes",
+    "callBack": "Call back",
+    "presets": {
+      "hour": "In 1 hour",
+      "evening": "This evening, 6 pm",
+      "tomorrow": "Tomorrow, 11 am",
+      "custom": "Pick a time"
+    },
+    "callBackAt": "Call-back time",
+    "saveNext": "Save and next",
+    "skip": "Skip",
+    "skipLater": "Later today",
+    "skipTomorrow": "Tomorrow",
+    "skipped": "{n, plural, one {# set aside} other {# set aside}}",
+    "bringBack": "Bring them back",
+    "doneTitle": "All caught up",
+    "doneBody": "No one to call right now. Call-backs and retries come back here when they are due.",
+    "today": {
+      "title": "My calls today",
+      "calls": "Calls",
+      "reached": "Spoke to",
+      "interested": "Interested",
+      "talk": "Talk time",
+      "talkValue": "{n} min"
+    },
+    "team": {
+      "title": "Calls today",
+      "person": "Person",
+      "calls": "Calls",
+      "reached": "Spoke to",
+      "interested": "Interested",
+      "visits": "Visits planned",
+      "callbacks": "Call-backs",
+      "talk": "Talk time",
+      "last": "Last call",
+      "none": "No calls yet",
+      "empty": "No one to show.",
+      "minutes": "{n} min"
+    },
+    "settings": {
+      "title": "Queue rules",
+      "body": "How the queue retries buyers who don't answer, and when quiet buyers come back.",
+      "retry": "Minutes before trying again",
+      "tries": "Tries before giving up",
+      "quiet": "Days before a quiet buyer comes back",
+      "save": "Save rules",
+      "saved": "Saved."
+    },
+    "permission": "Your firm hasn't given you the calling queue."
   }
 }

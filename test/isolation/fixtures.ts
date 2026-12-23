@@ -89,6 +89,7 @@ import {
   possessions,
   snagItems,
   eois,
+  callQueueSkips,
   referrals,
   referrers,
   priceAlertRecipients,
@@ -967,6 +968,15 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       reference: "CHQ 104455",
       bhk: [3],
       createdBy: owner.userId,
+    });
+    // M44: the agent set the lead aside in their calling queue until tomorrow.
+    await tx.insert(callQueueSkips).values({
+      id: uuidv7(),
+      tenantId,
+      leadId,
+      userId: agent.userId,
+      until: new Date(Date.now() + 86_400_000),
+      reason: "tomorrow",
     });
     // M35: the two leads look like the same buyer.
     const duplicatePairId = uuidv7();

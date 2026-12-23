@@ -29,6 +29,8 @@ import {
   bookingPayments,
   inboundSources,
   contacts,
+  calls,
+  tasks,
   towers,
   units,
   priceSheets,
@@ -2331,6 +2333,199 @@ async function seedEoi() {
   if (made) console.log("Added a pre-launch project, Riverfront Residency, with 4 EOIs.");
 }
 
+/**
+ * M44: the telecaller's calling queue: two new enquiries, a call-back that is due, an unanswered
+ * buyer to try again, and a quiet one; plus two calls already made today for the numbers.
+ */
+async function seedCallQueue() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const tc = SEED_USERS.find((u) => u.key === "telecaller")!;
+  const callerId = await ensureUser(tc.email, tc.name);
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx
+      .select({ id: contacts.id })
+      .from(contacts)
+      .where(eq(contacts.name, "Vipul Shah"))
+      .limit(1);
+    if (has) return false;
+    const pipeline = await ensureDefaultPipeline(tx, tenantId);
+    const stage = (name: string) =>
+      (pipeline.stages.find((x) => x.name === name) ?? pipeline.stages[0]!).id;
+    const now = Date.now();
+    const H = 3_600_000;
+    const D = 24 * H;
+    const plans = [
+      {
+        name: "Vipul Shah",
+        phone: "+919825061401",
+        source: "portal" as const,
+        sub: "99acres",
+        stage: "New",
+        ago: 2 * H,
+        bhk: [2],
+        min: "70 L",
+        max: "90 L",
+        loc: ["Thaltej"],
+        kind: "new",
+      },
+      {
+        name: "Kinjal Patel",
+        phone: "+919825061402",
+        source: "website" as const,
+        sub: null,
+        stage: "New",
+        ago: 25 * 60_000,
+        bhk: [3],
+        min: "1.1 Cr",
+        max: "1.4 Cr",
+        loc: ["Motera"],
+        kind: "new",
+      },
+      {
+        name: "Bhavesh Modi",
+        phone: "+919825061403",
+        source: "referral" as const,
+        sub: null,
+        stage: "Contacted",
+        ago: 3 * D,
+        bhk: [3],
+        min: "95 L",
+        max: "1.2 Cr",
+        loc: ["Motera", "Sabarmati"],
+        kind: "callback",
+      },
+      {
+        name: "Nirali Trivedi",
+        phone: "+919825061404",
+        source: "social" as const,
+        sub: "Instagram",
+        stage: "New",
+        ago: 1 * D,
+        bhk: [2, 3],
+        min: "80 L",
+        max: "1 Cr",
+        loc: ["Bopal"],
+        kind: "retry",
+      },
+      {
+        name: "Darshan Joshi",
+        phone: "+919825061405",
+        source: "walk_in" as const,
+        sub: null,
+        stage: "Contacted",
+        ago: 20 * D,
+        bhk: [4],
+        min: "1.8 Cr",
+        max: "2.4 Cr",
+        loc: ["Ambli"],
+        kind: "quiet",
+      },
+      {
+        name: "Hiral Desai",
+        phone: "+919825061406",
+        source: "portal" as const,
+        sub: "MagicBricks",
+        stage: "Contacted",
+        ago: 2 * D,
+        bhk: [3],
+        min: "1 Cr",
+        max: "1.3 Cr",
+        loc: ["Prahlad Nagar"],
+        kind: "today",
+      },
+    ];
+    for (const p of plans) {
+      const at = new Date(now - p.ago);
+      const contactId = await insertContact(tx, tenantId, callerId, {
+        name: p.name,
+        phone: p.phone,
+        altPhone: null,
+        email: null,
+        pan: null,
+        aadhaarLast4: null,
+        language: null,
+        city: "Ahmedabad",
+      });
+      await recordConsents(
+        tx,
+        tenantId,
+        contactId,
+        callerId,
+        { source: p.source === "walk_in" ? "walk_in" : "form", purposes: ["servicing"] },
+        { via: "seed" },
+      );
+      const leadId = uuidv7();
+      const responded = p.kind === "new" ? null : at;
+      const lastTouch =
+        p.kind === "quiet" ? new Date(now - 12 * D) : p.kind === "new" ? at : new Date(now - 3 * H);
+      await tx.insert(leads).values({
+        id: leadId,
+        tenantId,
+        contactId,
+        pipelineId: pipeline.id,
+        stageId: stage(p.stage),
+        ownerId: callerId,
+        createdBy: callerId,
+        source: p.source,
+        subSource: p.sub,
+        budgetMinPaise: parseINR(p.min),
+        budgetMaxPaise: parseINR(p.max),
+        bhk: p.bhk,
+        localities: p.loc,
+        createdAt: at,
+        firstResponseDueAt: new Date(at.getTime() + 15 * 60_000),
+        firstRespondedAt: responded,
+        lastActivityAt: lastTouch,
+      });
+      await tx.insert(activities).values({
+        id: uuidv7(),
+        tenantId,
+        leadId,
+        actorUserId: callerId,
+        kind: "created",
+        data: { stage: p.stage },
+        createdAt: at,
+      });
+      const callAt = (
+        ago: number,
+        outcome: "no_answer" | "interested" | "call_back",
+        mins: number,
+      ) =>
+        tx.insert(calls).values({
+          id: uuidv7(),
+          tenantId,
+          leadId,
+          userId: callerId,
+          via: "manual",
+          status: outcome === "no_answer" ? "no_answer" : "completed",
+          outcome,
+          durationSeconds: mins * 60,
+          startedAt: new Date(now - ago),
+          endedAt: new Date(now - ago + mins * 60_000),
+        });
+      if (p.kind === "callback") {
+        await callAt(2 * D, "call_back", 3);
+        await tx.insert(tasks).values({
+          id: uuidv7(),
+          tenantId,
+          leadId,
+          assigneeId: callerId,
+          createdBy: callerId,
+          kind: "call",
+          title: "Call back",
+          dueAt: new Date(now - H),
+        });
+      }
+      if (p.kind === "retry") await callAt(3 * H, "no_answer", 0);
+      if (p.kind === "quiet") await callAt(12 * D, "interested", 5);
+      if (p.kind === "today") await callAt(40 * 60_000, "interested", 8);
+    }
+    return true;
+  });
+  if (made) console.log("Added the telecaller's calling queue (6 buyers).");
+}
+
 /** M35: run the duplicate scan so the repeat enquiries show up on Leads → Possible duplicates. */
 async function seedDuplicates() {
   const tenantId = SEED_TENANT_ID;
@@ -3954,6 +4149,7 @@ async function main() {
     await seedReferrals();
     await seedPossession();
     await seedEoi();
+    await seedCallQueue();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -4148,6 +4344,7 @@ async function main() {
   await seedReferrals();
   await seedPossession();
   await seedEoi();
+  await seedCallQueue();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

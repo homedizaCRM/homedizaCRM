@@ -132,6 +132,18 @@ export function targetScope(s: PolicySubject, userColumn: AnyColumn): SQL {
   return ownerScope(s, userColumn);
 }
 
+/**
+ * M44: whose calling numbers the subject sees. People with reports see those in their lead scope
+ * (own, team or all); everyone else sees only their own.
+ */
+export function callStatsScope(s: PolicySubject, userColumn: AnyColumn): SQL {
+  if (can(s, "report.read")) return ownerScope(s, userColumn);
+  return sql`${userColumn} = ${s.userId}`;
+}
+
+/** M44: outside channel partners aren't listed in team call numbers unless they made calls. */
+export const listedInCallStats = (role: Role) => !FREE_SEAT_ROLES.includes(role);
+
 /** M23: outside channel partners don't get sales targets or incentives from the firm. */
 export function canHaveTargets(role: Role): boolean {
   return !FREE_SEAT_ROLES.includes(role);
@@ -247,6 +259,8 @@ export const isPartnerOnly = (s: PolicySubject) =>
   can(s, "channel.lead.register") && !can(s, "lead.create");
 
 /** M29: the WhatsApp inbox is staff work on leads in scope; outside channel partners don't get it. */
+/** M44: the calling queue is for staff who work their own leads, not outside channel partners. */
+export const canUseCallQueue = (s: PolicySubject) => can(s, "lead.update") && !isPartnerOnly(s);
 export const canUseInbox = (s: PolicySubject) => can(s, "lead.read") && !isPartnerOnly(s);
 
 /** Whether phone numbers are shown in full to this subject. */
