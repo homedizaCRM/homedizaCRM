@@ -32,3 +32,4 @@ export * from "./duplicates";
 export * from "./winback";
 export * from "./price-news";
 export * from "./referrals";
+export * from "./possession";

@@ -65,6 +65,7 @@ import { QuoteStatusChip } from "@/components/quotes/lead-quotes";
 import { InboxBubblesDemo } from "@/components/inbox/inbox";
 import { ListingChipsDemo } from "@/components/inventory/portals";
 import { PaperStatusChip } from "@/components/papers/papers";
+import { DaysLeft, PossessionPanel, PossessionStatusChip } from "@/components/bookings/possession";
 import { ScoreChip } from "@/components/scores/score";
 
 export const metadata = { title: "Design system" };
@@ -773,6 +774,74 @@ export default async function DesignPage() {
               </div>
             ))}
           </Card>
+        </Section>
+
+        <Section title="Possession and handover (M42)" id="possession">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            The booking page&apos;s possession panel: status chip (sky upcoming, amber snags open,
+            emerald ready and handed over), days left, the four dates as glass-inset tiles, the
+            handover checklist with a progress bar, and the snag list (amber open, sky fixed,
+            emerald accepted). Staff see edit, hand over, fix and reopen; this sample is read-only.
+            The buyer&apos;s page shows the same card without staff names or notes, with a form to
+            report a snag.
+          </p>
+          <div className="mb-3 flex flex-wrap items-center gap-2">
+            <PossessionStatusChip status="upcoming" />
+            <PossessionStatusChip status="snagging" />
+            <PossessionStatusChip status="ready" />
+            <PossessionStatusChip status="handed_over" />
+            <DaysLeft days={12} />
+            <DaysLeft days={-3} />
+          </div>
+          <PossessionPanel
+            today="2026-12-23"
+            d={{
+              bookingId: "00000000-0000-7000-8000-000000000042",
+              possessionOn: "2027-01-15",
+              daysLeft: 23,
+              status: "snagging",
+              offerOn: "2026-12-01",
+              inspectionOn: "2026-12-20",
+              checklist: {
+                possession_letter: "2026-12-01",
+                occupancy_certificate: "2026-12-05",
+                maintenance_paid: "2026-12-18",
+              },
+              progress: { done: 3, total: 7 },
+              handedOverOn: null,
+              handedOverByName: null,
+              keysCount: null,
+              notes: null,
+              reminded30On: "2026-12-16",
+              reminded7On: null,
+              openSnags: 1,
+              snags: [
+                {
+                  id: "00000000-0000-7000-8000-000000000a01",
+                  room: "bathroom",
+                  description: "Shower drain is slow",
+                  status: "open",
+                  source: "buyer",
+                  reportedByName: null,
+                  fixedOn: null,
+                  acceptedOn: null,
+                  createdAt: new Date("2026-12-20T10:00:00Z"),
+                },
+                {
+                  id: "00000000-0000-7000-8000-000000000a02",
+                  room: "doors_windows",
+                  description: "Balcony door does not lock",
+                  status: "fixed",
+                  source: "staff",
+                  reportedByName: "Rohan Desai",
+                  fixedOn: "2026-12-22",
+                  acceptedOn: null,
+                  createdAt: new Date("2026-12-20T10:00:00Z"),
+                },
+              ],
+              can: { manage: false },
+            }}
+          />
         </Section>
 
         <Section title="Owner dashboard (M40)" id="overview">

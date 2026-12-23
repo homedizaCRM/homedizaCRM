@@ -442,7 +442,10 @@
       "leaseEnded": "Lease ended for {unit}",
       "leaseCancelled": "Lease cancelled for {unit}",
       "referral": "Referred by {name} (code {code})",
-      "referralStaff": "Referral code {code} added ({name})"
+      "referralStaff": "Referral code {code} added ({name})",
+      "possessionHandedOver": "Keys handed over ({date})",
+      "possessionSnagFixed": "Snag fixed: {room}",
+      "possessionSnagReported": "Buyer reported a snag: {room}"
     },
     "sla": {
       "dueIn": "Respond in {min} min",
@@ -654,7 +657,8 @@
       "rules": "Commission rules",
       "payouts": "Partner payouts",
       "collections": "Collections",
-      "loans": "Loans"
+      "loans": "Loans",
+      "possession": "Possession"
     },
     "kpi": {
       "bookings": "Bookings in FY {fy}",
@@ -1979,7 +1983,10 @@
       "paper_answered": "A buyer answered a booking paper",
       "wa_message": "A buyer wrote on WhatsApp",
       "visit_rated": "Buyer rated a visit",
-      "handover": "Leads handed over to you"
+      "handover": "Leads handed over to you",
+      "winback": "A lost lead of yours was reopened",
+      "possession_due": "Possession coming up",
+      "snag_reported": "A buyer reported a snag"
     }
   },
   "publicForm": {
@@ -5164,6 +5171,123 @@
       "whatsapp": "{n} WhatsApp",
       "visits": "{n, plural, one {# visit} other {# visits}}",
       "notes": "{n, plural, one {# note} other {# notes}}"
+    }
+  },
+  "possession": {
+    "title": "Possession and handover",
+    "status": {
+      "not_set": "No date yet",
+      "upcoming": "Upcoming",
+      "snagging": "Snags open",
+      "ready": "Ready to hand over",
+      "handed_over": "Handed over"
+    },
+    "today": "Today",
+    "inDays": "{n, plural, one {In # day} other {In # days}}",
+    "late": "{n, plural, one {# day late} other {# days late}}",
+    "edit": "Edit dates",
+    "editTitle": "Possession dates",
+    "save": "Save",
+    "handOver": "Hand over keys",
+    "handOverTitle": "Hand over the keys",
+    "handOverBody": "This marks the flat as handed over and moves the booking to Possession.",
+    "handOverDate": "Handed over on",
+    "keys": "Number of keys",
+    "confirmHandOver": "Confirm handover",
+    "openSnagsWarning": "{n, plural, one {# snag is still open.} other {# snags are still open.}} You can hand over and keep fixing them.",
+    "handedOverLine": "Handed over on {date} by {by} · {keys, plural, one {# key} other {# keys}}",
+    "undo": "Undo",
+    "undoConfirm": "Undo the handover? The booking stays at its stage.",
+    "dates": {
+      "possession": "Possession date",
+      "offer": "Offer letter",
+      "inspection": "Inspection",
+      "handedOver": "Handed over"
+    },
+    "possessionHint": "Reminders go to the agent and buyer 30 and 7 days before.",
+    "notes": "Notes (staff only)",
+    "checklistTitle": "Handover checklist",
+    "progress": "{done} of {total} done",
+    "checklist": {
+      "possession_letter": "Possession letter given",
+      "occupancy_certificate": "Occupancy certificate shared",
+      "keys": "Keys handed over",
+      "meter_transfer": "Electricity meter transferred",
+      "society_membership": "Society membership done",
+      "maintenance_paid": "Maintenance deposit paid",
+      "warranty_documents": "Warranty and manuals given"
+    },
+    "snagsTitle": "Snag list",
+    "snagsOpen": "{n} open of {total}",
+    "snagStatus": {
+      "open": "Open",
+      "fixed": "Fixed",
+      "accepted": "Accepted"
+    },
+    "rooms": {
+      "living": "Living room",
+      "kitchen": "Kitchen",
+      "bedroom": "Bedroom",
+      "bathroom": "Bathroom",
+      "balcony": "Balcony",
+      "doors_windows": "Doors and windows",
+      "electrical": "Electrical",
+      "plumbing": "Plumbing",
+      "common_area": "Common area",
+      "other": "Other"
+    },
+    "fromBuyer": "From the buyer",
+    "fixedOn": "fixed {date}",
+    "markFixed": "Mark fixed",
+    "reopen": "Reopen",
+    "deleteSnag": "Delete snag",
+    "deleteConfirm": "Delete this snag?",
+    "noSnags": "No snags yet. Add what needs fixing after the inspection.",
+    "room": "Room",
+    "snagText": "What needs fixing",
+    "snagPlaceholder": "e.g. Bathroom tap leaks",
+    "addSnag": "Add",
+    "list": {
+      "title": "Possession",
+      "subtitle": "Flats handing over in the next 90 days, and any with open snags.",
+      "empty": "Nothing due in the next 90 days.",
+      "buyer": "Buyer",
+      "unit": "Unit",
+      "date": "Possession",
+      "checklist": "Checklist",
+      "snags": "Open snags",
+      "status": "Status",
+      "kpi": {
+        "due": "Due in 90 days",
+        "week": "Due this week",
+        "snags": "Open snags",
+        "handed": "Handed over this month"
+      }
+    },
+    "buyer": {
+      "title": "Your possession",
+      "subtitle": "Track your handover and tell us anything that needs fixing.",
+      "date": "Possession date",
+      "notSet": "Your agent will share the date soon.",
+      "checklist": "Handover steps",
+      "snags": "Things to fix",
+      "report": "Report something to fix",
+      "reportHint": "Describe it simply, e.g. \"Kitchen tile cracked\". Please don't add ID numbers.",
+      "send": "Send",
+      "sent": "Thanks. Your agent has been told.",
+      "accept": "Looks good",
+      "accepted": "You accepted this",
+      "noSnags": "Nothing reported yet.",
+      "handedOver": "Keys handed over on {date}. Welcome home!",
+      "error": "That didn't go through. Please try again.",
+      "room": "Where",
+      "done": "(done)"
+    },
+    "timeline": {
+      "handed_over": "Keys handed over",
+      "snag_fixed": "Snag fixed",
+      "snag_reported": "Buyer reported a snag",
+      "undo": "Handover undone"
     }
   }
 }

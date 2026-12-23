@@ -86,6 +86,8 @@ import {
   winbacks,
   priceAlerts,
   referralRewards,
+  possessions,
+  snagItems,
   referrals,
   referrers,
   priceAlertRecipients,
@@ -927,6 +929,25 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       kind: "cash",
       amountPaise: 2_500_000n,
     });
+    // M42: the booking's handover is under way, with one open snag.
+    await tx.insert(possessions).values({
+      id: uuidv7(),
+      tenantId,
+      bookingId,
+      offerOn: "2026-12-01",
+      checklist: { possession_letter: "2026-12-01" },
+      createdBy: owner.userId,
+    });
+    const snagId = uuidv7();
+    await tx.insert(snagItems).values({
+      id: snagId,
+      tenantId,
+      bookingId,
+      room: "kitchen",
+      description: "Tap leaks",
+      source: "staff",
+      reportedBy: owner.userId,
+    });
     // M35: the two leads look like the same buyer.
     const duplicatePairId = uuidv7();
     await tx.insert(duplicatePairs).values({
@@ -1200,6 +1221,7 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       referralCode,
       referredLeadId: leadId2,
       referralRewardId,
+      snagId,
       membershipId,
       teamId,
       inviteId,

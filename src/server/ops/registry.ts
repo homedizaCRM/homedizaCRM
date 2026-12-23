@@ -106,6 +106,8 @@ export type IsolationFixture = {
   referralCode: string;
   referredLeadId: string;
   referralRewardId: string;
+  /** M42: an open snag on B's booking. */
+  snagId: string;
   customFieldId: string;
   savedReportId: string;
   /** An open access request about B's contact. */

@@ -11,6 +11,7 @@ import { collectionNudges } from "@/server/domain/collections";
 import { loanNudges } from "@/server/domain/loans";
 import { scoreSweep } from "@/server/domain/lead-scores";
 import { sweepPaymentReminders } from "@/server/domain/payment-reminders";
+import { sweepPossessionReminders } from "@/server/domain/possession";
 import { runDueCampaigns } from "@/server/domain/campaigns";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
@@ -114,6 +115,10 @@ await boss.work(QUEUES.slaSweep, async (batch) => {
     const reminders = await sweepPaymentReminders(tenantId);
     if (reminders.sent || reminders.skipped)
       console.log(`[worker] payment reminders job=${job.id}`, reminders);
+    // M42: possession 30 and 7 days away (agent notification, buyer email; once per date).
+    const poss = await sweepPossessionReminders(tenantId);
+    if (poss.staff || poss.emailed)
+      console.log(`[worker] possession reminders job=${job.id}`, poss);
     // M24: scheduled campaigns whose day has come (10 am IST), and any still sending.
     const camp = await runDueCampaigns(tenantId);
     if (camp.sent) console.log(`[worker] campaigns job=${job.id}`, camp);

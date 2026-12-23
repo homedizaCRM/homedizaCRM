@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { Card, CardBody } from "@/components/ui/card";
 import { BuyerPapers } from "@/components/papers/papers";
+import { BuyerPossessionCard } from "./buyer-possession";
 import { formatArea, formatDate, formatINRFull } from "@/lib/format";
 import type { BuyerPayment, BuyerPortalView } from "@/server/domain/buyer-portal";
 
@@ -106,6 +107,10 @@ export function BuyerPortalBody({
       </Card>
 
       <BuyerPapers token={token} papers={view.papers} />
+
+      {view.stage !== "tentative" ? (
+        <BuyerPossessionCard token={token} p={view.possession} />
+      ) : null}
 
       <Card data-testid="buyer-payments">
         <CardBody className="space-y-4">

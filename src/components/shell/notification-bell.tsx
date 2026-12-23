@@ -49,6 +49,8 @@ const DOT: Record<NotificationKind, string> = {
   visit_rated: "bg-violet-500",
   handover: "bg-sky-500",
   winback: "bg-sky-500",
+  possession_due: "bg-emerald-500",
+  snag_reported: "bg-amber-500",
 };
 
 /** Polls /api/notifications every minute and when opened. */

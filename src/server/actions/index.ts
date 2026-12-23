@@ -47,3 +47,4 @@ import "./duplicates";
 import "./winback";
 import "./price-news";
 import "./referrals";
+import "./possession";

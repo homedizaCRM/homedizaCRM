@@ -4,7 +4,19 @@
  *   pnpm db:seed
  */
 import { createHash, randomBytes } from "node:crypto";
-import { and, asc, desc, eq, inArray, isNotNull, isNull, ne, or, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  inArray,
+  isNotNull,
+  isNull,
+  ne,
+  notInArray,
+  or,
+  sql,
+} from "drizzle-orm";
 import { record, type AuditActor } from "@/server/audit";
 import { auth } from "@/server/auth";
 import { blindIndex, emailHash, encryptField, encryptPlatform } from "@/server/crypto";
@@ -65,6 +77,8 @@ import {
   unitPriceEvents,
   priceAlerts,
   referralRewards,
+  possessions,
+  snagItems,
   referrers,
 } from "@/server/db/schema";
 import {
@@ -102,6 +116,12 @@ import {
   savePayment,
   setBookingStage,
 } from "@/server/domain/bookings";
+import {
+  addSnag,
+  savePossession,
+  setChecklistItem,
+  setSnagStatus,
+} from "@/server/domain/possession";
 import { financialYear, istDateKey } from "@/lib/format";
 import { parsePercent } from "@/lib/pricing";
 import {
@@ -2076,6 +2096,89 @@ async function seedReferrals() {
   console.log("Added referral samples (Kiran Chauhan's code, 3 friends, 2 rewards).");
 }
 
+/**
+ * M42: Kiran Chauhan's flat is handed over in 25 days: offer letter given, inspection done, three
+ * snags (one she reported herself). Meera Kapadia's possession is 75 days away.
+ */
+async function seedPossession() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  const owner = {
+    userId: ownerId,
+    tenantId,
+    role: "owner" as Role,
+    teamIds: [] as string[],
+    permissions: resolvePermissions("owner", [], []),
+  };
+  const actor: AuditActor = { tenantId, userId: ownerId, kind: "system", requestId: "seed" };
+  const made = await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: possessions.id }).from(possessions).limit(1);
+    if (has) return false;
+    const bookingOf = async (name: string) =>
+      (
+        await tx
+          .select({ id: bookings.id })
+          .from(bookings)
+          .innerJoin(leads, eq(leads.id, bookings.leadId))
+          .innerJoin(contacts, eq(contacts.id, leads.contactId))
+          .where(
+            and(eq(contacts.name, name), notInArray(bookings.stage, ["cancelled", "tentative"])),
+          )
+          .limit(1)
+      )[0]?.id;
+    const today = istDateKey(new Date());
+    const kiran = await bookingOf("Kiran Chauhan");
+    if (!kiran) return false;
+    await savePossession(tx, owner, actor, {
+      bookingId: kiran,
+      possessionOn: addDays(today, 25),
+      offerOn: addDays(today, -10),
+      inspectionOn: addDays(today, -3),
+      notes: "Developer's handover desk is at the site office, 10 am to 5 pm.",
+    });
+    for (const [item, d] of [
+      ["possession_letter", -10],
+      ["occupancy_certificate", -8],
+    ] as const)
+      await setChecklistItem(tx, owner, actor, {
+        bookingId: kiran,
+        item,
+        doneOn: addDays(today, d),
+      });
+    const tile = await addSnag(tx, owner, actor, {
+      bookingId: kiran,
+      room: "kitchen",
+      description: "Two wall tiles near the sink are cracked",
+    });
+    await addSnag(tx, owner, actor, {
+      bookingId: kiran,
+      room: "doors_windows",
+      description: "Balcony sliding door does not lock",
+    });
+    await setSnagStatus(tx, owner, actor, { snagId: tile.id, status: "fixed" });
+    // One she reported from her buyer page.
+    await tx.insert(snagItems).values({
+      id: uuidv7(),
+      tenantId,
+      bookingId: kiran,
+      room: "bathroom",
+      description: "Shower drain is slow",
+      source: "buyer",
+    });
+    const meera = await bookingOf("Meera Kapadia");
+    if (meera)
+      await savePossession(tx, owner, actor, {
+        bookingId: meera,
+        possessionOn: addDays(today, 75),
+        offerOn: null,
+        inspectionOn: null,
+        notes: null,
+      });
+    return true;
+  });
+  if (made) console.log("Added possession samples (Kiran Chauhan in 25 days, with snags).");
+}
+
 /** M35: run the duplicate scan so the repeat enquiries show up on Leads → Possible duplicates. */
 async function seedDuplicates() {
   const tenantId = SEED_TENANT_ID;
@@ -3697,6 +3800,7 @@ async function main() {
     await seedWinback();
     await seedPriceNews();
     await seedReferrals();
+    await seedPossession();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -3889,6 +3993,7 @@ async function main() {
   await seedWinback();
   await seedPriceNews();
   await seedReferrals();
+  await seedPossession();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

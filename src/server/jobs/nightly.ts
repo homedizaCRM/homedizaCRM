@@ -7,6 +7,7 @@ import { collectionNudges } from "@/server/domain/collections";
 import { loanNudges } from "@/server/domain/loans";
 import { scoreSweep } from "@/server/domain/lead-scores";
 import { sweepPaymentReminders } from "@/server/domain/payment-reminders";
+import { sweepPossessionReminders } from "@/server/domain/possession";
 import { runDueCampaigns } from "@/server/domain/campaigns";
 import { staleNudges } from "@/server/domain/nudges";
 import { leaseNudges } from "@/server/domain/leases";
@@ -74,13 +75,23 @@ export async function runDigests() {
 
 /** M21: buyer payment reminders for every firm, for the daytime Vercel Cron (10 am IST). */
 export async function runReminders() {
-  const report = { tenants: 0, sent: 0, skipped: 0, campaignMessages: 0, failures: 0 };
+  const report = {
+    tenants: 0,
+    sent: 0,
+    skipped: 0,
+    campaignMessages: 0,
+    possession: 0,
+    failures: 0,
+  };
   for (const tenantId of await scheduledTenantIds()) {
     report.tenants++;
     try {
       const r = await sweepPaymentReminders(tenantId);
       report.sent += r.sent;
       report.skipped += r.skipped;
+      // M42: possession 30 and 7 days away.
+      const p = await sweepPossessionReminders(tenantId);
+      report.possession += p.staff + p.emailed;
       // M24: hosts without the worker send scheduled campaigns on this 10 am run.
       report.campaignMessages += (
         await runDueCampaigns(tenantId, new Date(), { budgetMs: 60_000 })

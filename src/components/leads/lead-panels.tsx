@@ -31,6 +31,7 @@ import {
   type VisitStatus,
 } from "@/lib/followup-options";
 import { formatBhk, formatBudget, formatDate, formatDateTime, formatINR } from "@/lib/format";
+import { SNAG_ROOMS, type SnagRoom } from "@/lib/possession";
 import {
   BHK_OPTIONS,
   CONSENT_PURPOSES,
@@ -745,6 +746,7 @@ export function DuplicatesPanel({ d }: { d: LeadDetail }) {
 /** Plain-language line for one history entry (the lead page and the list's quick panel share it). */
 export function useActivityLabel() {
   const ta = useTranslations("leads.activity");
+  const tRoom = useTranslations("possession.rooms");
   const tr = useTranslations("leads.routedBy");
   const tv = useTranslations("visits");
   const tc = useTranslations("followups.call");
@@ -821,6 +823,17 @@ export function useActivityLabel() {
           name: str("referrer"),
           code: str("code"),
         });
+      case "possession": {
+        const event = str("event");
+        const room = (SNAG_ROOMS as readonly string[]).includes(str("room"))
+          ? tRoom(str("room") as SnagRoom)
+          : "";
+        return event === "handed_over"
+          ? ta("possessionHandedOver", { date: str("on") === "—" ? "" : formatDate(str("on")) })
+          : event === "snag_reported"
+            ? ta("possessionSnagReported", { room })
+            : ta("possessionSnagFixed", { room });
+      }
       case "updated":
       case "reassigned":
       case "note_added":

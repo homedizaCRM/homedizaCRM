@@ -124,7 +124,7 @@ type OpenPayment = {
 
 export type EmailOut = { to: string; subject: string; text: string };
 
-async function servicingConsent(tx: Tx, contactId: string) {
+export async function servicingConsent(tx: Tx, contactId: string) {
   const [c] = await tx
     .select({ id: consents.id })
     .from(consents)
@@ -140,7 +140,7 @@ async function servicingConsent(tx: Tx, contactId: string) {
 }
 
 /** The buyer page link of a booking, if it has a live one. */
-async function liveBuyerUrl(tx: Tx, tenantId: string, bookingId: string) {
+export async function liveBuyerUrl(tx: Tx, tenantId: string, bookingId: string) {
   const [l] = await tx
     .select({ tokenEnc: buyerPortalLinks.tokenEnc })
     .from(buyerPortalLinks)

@@ -44,6 +44,7 @@ import { istDateKey } from "@/lib/format";
 import { normalizeEmail, normalizePhone } from "@/lib/phone";
 import { uuidv7 } from "@/lib/uuid";
 import { freeText } from "@/lib/validation";
+import { erasePossessionText } from "./possession";
 import { eraseReferrer } from "./referrals";
 
 type Ctx = { tenantId: string; userId: string };
@@ -254,6 +255,8 @@ export async function eraseForRequest(
   counts.files = files.length;
   // M38: their referral link stops working.
   counts.referralLinks = await eraseReferrer(tx, c, now);
+  // M42: what the buyer typed about their flat, and the handover notes.
+  counts.snagsCleared = ids.length ? await erasePossessionText(tx, ids) : 0;
   await tx
     .delete(leadImportRows)
     .where(

@@ -14,6 +14,8 @@ import { bookingPapersQuery } from "@/server/queries/booking-papers";
 import { CancelBookingButton, EditBookingButton } from "@/components/bookings/booking-forms";
 import { BookingStageChip } from "@/components/bookings/chips";
 import { HomeLoanPanel } from "@/components/bookings/loans";
+import { PossessionPanel } from "@/components/bookings/possession";
+import { possessionQuery } from "@/server/queries/possession";
 import { PageHeader } from "@/components/crm/blocks";
 import { CustomFieldsPanel } from "@/components/custom-fields/custom-fields-panel";
 import { buttonVariants } from "@/components/ui/button";
@@ -32,13 +34,14 @@ export const metadata = { title: "Booking" };
 export default async function BookingPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!isUuid(id)) notFound();
-  const [d, custom, buyer, reminders, loan, papers] = await Promise.all([
+  const [d, custom, buyer, reminders, loan, papers, possession] = await Promise.all([
     load(() => bookingDetail.run({ id })),
     customPanel("booking", id),
     load(() => buyerLinkQuery.run({ bookingId: id })),
     load(() => bookingRemindersQuery.run({ bookingId: id })),
     load(() => bookingLoanQuery.run({ bookingId: id })),
     load(() => bookingPapersQuery.run({ bookingId: id })),
+    load(() => possessionQuery.run({ bookingId: id })),
   ]);
   const t = await getTranslations("bookings");
   const b = d.booking;
@@ -146,6 +149,9 @@ export default async function BookingPage({ params }: { params: Promise<{ id: st
             canManage={d.can.manage && b.stage !== "cancelled"}
             today={today}
           />
+          {b.stage !== "cancelled" && b.stage !== "tentative" ? (
+            <PossessionPanel d={possession} today={today} />
+          ) : null}
           <BookingPapersPanel d={papers} />
           <HomeLoanPanel
             d={loan}

@@ -75,6 +75,8 @@ export const activityKind = pgEnum("activity_kind", [
   "winback",
   // M38: a friend's referral tied this lead to a referrer.
   "referral",
+  // M42: keys handed over, or a snag reported or fixed.
+  "possession",
 ]);
 export const importStatus = pgEnum("import_status", [
   "uploaded",

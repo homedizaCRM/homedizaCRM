@@ -1,5 +1,9 @@
 import {
   AlertTriangle,
+  CalendarClock,
+  CircleCheck,
+  KeyRound,
+  Wrench,
   FileClock,
   Handshake,
   IndianRupee,
@@ -14,6 +18,8 @@ import { BookingSearch } from "@/components/bookings/booking-search";
 import { CommissionRules, NewBookingButton } from "@/components/bookings/booking-forms";
 import { CollectionsBoard } from "@/components/bookings/collections";
 import { LoanDesk } from "@/components/bookings/loans";
+import { PossessionBoard } from "@/components/bookings/possession-board";
+import { possessionListQuery } from "@/server/queries/possession";
 import { DESK_VIEWS } from "@/lib/loans";
 import { PartnerPayouts } from "@/components/channel/channel-partners";
 import { EmptyState, KpiCard, PageHeader } from "@/components/crm/blocks";
@@ -61,6 +67,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const tabs = [
     "bookings",
     "loans",
+    "possession",
     ...(list.can.invoices ? (["invoices", "collections"] as const) : []),
     ...(list.can.payouts ? (["payouts"] as const) : []),
     "rules",
@@ -294,6 +301,26 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
         </div>
         {nav}
         <CollectionsBoard data={data} />
+      </>
+    );
+  }
+
+  if (tab === "possession") {
+    const [data, tp] = await Promise.all([
+      load(() => possessionListQuery.run({})),
+      getTranslations("possession.list"),
+    ]);
+    return (
+      <>
+        {header}
+        <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <KpiCard label={tp("kpi.due")} value={data.kpis.due} icon={KeyRound} />
+          <KpiCard label={tp("kpi.week")} value={data.kpis.week} icon={CalendarClock} />
+          <KpiCard label={tp("kpi.snags")} value={data.kpis.snags} icon={Wrench} />
+          <KpiCard label={tp("kpi.handed")} value={data.kpis.handed} icon={CircleCheck} />
+        </div>
+        {nav}
+        <PossessionBoard d={data} />
       </>
     );
   }

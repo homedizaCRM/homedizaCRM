@@ -53,6 +53,7 @@ changing anything.
 | **M39 Lead source quality**       | Reports → Lead sources: for leads that came in during the month, quarter, financial year or last 30 days, per source and campaign: how many were reached and called on time, the median time to the first call, visit and booking rates, what was lost and the main reason, and (owner and admins) ad spend per lead and per booking; plain findings at the top ("₹85,000 spent on Social media with no bookings"); a watermarked, audited CSV download                                                                                    | **Done** |
 | **M40 Owner dashboard**           | Overview (owner and admins): what needs attention (leads waiting for a first call, overdue follow-ups, visits without feedback, hot leads going quiet, failed WhatsApp messages, holds ending), this month so far against the same days last month and the targets, the open pipeline by stage, money coming in (buyer payments, brokerage to collect) and going out (partner payouts, referral rewards, incentives), and each salesperson's month; every line links to the place you act on it                                            | **Done** |
 | **M41 Analytics look**            | The Overview style on Today (day numbers and your month in a dark band), Reports → Dashboard (headline band, trend tiles, hover month columns, won-inside-leads source bars, team brokerage bars), Team (team booking value against target, day of month) and each lead (a Lead pulse card: age, touches, last touch, touches per week)                                                                                                                                                                                                    | **Done** |
+| **M42 Possession and handover**   | Each booking gets a possession panel: the possession, offer and inspection dates, a 7-step handover checklist, a snag list (add, mark fixed, reopen) and a keys handover that moves the booking to Possession; Bookings → Possession lists flats due in 90 days or with open snags; the agent and buyer get reminders 30 and 7 days before; the buyer sees it all on their page, reports snags and accepts fixed ones                                                                                                                      | **Done** |
 
 ## Run it locally
 
@@ -521,6 +522,15 @@ payments and TDS recorded against each invoice.
 Sabarmati Realty, plus a waiting request from Navrangpura Homes on Sabarmati Skyline. The live demo
 was updated without re-seeding, so there: sign up a second firm with another email, make a link
 from one firm and add it in the other.
+
+## What to click (M42 possession and handover)
+
+1. **Bookings → Possession**: four numbers on top (due in 90 days, due this week, open snags, handed over this month) and the list of flats. Kiran Chauhan's flat is 25 days away with 2 open snags; Meera Kapadia's is 75 days away.
+2. Click **Kiran Chauhan**. The **Possession and handover** panel shows the dates, the checklist (tap a step to tick it with today's date) and the snag list. Add a snag, then **Mark fixed** or **Reopen** it. **Edit dates** changes the possession date (reminders start again for the new date).
+3. On the same page, copy the **Buyer link** and open it in a private window (last 4 digits **0108**). The buyer sees **Your possession**: the date, the steps and the snags (no staff names or notes). Report something to fix, then tap **Looks good** on a fixed snag.
+4. Back on the booking, refresh: the buyer's snag says "From the buyer" and the agent got a bell notification. Click **Hand over keys**, enter the date and number of keys, and confirm. The booking moves to Possession and the lead's Activity says "Keys handed over". **Undo** is there for mistakes.
+5. Reminders run every morning: 30 and 7 days before the date the agent gets a bell notification and the buyer an email (only with their servicing consent).
+6. **/design** has a section "Possession and handover (M42)".
 
 ## What to click (M41 analytics look across the app)
 

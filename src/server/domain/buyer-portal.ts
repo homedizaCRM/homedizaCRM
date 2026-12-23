@@ -1,4 +1,5 @@
 import "server-only";
+import { buyerPossession, type BuyerPossession } from "./possession";
 import { randomBytes, randomInt, timingSafeEqual } from "node:crypto";
 import { and, asc, count, desc, eq, gt, inArray, isNull, lt, or, sql } from "drizzle-orm";
 import { z } from "zod";
@@ -594,6 +595,8 @@ export type BuyerPortalView = {
   documents: { id: string; name: string; createdAt: Date }[];
   /** M28: booking papers sent to the buyer, and their answers. */
   papers: BuyerPaper[];
+  /** M42: possession date, checklist and snags. */
+  possession: BuyerPossession;
 };
 
 export type BuyerGate =
@@ -763,6 +766,7 @@ export async function portalView(
     },
     documents: docs.map((d) => ({ id: d.id, name: d.name, createdAt: d.createdAt })),
     papers: await papersForBuyer(tx, bookingId),
+    possession: await buyerPossession(tx, b.booking, now),
   };
 }
 

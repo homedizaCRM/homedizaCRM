@@ -156,6 +156,9 @@ export const NOTIFICATION_KINDS = [
   "handover",
   // M36: a lost lead of yours was reopened for another try.
   "winback",
+  // M42: a possession date is 30 or 7 days away, or a buyer reported a snag.
+  "possession_due",
+  "snag_reported",
 ] as const;
 export type NotificationKind = (typeof NOTIFICATION_KINDS)[number];
 
