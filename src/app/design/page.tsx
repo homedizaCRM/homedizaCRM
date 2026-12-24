@@ -902,6 +902,17 @@ export default async function DesignPage() {
           </div>
         </Section>
 
+        <Section title="Sideways tab rows on phones (QA pass)" id="tab-rows">
+          <p className="text-ink-muted text-[12px]">
+            Long tab rows (Settings, Inventory, project and lead tabs) scroll sideways on phones.
+            ActiveTabScroller, mounted once in the app layout, moves each row so the open tab
+            (aria-current or aria-selected) shows after every navigation. It moves only the row,
+            once per visit, without animation. Tab labels never wrap, and scrolling tables keep
+            their hidden screen-reader text inside the scroll box, so pages never grow wider than
+            the phone.
+          </p>
+        </Section>
+
         <Section title="Firm expenses and profit (M47)" id="finance">
           <p className="text-ink-muted mb-2 text-[12px]">
             The profit page pairs two bars a month on one axis: income solid brand-600, costs

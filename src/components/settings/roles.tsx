@@ -37,7 +37,7 @@ export function RolesMatrix({
         <p className="text-ink-muted max-w-3xl text-[13px]">{t("body")}</p>
       </div>
       {error ? <Alert tone="error">{error}</Alert> : null}
-      <div className="surface-solid overflow-x-auto rounded-[var(--radius-card)]">
+      <div className="surface-solid relative overflow-x-auto rounded-[var(--radius-card)]">
         <table className="w-full min-w-[860px] border-collapse text-[13px]">
           <thead className="sticky top-0 bg-white">
             <tr className="border-line border-b">

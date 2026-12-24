@@ -524,7 +524,7 @@ export async function Overview({ d }: { d: OverviewData }) {
           <p className="text-ink-muted text-[14px]">{t("team.empty")}</p>
         ) : (
           <>
-            <div className="hidden overflow-x-auto md:block">
+            <div className="relative hidden overflow-x-auto md:block">
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="text-ink-muted border-line border-b text-left text-[12px]">

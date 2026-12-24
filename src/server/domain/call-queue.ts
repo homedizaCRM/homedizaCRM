@@ -79,8 +79,10 @@ export async function queueRows(tx: Tx, ctx: Subject, now: Date, limit: number) 
   const me = sql`${ctx.userId}::uuid`;
   const gapStart = new Date(now.getTime() - s.retryMinutes * 60_000);
   const quietStart = new Date(now.getTime() - s.quietDays * 86_400_000);
+  // MATERIALIZED: work out each lead's call-back, tasks and tries once. Inlined, Postgres copies
+  // these sub-queries into every CASE branch and the ORDER BY (3-5 s for a 30k-lead firm).
   const rows = (await tx.execute(sql`
-    WITH c AS (
+    WITH c AS MATERIALIZED (
       SELECT l.id, l.created_at, l.last_activity_at, l.first_responded_at, l.first_response_due_at,
         ls.score,
         (SELECT min(t.due_at) FROM tasks t

@@ -334,7 +334,7 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
       {!groups.length ? (
         <p className="text-ink-muted glass-inset rounded-2xl p-5 text-[14px]">{tt("none")}</p>
       ) : all ? (
-        <div className="border-line overflow-x-auto rounded-2xl border bg-white">
+        <div className="border-line relative overflow-x-auto rounded-2xl border bg-white">
           <table className="w-full border-separate border-spacing-0 text-[13px]">
             <thead>
               <tr>
@@ -367,7 +367,7 @@ export function StackingPlan({ d, sheet }: { d: ProjectDetail; sheet: SheetInput
           </table>
         </div>
       ) : (
-        <div className="border-line overflow-x-auto rounded-2xl border bg-white">
+        <div className="border-line relative overflow-x-auto rounded-2xl border bg-white">
           <table className="w-full border-separate border-spacing-0 text-[13px]">
             <tbody>
               {floors.map((row) => (

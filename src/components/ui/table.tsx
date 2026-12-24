@@ -4,7 +4,7 @@ import { cn } from "@/lib/cn";
 /** Solid surface on purpose: no blur on long tables. */
 export function Table({ className, ...props }: React.TableHTMLAttributes<HTMLTableElement>) {
   return (
-    <div className="surface-solid overflow-x-auto rounded-[var(--radius-card)]">
+    <div className="surface-solid relative overflow-x-auto rounded-[var(--radius-card)]">
       <table className={cn("w-full border-collapse text-left text-[14px]", className)} {...props} />
     </div>
   );

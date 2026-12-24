@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { ActiveTabScroller } from "@/components/shell/active-tab-scroller";
 import { getTranslations } from "next-intl/server";
 import { BillingBanner } from "@/components/shell/billing-banner";
 import { MobileNav, Sidebar } from "@/components/shell/sidebar";
@@ -77,6 +79,9 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         >
           {children}
         </main>
+        <Suspense fallback={null}>
+          <ActiveTabScroller />
+        </Suspense>
       </div>
       <MobileNav allowed={allowed} moreBadge={inboxUnread > 0} />
     </div>

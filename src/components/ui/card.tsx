@@ -23,7 +23,10 @@ export function Card({ className, interactive, surface = "glass", ...props }: Ca
 export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
   return (
     <div
-      className={cn("flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6", className)}
+      className={cn(
+        "flex flex-wrap items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6",
+        className,
+      )}
       {...props}
     />
   );

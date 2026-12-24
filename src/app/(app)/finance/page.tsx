@@ -208,7 +208,7 @@ async function ProfitView({
             <summary className="text-brand-800 focus-visible:ring-brand-600 inline-flex min-h-10 cursor-pointer items-center rounded-xl text-[13px] font-medium focus-visible:ring-2 focus-visible:outline-none">
               {t("table.show")}
             </summary>
-            <div className="mt-2 overflow-x-auto">
+            <div className="relative mt-2 overflow-x-auto">
               <table className="w-full text-[13px] tabular-nums" data-testid="profit-table">
                 <thead className="text-ink-muted text-left text-[12px]">
                   <tr>
@@ -309,7 +309,7 @@ async function ProfitView({
           <CardBody>
             <SectionTitle title={t("projects.title")} sub={t("projects.hint")} />
             {p.projects.length ? (
-              <div className="overflow-x-auto">
+              <div className="relative overflow-x-auto">
                 <table className="w-full text-[14px] tabular-nums" data-testid="project-profit">
                   <thead className="text-ink-muted text-left text-[12px]">
                     <tr>
