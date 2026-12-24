@@ -28,7 +28,7 @@ export default async function ProjectPriceNewsPage({
     <>
       <Link
         href="/inventory/price-news"
-        className="text-ink-soft hover:text-brand-900 mb-4 inline-flex items-center gap-1.5 text-[14px]"
+        className="text-ink-soft hover:text-brand-900 mb-2 inline-flex h-10 items-center gap-1.5 text-[14px]"
       >
         <ArrowLeft className="size-4" aria-hidden /> {t("back")}
       </Link>

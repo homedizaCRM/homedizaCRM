@@ -140,7 +140,7 @@ export function LeadOffersCard({
                   <div className="min-w-0">
                     <Link
                       href={`/inventory/units/${o.unitId}`}
-                      className="text-ink focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                      className="tap-area text-ink focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                     >
                       {o.unit}
                     </Link>
@@ -340,7 +340,7 @@ export function UnitOffersCard({ d, today }: { d: UnitOffersData; today: string 
                 {o.buyerName ? (
                   <Link
                     href={`/leads/${o.leadId}`}
-                    className="text-brand-900 focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {o.buyerName}
                   </Link>
@@ -683,7 +683,7 @@ export function ResaleBoard({ d }: { d: ResaleBoardData }) {
                 <div className="min-w-0">
                   <Link
                     href={`/inventory/units/${o.unitId}`}
-                    className="text-brand-900 focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {o.unit}
                   </Link>
@@ -800,7 +800,7 @@ export function ResaleDealView({ d, today }: { d: ResaleDealData; today: string 
               <dd className="text-right">
                 <Link
                   href={`/inventory/owners/${r.ownerId}`}
-                  className="text-brand-900 font-medium hover:underline"
+                  className="tap-area text-brand-900 font-medium hover:underline"
                 >
                   {r.sellerName}
                 </Link>
@@ -812,7 +812,7 @@ export function ResaleDealView({ d, today }: { d: ResaleDealData; today: string 
                 {r.buyerName ? (
                   <Link
                     href={`/leads/${r.leadId}`}
-                    className="text-brand-900 font-medium hover:underline"
+                    className="tap-area text-brand-900 font-medium hover:underline"
                   >
                     {r.buyerName}
                   </Link>
@@ -832,7 +832,7 @@ export function ResaleDealView({ d, today }: { d: ResaleDealData; today: string 
               <dd className="text-right">
                 <Link
                   href={`/inventory/units/${r.unitId}`}
-                  className="text-brand-900 font-medium hover:underline"
+                  className="tap-area text-brand-900 font-medium hover:underline"
                 >
                   {r.unit}
                 </Link>
@@ -946,7 +946,7 @@ export function ResaleDealView({ d, today }: { d: ResaleDealData; today: string 
               <li key={i.id} className="flex items-center justify-between gap-2 py-2">
                 <Link
                   href={`/bookings/invoices/${i.id}`}
-                  className="text-brand-900 font-medium hover:underline"
+                  className="tap-area text-brand-900 font-medium hover:underline"
                 >
                   {i.number ?? t("draft")} · {i.side ? t(`side.${i.side}`) : ""}
                 </Link>

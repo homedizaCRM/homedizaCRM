@@ -116,6 +116,21 @@
   box-shadow: 0 10px 30px -24px rgba(4, 28, 24, 0.28);
 }
 
+/* Touch area: an invisible zone of at least 40x40px centred on a small control or link, so it is
+   easy to tap on a phone without changing how it looks. Not for elements that already use ::after. */
+@utility tap-area {
+  position: relative;
+  &::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 40px);
+    height: max(100%, 40px);
+    transform: translate(-50%, -50%);
+  }
+}
+
 /* Page backdrop: soft mint glows behind the frosted cards. */
 @utility app-backdrop {
   background:

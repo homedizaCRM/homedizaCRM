@@ -132,7 +132,7 @@ export function PartnerHomeView({ home }: { home: PartnerHome }) {
                       <TD>
                         <Link
                           href={`/leads/${b.leadId}`}
-                          className="text-brand-900 font-medium hover:underline"
+                          className="tap-area text-brand-900 font-medium hover:underline"
                         >
                           {b.buyer}
                         </Link>
@@ -164,7 +164,7 @@ export function PartnerHomeView({ home }: { home: PartnerHome }) {
                   <div className="flex items-start justify-between gap-2">
                     <Link
                       href={`/leads/${b.leadId}`}
-                      className="text-brand-900 text-[15px] font-semibold hover:underline"
+                      className="tap-area text-brand-900 text-[15px] font-semibold hover:underline"
                     >
                       {b.buyer}
                     </Link>
@@ -505,7 +505,7 @@ export function PartnerPayouts({ data }: { data: ChannelPayoutList }) {
                 <TD>
                   <Link
                     href={`/bookings/${r.bookingId}`}
-                    className="text-brand-900 font-medium hover:underline"
+                    className="tap-area text-brand-900 font-medium hover:underline"
                   >
                     {[r.projectName, r.unitNumber].filter(Boolean).join(" · ") || "—"}
                   </Link>
@@ -544,7 +544,7 @@ export function PartnerPayouts({ data }: { data: ChannelPayoutList }) {
             </div>
             <Link
               href={`/bookings/${r.bookingId}`}
-              className="text-brand-900 text-[13px] hover:underline"
+              className="tap-area text-brand-900 text-[13px] hover:underline"
             >
               {[r.projectName, r.unitNumber].filter(Boolean).join(" · ") || "—"} ·{" "}
               {formatDate(r.bookedOn)}

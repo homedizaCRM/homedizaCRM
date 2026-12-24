@@ -71,7 +71,7 @@ export function TaskRow({
         disabled={!canManage || pending}
         onClick={() => run(() => setTaskDoneAction({ taskId: task.id, done: true }))}
         aria-label={t("markDone", { title: task.title })}
-        className="border-brand-200 hover:border-brand-600 hover:bg-brand-50 focus-visible:ring-brand-600 mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
+        className="border-brand-200 hover:border-brand-600 hover:bg-brand-50 focus-visible:ring-brand-600 tap-area mt-0.5 inline-flex size-6 shrink-0 items-center justify-center rounded-full border-2 transition-colors focus-visible:ring-2 focus-visible:outline-none"
       >
         <Check className="text-brand-600 size-3.5 opacity-0 hover:opacity-100" aria-hidden />
       </button>
@@ -96,7 +96,10 @@ export function TaskRow({
           </span>
           <span>· {t(`kinds.${task.kind}`)}</span>
           {showLead ? (
-            <Link href={`/leads/${task.leadId}`} className="text-brand-700 hover:underline">
+            <Link
+              href={`/leads/${task.leadId}`}
+              className="tap-area text-brand-700 hover:underline"
+            >
               · {task.leadName}
             </Link>
           ) : task.assigneeName ? (
@@ -242,7 +245,7 @@ export function VisitRow({
           {showLead ? (
             <Link
               href={`/leads/${v.leadId}`}
-              className="text-ink hover:text-brand-700 text-[15px] font-medium"
+              className="tap-area text-ink hover:text-brand-700 text-[15px] font-medium"
             >
               {v.leadName}
             </Link>
@@ -287,7 +290,7 @@ export function VisitRow({
             ) : v.hasPickupAddress ? (
               <button
                 type="button"
-                className="text-brand-700 focus-visible:ring-brand-600 ml-1 rounded text-[12px] underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                className="text-brand-700 focus-visible:ring-brand-600 tap-area ml-1 rounded text-[12px] underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:outline-none"
                 onClick={async () => {
                   const r = await revealPickupAction({ visitId: v.id });
                   if (r.ok) setAddress(r.data.address);

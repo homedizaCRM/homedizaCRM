@@ -92,7 +92,7 @@ export function QuickAddLead() {
           {duplicate ? (
             <Alert tone="info">
               {t("duplicate")}{" "}
-              <Link href="/leads/new" className="text-brand-900 font-medium underline">
+              <Link href="/leads/new" className="tap-area text-brand-900 font-medium underline">
                 {t("fullForm")}
               </Link>
             </Alert>

@@ -7,7 +7,7 @@ export function Switch({ className, ...p }: React.ComponentProps<typeof S.Root>)
   return (
     <S.Root
       className={cn(
-        "bg-line data-[state=checked]:bg-brand-600 relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50",
+        "bg-line data-[state=checked]:bg-brand-600 tap-area inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 disabled:cursor-not-allowed disabled:opacity-50",
         className,
       )}
       {...p}

@@ -97,7 +97,7 @@ export function Agenda({ day }: { day: MyDay }) {
                   <li key={l.id} className="flex items-center justify-between gap-2">
                     <Link
                       href={`/leads/${l.id}`}
-                      className="text-ink hover:text-brand-700 truncate text-[14px] font-medium"
+                      className="text-ink hover:text-brand-700 -my-2.5 truncate py-2.5 text-[14px] font-medium"
                     >
                       {l.name}
                     </Link>
@@ -123,7 +123,7 @@ export function Agenda({ day }: { day: MyDay }) {
                     <div className="min-w-0">
                       <Link
                         href={`/leads/${v.leadId}`}
-                        className="text-ink hover:text-brand-700 block truncate text-[14px] font-medium"
+                        className="text-ink hover:text-brand-700 -my-2.5 block truncate py-2.5 text-[14px] font-medium"
                       >
                         {v.leadName}
                       </Link>

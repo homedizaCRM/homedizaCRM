@@ -329,7 +329,7 @@ export function PortalsView({ d }: { d: PortalOverview }) {
                 <span className="min-w-0 flex-1">
                   <Link
                     href={`/inventory/units/${l.unitId}`}
-                    className="text-brand-900 focus-visible:ring-brand-600 line-clamp-2 rounded text-[15px] font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    className="text-brand-900 focus-visible:ring-brand-600 -my-2.5 line-clamp-2 rounded py-2.5 text-[15px] font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {l.headline}
                   </Link>

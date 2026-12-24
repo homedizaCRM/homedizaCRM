@@ -41,7 +41,7 @@ function FailedRow({ m, canRetry }: { m: MyDay["failed"][number]; canRetry: bool
       <div className="min-w-0">
         <Link
           href={`/leads/${m.leadId}`}
-          className="text-ink hover:text-brand-700 focus-visible:ring-brand-600 rounded text-[15px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+          className="tap-area text-ink hover:text-brand-700 focus-visible:ring-brand-600 rounded text-[15px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
         >
           {m.name}
         </Link>

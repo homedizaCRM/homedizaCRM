@@ -54,7 +54,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
       {u.projectId ? (
         <Link
           href={`/inventory/projects/${u.projectId}`}
-          className="text-ink-soft hover:text-brand-900 mb-4 inline-flex items-center gap-1.5 text-[14px]"
+          className="text-ink-soft hover:text-brand-900 mb-2 inline-flex h-10 items-center gap-1.5 text-[14px]"
         >
           <ArrowLeft className="size-4" aria-hidden /> {t("buyers.back")}
         </Link>
@@ -62,7 +62,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
       {u.ownerId && d.can.owners ? (
         <Link
           href={`/inventory/owners/${u.ownerId}`}
-          className="text-ink-soft hover:text-brand-900 mb-4 inline-flex items-center gap-1.5 text-[14px]"
+          className="text-ink-soft hover:text-brand-900 mb-2 inline-flex h-10 items-center gap-1.5 text-[14px]"
         >
           <ArrowLeft className="size-4" aria-hidden /> {ti("rental.ownerLink")}
         </Link>
@@ -116,7 +116,7 @@ export default async function UnitBuyersPage({ params }: { params: Promise<{ id:
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/leads/${l.id}`}
-                    className="text-brand-900 focus-visible:ring-brand-600 rounded text-[15px] font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded text-[15px] font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {l.name}
                   </Link>

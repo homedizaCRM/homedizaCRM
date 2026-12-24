@@ -182,7 +182,7 @@ export function UnitBrowser({ data, filters }: { data: UnitListData; filters: Fi
                       {u.projectId ? (
                         <Link
                           href={`/inventory/projects/${u.projectId}`}
-                          className="hover:text-brand-700 hover:underline"
+                          className="tap-area hover:text-brand-700 hover:underline"
                         >
                           {where(u)}
                         </Link>

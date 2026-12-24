@@ -909,7 +909,9 @@ export default async function DesignPage() {
             (aria-current or aria-selected) shows after every navigation. It moves only the row,
             once per visit, without animation. Tab labels never wrap, and scrolling tables keep
             their hidden screen-reader text inside the scroll box, so pages never grow wider than
-            the phone.
+            the phone. Small controls and record links carry the tap-area utility: an invisible
+            touch zone of at least 40 by 40px centred on them, so they are easy to tap without
+            looking bigger (switches, the follow-up tick, name links in lists, filter pills).
           </p>
         </Section>
 

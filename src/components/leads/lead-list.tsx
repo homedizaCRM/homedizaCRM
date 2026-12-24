@@ -400,7 +400,7 @@ export function LeadList({
                     <TD>
                       <Link
                         href={`/leads/${l.id}`}
-                        className="text-brand-900 focus-visible:ring-brand-600 rounded font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                        className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
                       >
                         {l.name}
                       </Link>

@@ -538,7 +538,7 @@ export function IncentivesPanel({
                       {r.bookingId ? (
                         <Link
                           href={`/bookings/${r.bookingId}`}
-                          className="text-brand-800 hover:underline"
+                          className="tap-area text-brand-800 hover:underline"
                         >
                           {r.buyerName}
                         </Link>

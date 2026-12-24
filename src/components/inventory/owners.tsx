@@ -118,7 +118,7 @@ export function OwnerList({
                     <TD>
                       <Link
                         href={`/inventory/owners/${o.id}`}
-                        className="text-brand-900 focus-visible:ring-brand-600 rounded font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                        className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded font-semibold hover:underline focus-visible:ring-2 focus-visible:outline-none"
                       >
                         {o.name}
                       </Link>
@@ -259,7 +259,7 @@ export function OwnerDialog({
           {dupe ? (
             <Alert tone="info">
               {t("duplicate")}{" "}
-              <Link href={`/inventory/owners/${dupe}`} className="font-medium underline">
+              <Link href={`/inventory/owners/${dupe}`} className="tap-area font-medium underline">
                 {t("openExisting")}
               </Link>
             </Alert>

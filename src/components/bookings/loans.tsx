@@ -643,7 +643,7 @@ export function LoanDesk({ data, today }: { data: LoanDeskData; today: string })
                 <TD>
                   <Link
                     href={`/bookings/${r.bookingId}`}
-                    className="text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {r.buyerName}
                   </Link>
@@ -676,7 +676,7 @@ export function LoanDesk({ data, today }: { data: LoanDeskData; today: string })
             <div className="flex items-start justify-between gap-2">
               <Link
                 href={`/bookings/${r.bookingId}`}
-                className="text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
               >
                 {r.buyerName}
               </Link>

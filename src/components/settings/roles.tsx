@@ -56,7 +56,7 @@ export function RolesMatrix({
                   <div>{tr(r)}</div>
                   <button
                     type="button"
-                    className="text-ink-muted hover:bg-brand-50 hover:text-brand-900 mt-1 inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px]"
+                    className="text-ink-muted hover:bg-brand-50 hover:text-brand-900 tap-area mt-1 inline-flex h-7 items-center gap-1 rounded-full px-2 text-[11px]"
                     disabled={pending}
                     onClick={() =>
                       start(async () => {

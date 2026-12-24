@@ -60,7 +60,7 @@ function Side({
           />
           <Link
             href={`/leads/${c.id}`}
-            className="text-brand-900 text-[15px] font-semibold hover:underline"
+            className="tap-area text-brand-900 text-[15px] font-semibold hover:underline"
           >
             {c.name}
           </Link>

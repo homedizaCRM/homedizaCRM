@@ -32,7 +32,7 @@ export async function PossessionBoard({ d }: { d: PossessionListData }) {
                 <TD>
                   <Link
                     href={`/bookings/${r.bookingId}`}
-                    className="text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                    className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                   >
                     {r.buyerName}
                   </Link>

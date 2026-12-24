@@ -142,7 +142,7 @@ export function LeadDetailView({
       <div className="glass-shine sticky top-2 z-20 rounded-[var(--radius-card)] p-4 sm:p-5">
         <Link
           href="/leads"
-          className="text-ink-muted hover:text-brand-900 mb-2 inline-flex items-center gap-1 text-[13px]"
+          className="text-ink-muted hover:text-brand-900 tap-area mb-2 inline-flex items-center gap-1 text-[13px]"
         >
           <ArrowLeft className="size-4" aria-hidden /> {td("back")}
         </Link>

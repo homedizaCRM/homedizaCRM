@@ -86,7 +86,10 @@ export function LeaseSummary({ lease, canManage }: { lease: LeaseView; canManage
                 date: formatDate(lease.endOn),
                 lead: (chunks) =>
                   lease.leadId ? (
-                    <Link href={`/leads/${lease.leadId}`} className="font-medium underline">
+                    <Link
+                      href={`/leads/${lease.leadId}`}
+                      className="tap-area font-medium underline"
+                    >
                       {chunks}
                     </Link>
                   ) : (
@@ -522,7 +525,7 @@ export function LeaseList({ d }: { d: LeaseListData }) {
     [l.society, l.unitNumber].filter(Boolean).join(" · ") + (l.locality ? `, ${l.locality}` : "");
   const tenant = (l: LeaseRow) =>
     l.tenantName && l.leadId ? (
-      <Link href={`/leads/${l.leadId}`} className="text-brand-900 hover:underline">
+      <Link href={`/leads/${l.leadId}`} className="tap-area text-brand-900 hover:underline">
         {l.tenantName}
       </Link>
     ) : (
@@ -618,7 +621,7 @@ export function LeaseList({ d }: { d: LeaseListData }) {
                     <TD>
                       <Link
                         href={`/inventory/owners/${l.ownerId}`}
-                        className="text-brand-900 font-medium hover:underline"
+                        className="tap-area text-brand-900 font-medium hover:underline"
                       >
                         {home(l)}
                       </Link>
@@ -646,7 +649,7 @@ export function LeaseList({ d }: { d: LeaseListData }) {
                 <div className="flex items-start justify-between gap-2">
                   <Link
                     href={`/inventory/owners/${l.ownerId}`}
-                    className="text-brand-900 font-semibold hover:underline"
+                    className="tap-area text-brand-900 font-semibold hover:underline"
                   >
                     {home(l)}
                   </Link>

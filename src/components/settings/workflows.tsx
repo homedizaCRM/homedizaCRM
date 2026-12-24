@@ -366,7 +366,7 @@ export function WorkflowsPanel({ data }: { data: WorkflowList }) {
                     <div className="min-w-0">
                       <Link
                         href={`/settings/workflows/${r.id}`}
-                        className="text-brand-900 text-[15px] font-semibold hover:underline"
+                        className="tap-area text-brand-900 text-[15px] font-semibold hover:underline"
                       >
                         {r.name}
                       </Link>
@@ -942,7 +942,7 @@ export function WorkflowView({ d }: { d: WorkflowDetail }) {
                       {r.leadId && r.leadName ? (
                         <Link
                           href={`/leads/${r.leadId}`}
-                          className="text-brand-900 hover:underline"
+                          className="tap-area text-brand-900 hover:underline"
                         >
                           {r.leadName}
                         </Link>

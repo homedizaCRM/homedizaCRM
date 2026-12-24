@@ -113,7 +113,7 @@ export function LeadContactActions({
       {phone?.masked && canWork && bridge && !f.calling.myPhone ? (
         <p className="text-ink-muted max-w-xs text-[12px]">
           {t("call.needPhone")}{" "}
-          <Link href="/settings/security" className="text-brand-700 underline">
+          <Link href="/settings/security" className="tap-area text-brand-700 underline">
             {t("call.setPhone")}
           </Link>
         </p>

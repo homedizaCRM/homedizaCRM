@@ -452,7 +452,7 @@ export function MandateList({ d }: { d: MandateListData }) {
     <>
       <Link
         href={`/inventory/mandates/${m.id}`}
-        className="text-brand-900 font-medium hover:underline"
+        className="tap-area text-brand-900 font-medium hover:underline"
       >
         {m.projectName}
       </Link>
@@ -589,7 +589,7 @@ export function MandateView({ d }: { d: MandateDetail }) {
         <div className="min-w-0">
           <p className="text-ink-muted text-[12px]">{t("eyebrow")}</p>
           <h1 className="text-ink text-2xl font-semibold tracking-tight">
-            <Link href={`/inventory/projects/${m.projectId}`} className="hover:underline">
+            <Link href={`/inventory/projects/${m.projectId}`} className="tap-area hover:underline">
               {m.projectName}
             </Link>
           </h1>
@@ -674,7 +674,10 @@ export function MandateView({ d }: { d: MandateDetail }) {
                   <TD className="text-ink-muted">{s.nth}</TD>
                   <TD className="whitespace-nowrap">
                     {d.can.bookings ? (
-                      <Link href={`/bookings/${s.id}`} className="text-brand-900 hover:underline">
+                      <Link
+                        href={`/bookings/${s.id}`}
+                        className="tap-area text-brand-900 hover:underline"
+                      >
                         {s.unitNumber ?? t("noUnit")}
                       </Link>
                     ) : (

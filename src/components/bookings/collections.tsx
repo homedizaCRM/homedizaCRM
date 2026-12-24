@@ -224,7 +224,7 @@ export function CollectionsBoard({ data }: { data: CollectionsData }) {
                   <div className="flex flex-wrap items-center gap-2">
                     <Link
                       href={`/bookings/invoices/${r.id}`}
-                      className="text-brand-900 font-semibold hover:underline"
+                      className="tap-area text-brand-900 font-semibold hover:underline"
                     >
                       {r.number}
                     </Link>
@@ -288,7 +288,7 @@ export function CollectionsBoard({ data }: { data: CollectionsData }) {
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/bookings/${b.bookingId}`}
-                    className="text-brand-900 font-medium hover:underline"
+                    className="tap-area text-brand-900 font-medium hover:underline"
                   >
                     {b.buyerName}
                   </Link>
@@ -314,7 +314,7 @@ export function CollectionsBoard({ data }: { data: CollectionsData }) {
                 <div className="min-w-0 flex-1">
                   <Link
                     href="/inventory?tab=leases"
-                    className="text-brand-900 font-medium hover:underline"
+                    className="tap-area text-brand-900 font-medium hover:underline"
                   >
                     {l.unit || t("lease")}
                   </Link>
@@ -334,7 +334,7 @@ export function CollectionsBoard({ data }: { data: CollectionsData }) {
                 <div className="min-w-0 flex-1">
                   <Link
                     href={`/inventory/resale/${r.dealId}`}
-                    className="text-brand-900 font-medium hover:underline"
+                    className="tap-area text-brand-900 font-medium hover:underline"
                   >
                     {r.unit || t("resale")}
                   </Link>
@@ -399,7 +399,7 @@ function TdsRow({
       <div className="min-w-0 flex-1">
         <Link
           href={`/bookings/invoices/${a.invoiceId}`}
-          className="text-brand-900 font-medium hover:underline"
+          className="tap-area text-brand-900 font-medium hover:underline"
         >
           {a.number}
         </Link>

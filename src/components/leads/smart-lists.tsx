@@ -45,14 +45,14 @@ export function SmartLists({
         <span
           key={l.id}
           className={cn(
-            "inline-flex h-9 items-center gap-1 rounded-full pr-1 pl-3.5 text-[13px] font-medium transition-colors",
+            "inline-flex h-10 items-center gap-0.5 rounded-full pl-3.5 text-[13px] font-medium transition-colors",
             active === l.id ? "bg-mint/60 text-brand-900" : "glass-inset text-ink-soft",
           )}
         >
           <button
             type="button"
             aria-pressed={active === l.id}
-            className="focus-visible:ring-brand-600 hover:text-brand-900 inline-flex items-center gap-1.5 rounded-full focus-visible:ring-2 focus-visible:outline-none"
+            className="focus-visible:ring-brand-600 hover:text-brand-900 inline-flex h-10 items-center gap-1.5 rounded-full pr-1 last:pr-3.5 focus-visible:ring-2 focus-visible:outline-none"
             onClick={() => onPick(active === l.id ? null : l.id)}
           >
             {l.shared ? <Users className="size-3.5" aria-hidden /> : null}
@@ -63,7 +63,7 @@ export function SmartLists({
               type="button"
               aria-label={t("delete", { name: l.name })}
               disabled={pending}
-              className="hover:bg-brand-50 focus-visible:ring-brand-600 inline-flex size-7 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
+              className="hover:bg-brand-50 focus-visible:ring-brand-600 inline-flex size-10 items-center justify-center rounded-full focus-visible:ring-2 focus-visible:outline-none"
               onClick={() =>
                 confirm(t("deleteConfirm")) &&
                 run(

@@ -40,7 +40,7 @@ function NewsCard({ n, canTell }: { n: News; canTell: boolean }) {
         <div className="min-w-0">
           <Link
             href={`/inventory/projects/${n.projectId}`}
-            className="text-brand-900 text-[17px] font-semibold tracking-tight hover:underline"
+            className="tap-area text-brand-900 text-[17px] font-semibold tracking-tight hover:underline"
           >
             {n.name}
           </Link>

@@ -301,7 +301,10 @@ function QueueLead({ d }: { d: CallQueueData }) {
         {bridge && !d.myPhone ? (
           <p className="text-ink-muted text-[13px]">
             {t("needPhone")}{" "}
-            <Link href="/settings/security" className="text-brand-800 font-medium hover:underline">
+            <Link
+              href="/settings/security"
+              className="tap-area text-brand-800 font-medium hover:underline"
+            >
               {t("setPhone")}
             </Link>
           </p>

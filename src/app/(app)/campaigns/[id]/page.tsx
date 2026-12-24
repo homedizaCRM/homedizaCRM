@@ -143,7 +143,7 @@ export default async function CampaignPage({ params }: { params: Promise<{ id: s
                     >
                       <Link
                         href={`/leads/${p.leadId}`}
-                        className="text-ink hover:text-brand-900 focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                        className="tap-area text-ink hover:text-brand-900 focus-visible:ring-brand-600 rounded text-[14px] font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                       >
                         {p.name}
                       </Link>

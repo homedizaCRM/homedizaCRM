@@ -307,7 +307,7 @@ export function RequirementPanel({
                 <Link
                   key={p.id}
                   href={`/inventory/projects/${p.id}`}
-                  className="bg-brand-50 text-brand-800 hover:bg-brand-100 rounded-full px-2.5 py-0.5 text-[13px]"
+                  className="bg-brand-50 text-brand-800 hover:bg-brand-100 tap-area rounded-full px-2.5 py-0.5 text-[13px]"
                 >
                   {p.name}
                 </Link>
@@ -324,7 +324,7 @@ export function RequirementPanel({
                 <Link
                   key={tag}
                   href={`/leads?tag=${encodeURIComponent(tag)}&view=all`}
-                  className="bg-brand-50 text-brand-800 hover:bg-brand-100 rounded-full px-2.5 py-0.5 text-[13px]"
+                  className="bg-brand-50 text-brand-800 hover:bg-brand-100 tap-area rounded-full px-2.5 py-0.5 text-[13px]"
                 >
                   #{tag}
                 </Link>
@@ -706,7 +706,7 @@ export function DuplicatesPanel({ d }: { d: LeadDetail }) {
               <div>
                 <Link
                   href={`/leads/${m.leadId}`}
-                  className="text-brand-900 font-medium hover:underline"
+                  className="tap-area text-brand-900 font-medium hover:underline"
                 >
                   {m.name}
                 </Link>

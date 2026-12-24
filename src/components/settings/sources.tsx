@@ -656,7 +656,7 @@ export function InboundLog({ rows, canManage }: { rows: LogRow[]; canManage: boo
                     {r.leadId ? (
                       <Link
                         href={`/leads/${r.leadId}`}
-                        className="text-brand-800 font-medium hover:underline"
+                        className="tap-area text-brand-800 font-medium hover:underline"
                       >
                         {r.leadName}
                       </Link>

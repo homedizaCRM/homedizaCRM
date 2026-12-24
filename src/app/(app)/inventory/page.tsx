@@ -267,7 +267,7 @@ export default async function InventoryPage({ searchParams }: { searchParams: Pr
                     <TD>
                       <Link
                         href={`/inventory/projects/${p.id}`}
-                        className="text-brand-900 font-medium hover:underline"
+                        className="tap-area text-brand-900 font-medium hover:underline"
                       >
                         {p.name}
                       </Link>

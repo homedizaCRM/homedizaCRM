@@ -52,7 +52,7 @@ function Card({
         <div className="min-w-0">
           <Link
             href={`/leads/${it.id}`}
-            className="text-brand-900 text-[17px] font-semibold tracking-tight hover:underline"
+            className="tap-area text-brand-900 text-[17px] font-semibold tracking-tight hover:underline"
           >
             {it.name}
           </Link>
@@ -99,7 +99,7 @@ function Card({
             </ul>
             <Link
               href={`/leads/${it.id}`}
-              className="text-brand-700 mt-1.5 inline-block text-[13px] font-medium hover:underline"
+              className="tap-area text-brand-700 mt-1.5 inline-block text-[13px] font-medium hover:underline"
             >
               {t("seeMatches")}
             </Link>
@@ -223,7 +223,10 @@ export function WinbackPanel({ data }: { data: WinbackData }) {
         {data.can.settings ? (
           <>
             {" "}
-            <Link href="/settings#winback" className="text-brand-700 font-medium hover:underline">
+            <Link
+              href="/settings#winback"
+              className="tap-area text-brand-700 font-medium hover:underline"
+            >
               {t("change")}
             </Link>
           </>
@@ -242,7 +245,7 @@ export function WinbackPanel({ data }: { data: WinbackData }) {
               {x.kind === "reopened" ? (
                 <Link
                   href={`/leads/${x.id}`}
-                  className="ml-auto font-medium underline-offset-2 hover:underline"
+                  className="tap-area ml-auto font-medium underline-offset-2 hover:underline"
                 >
                   {t("open")}
                 </Link>

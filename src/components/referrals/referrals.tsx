@@ -118,7 +118,7 @@ function ReferrersTable({ data }: { data: ReferralsData }) {
                   <td className="py-2.5">
                     <Link
                       href={`/leads/${r.leadId}`}
-                      className="text-brand-900 font-medium hover:underline"
+                      className="tap-area text-brand-900 font-medium hover:underline"
                     >
                       {r.name}
                     </Link>
@@ -151,7 +151,7 @@ function ReferrersTable({ data }: { data: ReferralsData }) {
             {data.referrers.map((r) => (
               <li key={r.id} className="glass-inset rounded-xl p-3 text-[14px]">
                 <div className="flex items-center justify-between gap-2">
-                  <Link href={`/leads/${r.leadId}`} className="text-brand-900 font-medium">
+                  <Link href={`/leads/${r.leadId}`} className="tap-area text-brand-900 font-medium">
                     {r.name}
                   </Link>
                   <span className="font-mono text-[13px]">{r.code}</span>
@@ -193,7 +193,7 @@ function FriendsList({ data }: { data: ReferralsData }) {
               <div className="min-w-0">
                 <Link
                   href={`/leads/${f.leadId}`}
-                  className="text-brand-900 font-medium hover:underline"
+                  className="tap-area text-brand-900 font-medium hover:underline"
                 >
                   {f.name}
                 </Link>
@@ -609,7 +609,10 @@ export function LeadReferralCard({
           ))}
           <div className="mt-2 flex flex-wrap gap-3">
             {by.leadId ? (
-              <Link href={`/leads/${by.leadId}`} className="text-brand-800 hover:underline">
+              <Link
+                href={`/leads/${by.leadId}`}
+                className="tap-area text-brand-800 hover:underline"
+              >
                 {t("openLead")}
               </Link>
             ) : null}

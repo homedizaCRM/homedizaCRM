@@ -109,7 +109,7 @@ export function ImportUpload({
               <li key={r.id} className="flex items-center justify-between gap-3 py-2">
                 <Link
                   href={`/leads/import/${r.id}`}
-                  className="text-brand-900 min-w-0 truncate font-medium hover:underline"
+                  className="text-brand-900 -my-2.5 min-w-0 truncate py-2.5 font-medium hover:underline"
                 >
                   {r.fileName}
                 </Link>
@@ -509,7 +509,7 @@ export function ImportWizard({ data }: { data: ImportData }) {
                       {r.leadId ? (
                         <Link
                           href={`/leads/${r.leadId}`}
-                          className="text-brand-900 hover:underline"
+                          className="tap-area text-brand-900 hover:underline"
                         >
                           {r.name || "—"}
                         </Link>

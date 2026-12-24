@@ -119,7 +119,7 @@ export function EoiBoard({ d, today }: { d: EoiBoardData; today: string }) {
     r.status === "converted" && r.bookingId ? (
       <Link
         href={`/bookings/${r.bookingId}`}
-        className="text-brand-800 text-[12px] font-medium hover:underline"
+        className="tap-area text-brand-800 text-[12px] font-medium hover:underline"
       >
         {t("bookedUnit", { unit: r.unitNumber ?? "—" })}
       </Link>
@@ -181,7 +181,7 @@ export function EoiBoard({ d, today }: { d: EoiBoardData; today: string }) {
                     <td className="py-3 pr-3">
                       <Link
                         href={`/leads/${r.leadId}`}
-                        className="text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
+                        className="tap-area text-brand-900 focus-visible:ring-brand-600 rounded font-medium hover:underline focus-visible:ring-2 focus-visible:outline-none"
                       >
                         {r.buyerName}
                       </Link>
@@ -208,7 +208,7 @@ export function EoiBoard({ d, today }: { d: EoiBoardData; today: string }) {
                     <div>
                       <p className="text-brand-900 font-semibold">
                         <span className="tabular-nums">{r.label}</span> ·{" "}
-                        <Link href={`/leads/${r.leadId}`} className="hover:underline">
+                        <Link href={`/leads/${r.leadId}`} className="tap-area hover:underline">
                           {r.buyerName}
                         </Link>
                       </p>

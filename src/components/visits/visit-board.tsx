@@ -66,7 +66,7 @@ export function VisitBoard({
                 href={href(range, a.userId || undefined)}
                 aria-current={(agentId ?? "") === a.userId ? "true" : undefined}
                 className={cn(
-                  "focus-visible:ring-brand-600 rounded-full px-3 py-1.5 text-[12px] focus-visible:ring-2 focus-visible:outline-none",
+                  "focus-visible:ring-brand-600 tap-area rounded-full px-3 py-1.5 text-[12px] focus-visible:ring-2 focus-visible:outline-none",
                   (agentId ?? "") === a.userId
                     ? "bg-mint/50 text-brand-900 font-medium"
                     : "glass-inset text-ink-soft hover:text-brand-900",

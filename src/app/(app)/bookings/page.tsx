@@ -216,7 +216,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                       <TD>
                         <Link
                           href={`/bookings/invoices/${r.id}`}
-                          className="text-brand-900 font-medium hover:underline"
+                          className="tap-area text-brand-900 font-medium hover:underline"
                         >
                           {r.number ?? ti("draftNumber")}
                         </Link>
@@ -443,7 +443,7 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
                     <TD>
                       <Link
                         href={`/bookings/${r.id}`}
-                        className="text-brand-900 font-medium hover:underline"
+                        className="tap-area text-brand-900 font-medium hover:underline"
                       >
                         {r.buyerName}
                       </Link>
