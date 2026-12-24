@@ -114,6 +114,9 @@ export type IsolationFixture = {
   constructionStageId: string;
   constructionUpdateId: string;
   constructionPhotoId: string;
+  /** M47: an expense of B's firm and its bill. */
+  expenseId: string;
+  expenseBillId: string;
   /** M46: B's resale flat with a live offer, and a second one with an accepted offer and a deal. */
   resaleUnitId: string;
   resaleOfferId: string;

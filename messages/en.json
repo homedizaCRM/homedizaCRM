@@ -68,7 +68,8 @@
     "campaigns": "Campaigns",
     "unread": "{count, plural, one {# unread chat} other {# unread chats}}",
     "moreUnread": "New WhatsApp messages in Inbox",
-    "calls": "Calling"
+    "calls": "Calling",
+    "finance": "Profit"
   },
   "search": {
     "placeholder": "Search leads, units and projects",
@@ -1530,7 +1531,8 @@
       "followups": "Follow-ups and visits",
       "inventory": "Inventory",
       "bookings": "Bookings and brokerage",
-      "reports": "Reports"
+      "reports": "Reports",
+      "finance": "Expenses and profit"
     },
     "app_access": "Use the app",
     "settings_read": "View firm settings",
@@ -1582,7 +1584,9 @@
     "adspend_manage": "Record ad spend",
     "loan_manage": "Run home loan files",
     "referral_payout": "Pay referral rewards",
-    "eoi_manage": "Take pre-launch EOIs on their leads"
+    "eoi_manage": "Take pre-launch EOIs on their leads",
+    "finance_read": "See the firm's profit",
+    "expense_manage": "Record firm expenses"
   },
   "settings": {
     "title": "Settings",
@@ -5753,5 +5757,168 @@
       "invoice": "Create invoice",
       "draft": "Draft"
     }
+  },
+  "finance": {
+    "title": "Profit",
+    "subtitle": "What the firm earned, what it spent, and what is left.",
+    "tabs": {
+      "profit": "Profit",
+      "expenses": "Expenses"
+    },
+    "fy": "Financial year",
+    "fyLabel": "FY {fy}",
+    "hero": {
+      "eyebrow": "Profit in FY {fy}",
+      "eyebrowSoFar": "Profit in FY {fy} so far",
+      "loss": "Loss",
+      "margin": "{value}% of income",
+      "noIncome": "No income yet",
+      "income": "Brokerage earned",
+      "costs": "Costs",
+      "received": "Money received",
+      "lastSame": "Profit, same months last year",
+      "lastFull": "Profit in FY {fy}",
+      "lossSub": "Costs were more than the brokerage earned."
+    },
+    "chart": {
+      "title": "Income and costs by month",
+      "aria": "Income and costs for each month of FY {fy}",
+      "income": "Income",
+      "costs": "Costs",
+      "profitLine": "Profit {value}",
+      "lossLine": "Loss {value}",
+      "incomeLine": "Income {value}",
+      "costsLine": "Costs {value}"
+    },
+    "table": {
+      "month": "Month",
+      "income": "Income",
+      "costs": "Costs",
+      "profit": "Profit",
+      "total": "Total",
+      "show": "Show the figures"
+    },
+    "lines": {
+      "title": "Where the income came from",
+      "projects": "Projects (developer brokerage)",
+      "rentals": "Rentals",
+      "resale": "Resale",
+      "other": "Other invoices",
+      "empty": "No invoices issued this year yet."
+    },
+    "costs": {
+      "title": "Where the money went",
+      "auto": "From the CRM",
+      "manual": "Expenses you recorded",
+      "adSpend": "Ad spend",
+      "partnerPayouts": "Channel-partner payouts",
+      "incentives": "Agent incentives",
+      "referralRewards": "Referral rewards",
+      "empty": "No costs this year yet."
+    },
+    "gst": {
+      "title": "GST",
+      "collected": "GST charged on invoices",
+      "paid": "GST paid on expenses",
+      "net": "Difference",
+      "hint": "A rough guide only. Your CA files the GST return."
+    },
+    "projects": {
+      "title": "Profit by project",
+      "project": "Project",
+      "income": "Income",
+      "costs": "Costs",
+      "profit": "Profit",
+      "hint": "Costs here are expenses tagged to the project, plus partner payouts, incentives and referral rewards on its bookings.",
+      "empty": "No project income or costs this year yet."
+    },
+    "basis": "Income is the value of issued invoices before GST, by invoice date. Expenses count without the GST in them. Ad spend, partner payouts, approved incentives and referral rewards come in by themselves.",
+    "export": "Export for CA",
+    "category": {
+      "rent": "Office rent",
+      "salaries": "Salaries",
+      "office": "Office supplies",
+      "utilities": "Electricity and internet",
+      "travel": "Travel and fuel",
+      "marketing": "Marketing and printing",
+      "software": "Software",
+      "professional": "CA and legal fees",
+      "taxes": "Taxes and fees",
+      "other": "Other"
+    },
+    "expenses": {
+      "title": "Expenses for {month}",
+      "add": "Add expense",
+      "prev": "Previous month",
+      "next": "Next month",
+      "total": "Spent this month",
+      "gst": "GST in it",
+      "count": "{n, plural, one {# expense} other {# expenses}}",
+      "empty": "No expenses for this month yet.",
+      "emptyHint": "Add rent, salaries, bills and travel here to see the firm's real profit.",
+      "regular": "Add regular costs ({n})",
+      "regularHint": "Copies last month's regular costs (rent, salaries …) into this month. You can change amounts after.",
+      "regularDone": "{n, plural, one {# regular cost added} other {# regular costs added}}",
+      "col": {
+        "date": "Date",
+        "category": "Category",
+        "paidTo": "Paid to",
+        "amount": "Amount",
+        "gst": "GST",
+        "bills": "Bills"
+      },
+      "recurring": "Regular",
+      "project": "For {name}",
+      "by": "Added by {name}",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this expense and its bills?",
+      "addBill": "Add bill",
+      "bill": "Bill {n}",
+      "removeBill": "Remove bill {n}",
+      "billsFull": "Up to 3 bills",
+      "noStorage": "File storage is not set up, so bills can't be added.",
+      "byCategory": "By category",
+      "readOnly": "You can see expenses. Ask an owner or accounts to add or change them."
+    },
+    "form": {
+      "titleNew": "Add expense",
+      "titleEdit": "Edit expense",
+      "spentOn": "Paid on",
+      "category": "Category",
+      "amount": "Amount paid (₹)",
+      "amountHint": "Include GST, as on the bill.",
+      "gst": "GST in it (₹)",
+      "gstHint": "Leave empty if there was no GST.",
+      "paidTo": "Paid to",
+      "paidToPlaceholder": "Landlord, vendor or person",
+      "mode": "Paid by",
+      "reference": "Reference",
+      "referencePlaceholder": "UTR or cheque number",
+      "project": "For a project",
+      "noProject": "Not for one project",
+      "note": "Note",
+      "recurring": "This is a regular monthly cost",
+      "recurringHint": "Next month you can copy it in with one click.",
+      "save": "Save",
+      "cancel": "Cancel"
+    },
+    "exportCsv": {
+      "title": "Expenses FY {fy}",
+      "total": "Total",
+      "col": {
+        "date": "Date",
+        "category": "Category",
+        "paidTo": "Paid to",
+        "project": "Project",
+        "mode": "Paid by",
+        "reference": "Reference",
+        "amount": "Amount",
+        "gst": "GST (input)",
+        "net": "Without GST",
+        "bills": "Bills"
+      }
+    },
+    "noAccess": "You don't have access to the firm's money pages."
   }
 }

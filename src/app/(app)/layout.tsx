@@ -12,6 +12,7 @@ import {
   canUseCallQueue,
   canUseInbox,
   type PolicySubject,
+  canSeeExpenses,
 } from "@/server/policy";
 import { inboxUnreadQuery } from "@/server/queries/wa-inbox";
 
@@ -29,6 +30,8 @@ function allowedNav(s: PolicySubject): NavKey[] {
   if (can(s, "target.read")) out.push("team");
   if (can(s, "campaign.manage") || can(s, "adspend.manage") || canSeeAdRoi(s))
     out.push("campaigns");
+  // M47: the firm's money pages.
+  if (can(s, "finance.read") || canSeeExpenses(s)) out.push("finance");
   if (can(s, "report.read")) out.push("reports");
   if (
     can(s, "settings.read") ||

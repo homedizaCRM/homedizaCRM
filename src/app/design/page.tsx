@@ -29,6 +29,7 @@ import { FailedMessages } from "@/components/today/failed-messages";
 import { RunStatusChip } from "@/components/settings/workflows";
 import { HoldRequestChip, PartnerStatusChip } from "@/components/inventory/sharing";
 import { ResaleSample } from "@/components/inventory/resale";
+import { FinanceSample } from "@/components/finance/expenses";
 import { PaymentStateChip } from "@/components/buyer/buyer-view";
 import { PayoutStatusChip, RegistrationChip } from "@/components/channel/channel-partners";
 import { InventorySamples } from "@/components/design/inventory-samples";
@@ -899,6 +900,17 @@ export default async function DesignPage() {
               }}
             />
           </div>
+        </Section>
+
+        <Section title="Firm expenses and profit (M47)" id="finance">
+          <p className="text-ink-muted mb-2 text-[12px]">
+            The profit page pairs two bars a month on one axis: income solid brand-600, costs
+            outlined brand-800 on brand-100, so they differ by shape as well as shade, with a legend
+            and a month table under &ldquo;Show the figures&rdquo;. Expenses are a plain table on
+            desktop and cards on phones (no blur), with a &ldquo;Regular&rdquo; marker and bill
+            pills (40px tap targets, with a remove button).
+          </p>
+          <FinanceSample />
         </Section>
 
         <Section title="Resale offers and deals (M46)" id="resale">

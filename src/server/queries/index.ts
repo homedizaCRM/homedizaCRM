@@ -44,3 +44,4 @@ import "./eoi";
 import "./call-queue";
 import "./construction";
 import "./resale";
+import "./finance";

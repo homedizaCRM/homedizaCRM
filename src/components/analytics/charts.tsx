@@ -479,3 +479,147 @@ export function AgeingBar({
     </div>
   );
 }
+
+// ---- Income and costs by month (M47) -----------------------------------------------------------
+
+/**
+ * Two bars a month on one axis: income solid, costs outlined (shape tells them apart, not only
+ * colour). The legend and the month table beside it carry the figures; hover or focus a month for
+ * its profit.
+ */
+export function IncomeCostColumns({
+  points,
+  ariaLabel,
+  incomeLabel,
+  costsLabel,
+}: {
+  points: {
+    key: string;
+    label: string;
+    income: number;
+    costs: number;
+    lines: string[];
+  }[];
+  ariaLabel: string;
+  incomeLabel: string;
+  costsLabel: string;
+}) {
+  const [ref, w] = useWidth<HTMLDivElement>();
+  const [hover, setHover] = useState<number | null>(null);
+  const h = 260;
+  const pad = { t: 14, b: 24 };
+  const max = niceMax(Math.max(1, ...points.flatMap((p) => [p.income, p.costs])));
+  const slot = points.length ? w / points.length : 0;
+  const bw = Math.min(16, Math.max(4, (slot - 8) / 2 - 1));
+  const y = (v: number) => pad.t + (1 - v / max) * (h - pad.t - pad.b);
+  const bar = (x0: number, v: number) => {
+    const top0 = y(v);
+    const bh = y(0) - top0;
+    if (bh <= 0) return null;
+    const r = Math.min(4, bh, bw / 2);
+    return `M${x0},${y(0)}V${top0 + r}Q${x0},${top0} ${x0 + r},${top0}H${x0 + bw - r}Q${x0 + bw},${top0} ${x0 + bw},${top0 + r}V${y(0)}Z`;
+  };
+  return (
+    <div>
+      <div className="text-ink-soft mb-2 flex flex-wrap gap-4 text-[12px]">
+        <span className="inline-flex items-center gap-1.5">
+          <span aria-hidden className="bg-brand-600 inline-block size-3 rounded-[3px]" />
+          {incomeLabel}
+        </span>
+        <span className="inline-flex items-center gap-1.5">
+          <span
+            aria-hidden
+            className="border-brand-800 bg-brand-100 inline-block size-3 rounded-[3px] border-2"
+          />
+          {costsLabel}
+        </span>
+      </div>
+      <div ref={ref} className="relative">
+        {w > 0 ? (
+          <svg width={w} height={h} role="img" aria-label={ariaLabel}>
+            {[0.5, 1].map((f) => (
+              <line
+                key={f}
+                x1={0}
+                x2={w}
+                y1={y(max * f)}
+                y2={y(max * f)}
+                stroke={C.grid}
+                strokeWidth={1}
+                strokeDasharray="2 4"
+              />
+            ))}
+            <line x1={0} x2={w} y1={y(0)} y2={y(0)} stroke={C.grid} strokeWidth={1} />
+            {points.map((p, i) => {
+              const cx = slot * i + slot / 2;
+              const inc = bar(cx - bw - 1, p.income);
+              const cost = bar(cx + 1, p.costs);
+              return (
+                <g
+                  key={p.key}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${p.label}: ${p.lines.join(", ")}`}
+                  className="cursor-default outline-none"
+                  onPointerEnter={() => setHover(i)}
+                  onPointerLeave={() => setHover(null)}
+                  onFocus={() => setHover(i)}
+                  onBlur={() => setHover(null)}
+                >
+                  <rect
+                    x={slot * i}
+                    y={0}
+                    width={slot}
+                    height={h}
+                    fill={hover === i ? "var(--color-brand-50)" : "transparent"}
+                  />
+                  {inc ? (
+                    <path
+                      d={inc}
+                      fill={hover === i ? C.barHover : C.bar}
+                      className="transition-[fill] duration-200 motion-reduce:transition-none"
+                    />
+                  ) : null}
+                  {cost ? (
+                    <path
+                      d={cost}
+                      fill="var(--color-brand-100)"
+                      stroke="var(--color-brand-800)"
+                      strokeWidth={1.5}
+                    />
+                  ) : null}
+                  {slot >= 34 || i % 2 === 0 ? (
+                    <text
+                      x={cx}
+                      y={h - 6}
+                      textAnchor="middle"
+                      className="fill-ink-muted text-[11px]"
+                    >
+                      {p.label}
+                    </text>
+                  ) : null}
+                </g>
+              );
+            })}
+          </svg>
+        ) : (
+          <div style={{ height: h }} />
+        )}
+        {hover !== null && w > 0 && points[hover] ? (
+          <div
+            className="border-line pointer-events-none absolute top-0 z-10 min-w-44 rounded-xl border bg-white px-3 py-2 text-[12px] shadow-lg"
+            style={{ left: Math.min(Math.max(slot * hover + slot / 2 - 88, 0), w - 180) }}
+            role="status"
+          >
+            <p className="text-ink mb-1 font-semibold">{points[hover].label}</p>
+            {points[hover].lines.map((l) => (
+              <p key={l} className="text-ink-soft tabular-nums">
+                {l}
+              </p>
+            ))}
+          </div>
+        ) : null}
+      </div>
+    </div>
+  );
+}

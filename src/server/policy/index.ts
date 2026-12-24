@@ -290,10 +290,19 @@ export function canCustom(
 export const canShareReports = (s: PolicySubject) => can(s, "settings.manage");
 
 /** Exports need export.run plus the permission for what is exported. */
-export function canExport(s: PolicySubject, entity: "leads" | "report" | "collections"): boolean {
+export function canExport(
+  s: PolicySubject,
+  entity: "leads" | "report" | "collections" | "expenses",
+): boolean {
   if (!can(s, "export.run")) return false;
   if (entity === "collections") return can(s, "invoice.read");
+  if (entity === "expenses") return canSeeExpenses(s);
   return entity === "leads" ? can(s, "lead.export") : can(s, "report.read");
+}
+
+/** M47: the expenses list is for whoever records expenses or sees the firm's profit. */
+export function canSeeExpenses(s: PolicySubject): boolean {
+  return can(s, "expense.manage") || can(s, "finance.read");
 }
 
 /** Someone who runs HomedizaCRM itself, resolved from `platform_admins` by the context loader. */

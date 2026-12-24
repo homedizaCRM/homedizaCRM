@@ -94,6 +94,7 @@ import {
   constructionUpdates,
   resaleDeals,
   resaleOffers,
+  expenses,
   referrals,
   referrers,
   priceAlertRecipients,
@@ -1243,6 +1244,30 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       contentType: "image/jpeg",
       storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
     });
+    // M47: an expense for the project, with a bill.
+    const expenseId = uuidv7();
+    await tx.insert(expenses).values({
+      id: expenseId,
+      tenantId,
+      spentOn: "2026-12-01",
+      category: "office",
+      amountPaise: 11_800_00n,
+      gstPaise: 1_800_00n,
+      paidTo: `${marker} Stationers`,
+      note: `${marker} expense note`,
+      projectId,
+      recurring: true,
+      createdBy: owner.userId,
+    });
+    const expenseBillId = uuidv7();
+    await tx.insert(attachments).values({
+      ...fileBase,
+      id: expenseBillId,
+      entityType: "expense",
+      entityId: expenseId,
+      contentType: "application/pdf",
+      storageKey: `tenant/${tenantId}/docs/${uuidv7()}`,
+    });
     const customFileId = uuidv7();
     await tx.insert(attachments).values({
       ...fileBase,
@@ -1354,6 +1379,8 @@ export async function buildTenant(marker: string): Promise<TenantWorld> {
       constructionStageId,
       constructionUpdateId,
       constructionPhotoId,
+      expenseId,
+      expenseBillId,
       resaleUnitId,
       resaleOfferId,
       resaleAcceptedOfferId,

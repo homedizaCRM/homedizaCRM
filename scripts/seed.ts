@@ -59,6 +59,7 @@ import {
   bookings,
   constructionStages,
   resaleOffers,
+  expenses,
   commissionRules,
   invoices,
   invoiceFollowups,
@@ -2316,6 +2317,142 @@ async function seedConstruction() {
  * and the owner countered one; on the second an offer was accepted, the token paid five days ago
  * and the agreement signed, with two title papers checked.
  */
+/** M47: three months of the firm's own costs (rent, salaries, bills), so Profit has real figures. */
+async function seedFinance() {
+  const tenantId = SEED_TENANT_ID;
+  const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
+  await withTenant({ tenantId, userId: ownerId }, async (tx) => {
+    const [has] = await tx.select({ id: expenses.id }).from(expenses).limit(1);
+    if (has) return;
+    const [proj] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .orderBy(asc(projects.createdAt))
+      .limit(1);
+    const today = istDateKey(new Date());
+    const monthBack = (n: number) => {
+      const [y, m] = today.split("-").map(Number) as [number, number];
+      const d = new Date(Date.UTC(y, m - 1 - n, 1));
+      return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+    };
+    const base = { tenantId, createdBy: ownerId };
+    // Regular monthly costs: each month's row is copied from the month before.
+    const regular = [
+      {
+        day: "01",
+        category: "salaries" as const,
+        amount: 1_20_000_00n,
+        gst: 0n,
+        paidTo: "Staff salaries (3)",
+        mode: "neft" as const,
+      },
+      {
+        day: "05",
+        category: "rent" as const,
+        amount: 45_000_00n,
+        gst: 0n,
+        paidTo: "Office rent, Sindhu Bhavan Road",
+        mode: "neft" as const,
+      },
+      {
+        day: "07",
+        category: "utilities" as const,
+        amount: 1_180_00n,
+        gst: 180_00n,
+        paidTo: "Office internet",
+        mode: "upi" as const,
+      },
+    ];
+    let prev = new Map<string, string>();
+    for (const back of [3, 2, 1]) {
+      const month = monthBack(back);
+      const next = new Map<string, string>();
+      for (const r of regular) {
+        const id = uuidv7();
+        await tx.insert(expenses).values({
+          ...base,
+          id,
+          spentOn: `${month}-${r.day}`,
+          category: r.category,
+          amountPaise: r.amount,
+          gstPaise: r.gst,
+          paidTo: r.paidTo,
+          mode: r.mode,
+          recurring: true,
+          copiedFromId: prev.get(r.category) ?? null,
+        });
+        next.set(r.category, id);
+      }
+      prev = next;
+      await tx.insert(expenses).values([
+        {
+          ...base,
+          id: uuidv7(),
+          spentOn: `${month}-12`,
+          category: "utilities",
+          amountPaise: (5_800n + BigInt(back) * 300n) * 100n,
+          paidTo: "Office electricity bill",
+          mode: "upi",
+        },
+        {
+          ...base,
+          id: uuidv7(),
+          spentOn: `${month}-18`,
+          category: "travel",
+          amountPaise: (2_400n + BigInt(back) * 450n) * 100n,
+          paidTo: "Fuel for site visits",
+          mode: "cash",
+        },
+      ]);
+    }
+    await tx.insert(expenses).values([
+      {
+        ...base,
+        id: uuidv7(),
+        spentOn: `${monthBack(2)}-25`,
+        category: "professional",
+        amountPaise: 23_600_00n,
+        gstPaise: 3_600_00n,
+        paidTo: "Shah & Mehta, Chartered Accountants",
+        mode: "neft",
+        note: "Quarterly accounts and GST return",
+      },
+      {
+        ...base,
+        id: uuidv7(),
+        spentOn: `${monthBack(1)}-21`,
+        category: "marketing",
+        amountPaise: 14_160_00n,
+        gstPaise: 2_160_00n,
+        paidTo: "Navrang Printers",
+        mode: "upi",
+        note: "Brochures and standees for the site",
+        projectId: proj?.id ?? null,
+      },
+      {
+        ...base,
+        id: uuidv7(),
+        spentOn: `${monthBack(1)}-28`,
+        category: "software",
+        amountPaise: 2_360_00n,
+        gstPaise: 360_00n,
+        paidTo: "Accounting software",
+        mode: "upi",
+      },
+      // This month so far: bills only, so "Add regular costs" is ready to try.
+      {
+        ...base,
+        id: uuidv7(),
+        spentOn: `${today.slice(0, 7)}-01`,
+        category: "office",
+        amountPaise: 1_850_00n,
+        paidTo: "Tea and stationery",
+        mode: "cash",
+      },
+    ]);
+  });
+}
+
 async function seedResale() {
   const tenantId = SEED_TENANT_ID;
   const ownerId = await ensureUser(SEED_USERS[0]!.email, SEED_USERS[0]!.name);
@@ -4480,6 +4617,7 @@ async function main() {
     await seedCallQueue();
     await seedConstruction();
     await seedResale();
+    await seedFinance();
     await seedHandover();
     await seedCalendar();
     await seedScores();
@@ -4677,6 +4815,7 @@ async function main() {
   await seedCallQueue();
   await seedConstruction();
   await seedResale();
+  await seedFinance();
   await seedScores();
   await seedDataRequests();
   await seedBilling();

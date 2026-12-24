@@ -99,6 +99,9 @@ export const DEFAULT_ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
     "incentive.manage",
     // M24: accounts records what the firm spends on ads.
     "adspend.manage",
+    // M47: accounts keeps the firm's expenses and sees its profit.
+    "finance.read",
+    "expense.manage",
     "loan.manage",
   ],
   // External partner: registers buyers, sees only what they registered, reads inventory.

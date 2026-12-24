@@ -407,6 +407,13 @@
       "when": 1798067463406,
       "tag": "0057_m46_resale",
       "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1798071005497,
+      "tag": "0058_m47_expenses",
+      "breakpoints": true
     }
   ]
 }
