@@ -15,7 +15,6 @@ import {
   MenuTrigger,
 } from "@/components/ui/menu";
 import { switchTenant } from "@/server/actions/account";
-import { authClient } from "@/lib/auth-client";
 import { CommandPalette, useCommandPalette } from "./command-palette";
 import { NotificationBell } from "./notification-bell";
 
@@ -126,6 +125,8 @@ export function TopBar({
             <MenuSeparator />
             <MenuItem
               onSelect={async () => {
+                // Loaded on demand: the auth client is only needed to sign out.
+                const { authClient } = await import("@/lib/auth-client");
                 await authClient.signOut();
                 hardNavigate("/sign-in");
               }}

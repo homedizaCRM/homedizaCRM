@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -12,7 +12,8 @@ import { Field, Input, Select } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { deleteReportAction, saveReportAction } from "@/server/actions/reports";
-import { REPORT_DIMS, REPORT_MEASURES, type ReportSpec } from "@/lib/report-spec";
+import { REPORT_DIMS, REPORT_MEASURES } from "@/lib/report-options";
+import type { ReportSpec } from "@/lib/report-spec";
 import { LEAD_SOURCES } from "@/lib/lead-options";
 
 export type BuilderOptions = {

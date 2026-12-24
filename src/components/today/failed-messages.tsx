@@ -2,7 +2,7 @@
 import { MessageCircleWarning, RotateCw } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Alert } from "@/components/ui/misc";

@@ -22,7 +22,8 @@ import { leadQuickPanel, type LeadQuickPanel } from "@/server/actions/lead-quick
 import { addNoteAction, changeStageAction } from "@/server/actions/leads";
 import { formatDateTime } from "@/lib/format";
 import { cn } from "@/lib/cn";
-import { useActivityLabel, useRun } from "./lead-panels";
+import { useRun } from "@/components/crm/use-run";
+import { useActivityLabel } from "./activity-label";
 
 type RowLead = {
   id: string;

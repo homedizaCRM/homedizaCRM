@@ -3,7 +3,7 @@ import { Check, Copy, MapPin, Navigation, Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { checkInAction, startVisitAction, visitRatingLinkAction } from "@/server/actions/followups";
 import { ONSITE_METERS, formatDistance, type VisitStage } from "@/lib/visit-day";

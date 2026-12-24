@@ -3,7 +3,7 @@ import { Paperclip, Pencil, X } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { FilePicker } from "@/components/crm/file-picker";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -15,7 +15,7 @@ import {
   uploadCustomFileAction,
 } from "@/server/actions/custom-fields";
 import { cn } from "@/lib/cn";
-import { customText, type CustomEntity, type CustomFieldDef } from "@/lib/custom-fields";
+import { customText, type CustomEntity, type CustomFieldDef } from "@/lib/custom-field-options";
 import { formatDate } from "@/lib/format";
 
 export type CustomPanelData = {

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useMemo, useState } from "react";
 import { typedAmount } from "@/components/inventory/dialogs";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";

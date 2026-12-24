@@ -2,7 +2,7 @@
 import { ArchiveRestore, Archive, ArrowDown, ArrowUp, Pencil, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/dialog";
@@ -21,7 +21,7 @@ import {
   MAX_CUSTOM_FIELDS,
   type CustomEntity,
   type CustomFieldType,
-} from "@/lib/custom-fields";
+} from "@/lib/custom-field-options";
 
 export type FieldRow = {
   id: string;

@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
 import { StatusChip } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { CopyField } from "@/components/settings/sources";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";

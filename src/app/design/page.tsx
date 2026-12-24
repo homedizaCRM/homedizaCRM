@@ -915,6 +915,18 @@ export default async function DesignPage() {
           </p>
         </Section>
 
+        <Section title="Smaller first download" id="bundle">
+          <p className="text-ink-muted text-[12px]">
+            Screens that run in the browser take the shared action helper (useRun) from its own
+            small file, and the activity wording (useActivityLabel) from another, instead of from
+            the large lead panels file. Lists and rules they need (possession rooms, password
+            length, quote and report choices, loan steps, campaign and paper options) come from
+            zod-free *-options files; the schema files re-export them for the server. A unit test
+            fails if any browser screen reaches zod again. The sign-out helper loads only when
+            someone signs out. Each page now downloads about 50 KB less after compression.
+          </p>
+        </Section>
+
         <Section title="Firm expenses and profit (M47)" id="finance">
           <p className="text-ink-muted mb-2 text-[12px]">
             The profit page pairs two bars a month on one axis: income solid brand-600, costs

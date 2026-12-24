@@ -13,7 +13,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { WhatsappDialog } from "@/components/followups/dialogs";
 import { StatusChip } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Select } from "@/components/ui/input";
 

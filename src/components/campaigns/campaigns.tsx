@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, useTransition } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { TagInput, ToggleGroup } from "@/components/leads/bits";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -13,15 +13,14 @@ import { Field, Input, Select, Textarea } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import {
-  audienceSchema,
   EMAIL_FIELDS,
-  EMPTY_AUDIENCE,
   costPer,
   returnMultiple,
-  type Audience,
   type CampaignChannel,
   type CampaignStatus,
-} from "@/lib/campaigns";
+} from "@/lib/campaign-options";
+import { EMPTY_AUDIENCE } from "@/lib/campaign-options";
+import type { Audience } from "@/lib/campaigns";
 import { cn } from "@/lib/cn";
 import { formatINR, formatMonth } from "@/lib/format";
 import { LEAD_PURPOSES, LEAD_SOURCES, type LeadSource } from "@/lib/lead-options";
@@ -135,9 +134,11 @@ export function CampaignEditor({
     const n = ++seq.current;
     const timer = setTimeout(async () => {
       setCounting(true);
-      const parsed = audienceSchema.safeParse(JSON.parse(audienceKey));
-      if (!parsed.success) return;
-      const r = await previewCampaignAction({ channel, audience: parsed.data });
+      // The server checks the audience; a bad one comes back as an error and shows no count.
+      const r = await previewCampaignAction({
+        channel,
+        audience: JSON.parse(audienceKey) as Audience,
+      });
       if (n !== seq.current) return;
       setCounting(false);
       setPreview(r.ok ? r.data : null);

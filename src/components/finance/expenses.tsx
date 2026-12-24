@@ -15,7 +15,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { IncomeCostColumns } from "@/components/analytics/charts";
 import { FilePicker } from "@/components/crm/file-picker";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";

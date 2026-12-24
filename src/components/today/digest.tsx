@@ -3,7 +3,7 @@ import { CalendarCheck2, Flame, IndianRupee, Mail, MailX, Snowflake, Timer } fro
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Switch } from "@/components/ui/switch";

@@ -12,7 +12,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select, Textarea } from "@/components/ui/input";
@@ -35,7 +35,7 @@ import {
   type PossessionStatus,
   type SnagRoom,
   type SnagStatus,
-} from "@/lib/possession";
+} from "@/lib/possession-options";
 
 export const POSSESSION_TONE: Record<PossessionStatus, ChipTone> = {
   not_set: "neutral",

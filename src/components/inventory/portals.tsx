@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { useId, useState } from "react";
 import { EmptyState } from "@/components/crm/blocks";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { CopyField } from "@/components/settings/sources";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";

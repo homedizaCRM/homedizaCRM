@@ -2,7 +2,7 @@
 import { Star } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Alert } from "@/components/ui/misc";
 import { Button } from "@/components/ui/button";
 import { Field, Textarea } from "@/components/ui/input";

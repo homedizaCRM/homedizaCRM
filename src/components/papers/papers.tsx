@@ -13,7 +13,7 @@ import {
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -27,7 +27,7 @@ import {
   TEMPLATE_MAX,
   type PaperKind,
   type PaperStatus,
-} from "@/lib/booking-papers";
+} from "@/lib/booking-paper-options";
 import {
   acceptPaperAction,
   createPaperAction,

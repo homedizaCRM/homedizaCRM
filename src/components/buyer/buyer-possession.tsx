@@ -4,7 +4,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { DaysLeft, PossessionStatusChip, SNAG_TONE } from "@/components/bookings/possession";
 import { StatusChip } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -13,7 +13,7 @@ import { buyerAcceptSnagAction, buyerSnagAction } from "@/server/actions/possess
 import type { BuyerPossession } from "@/server/domain/possession";
 import { cn } from "@/lib/cn";
 import { formatDate } from "@/lib/format";
-import { CHECKLIST_ITEMS, SNAG_ROOMS, type SnagRoom } from "@/lib/possession";
+import { CHECKLIST_ITEMS, SNAG_ROOMS, type SnagRoom } from "@/lib/possession-options";
 
 /** M42: the buyer's possession card: date, handover steps, and things to fix. */
 export function BuyerPossessionCard({ token, p }: { token: string; p: BuyerPossession }) {

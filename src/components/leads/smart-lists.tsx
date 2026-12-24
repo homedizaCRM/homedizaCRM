@@ -9,7 +9,7 @@ import { Alert } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { createSmartListAction, deleteSmartListAction } from "@/server/actions/followups";
 import { cn } from "@/lib/cn";
-import { useRun } from "./lead-panels";
+import { useRun } from "@/components/crm/use-run";
 
 export type SmartListItem = {
   id: string;

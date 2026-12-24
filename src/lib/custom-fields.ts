@@ -6,31 +6,14 @@
 import { z } from "zod";
 import { containsAadhaar } from "./validation";
 
-export const CUSTOM_ENTITIES = ["lead", "contact", "project", "unit", "booking"] as const;
-export type CustomEntity = (typeof CUSTOM_ENTITIES)[number];
-export const CUSTOM_FIELD_TYPES = [
-  "text",
-  "number",
-  "date",
-  "select",
-  "multiselect",
-  "boolean",
-  "file",
-] as const;
-export type CustomFieldType = (typeof CUSTOM_FIELD_TYPES)[number];
+import {
+  CUSTOM_KEY,
+  type CustomFieldDef,
+  type CustomValue,
+  type CustomValues,
+} from "./custom-field-options";
 
-export type CustomFieldDef = {
-  key: string;
-  label: string;
-  type: CustomFieldType;
-  options: string[];
-  required: boolean;
-};
-export type CustomValue = string | number | boolean | string[];
-export type CustomValues = Record<string, CustomValue>;
-
-export const MAX_CUSTOM_FIELDS = 30;
-export const CUSTOM_KEY = /^[a-z][a-z0-9_]{1,39}$/;
+export * from "./custom-field-options";
 
 /** "Preferred floor" -> "preferred_floor". */
 export function keyFromLabel(label: string): string {
@@ -136,12 +119,4 @@ export function mergeCustomValues(
     else if (r.value !== undefined) next[d.key] = r.value;
   }
   return Object.keys(errors).length ? { ok: false, errors } : { ok: true, values: next };
-}
-
-/** Plain-text display of a stored value (dates as ISO; the UI formats them). */
-export function customText(def: Pick<CustomFieldDef, "type">, v: unknown): string {
-  if (v === undefined || v === null) return "";
-  if (Array.isArray(v)) return v.join(", ");
-  if (def.type === "number" && typeof v === "number") return v.toLocaleString("en-IN");
-  return String(v);
 }

@@ -44,8 +44,8 @@ import {
   DuplicatesPanel,
   RequirementPanel,
   Timeline,
-  useRun,
 } from "./lead-panels";
+import { useRun } from "@/components/crm/use-run";
 
 export function LeadDetailView({
   d,

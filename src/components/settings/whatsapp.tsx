@@ -3,7 +3,7 @@ import { MessageCircle, PhoneCall, Plus, RefreshCw, Trash2 } from "lucide-react"
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";

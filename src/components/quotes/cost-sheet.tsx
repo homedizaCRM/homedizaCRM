@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import { cn } from "@/lib/cn";
 import { formatINRFull } from "@/lib/format";
-import { costSheetLines, type QuoteBreakdown } from "@/lib/quotes";
+import { costSheetLines } from "@/lib/quote-math";
+import type { QuoteBreakdown } from "@/lib/quotes";
 
 /** A cost sheet table: every line, then the all-in total. */
 export function CostSheet({ b, className }: { b: QuoteBreakdown; className?: string }) {

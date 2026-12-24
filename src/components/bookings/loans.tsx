@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
@@ -12,13 +12,8 @@ import { Alert } from "@/components/ui/misc";
 import { Table, TBody, TD, TH, THead, TR } from "@/components/ui/table";
 import { cn } from "@/lib/cn";
 import { formatDate, formatINR, formatINRFull } from "@/lib/format";
-import {
-  LOAN_CASE_STATUSES,
-  LOAN_STEPS,
-  rateLabel,
-  type LoanCaseStatus,
-  type LoanChecklistItem,
-} from "@/lib/loans";
+import { LOAN_CASE_STATUSES, LOAN_STEPS, rateLabel, type LoanCaseStatus } from "@/lib/loan-options";
+import type { LoanChecklistItem } from "@/lib/loans";
 import {
   deleteLoanAction,
   loanChecklistAction,

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip, type ChipTone } from "@/components/crm/status-chip";
 import { typedAmount } from "@/components/inventory/dialogs";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -14,7 +14,7 @@ import { Alert } from "@/components/ui/misc";
 import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/cn";
 import { formatDate, formatINR, formatINRFull, formatMonth } from "@/lib/format";
-import { pct, type IncentiveStatus } from "@/lib/targets";
+import { pct, type IncentiveStatus } from "@/lib/target-options";
 import {
   approveIncentivesAction,
   cancelIncentiveAction,

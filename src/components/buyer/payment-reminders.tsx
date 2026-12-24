@@ -3,7 +3,7 @@ import { BellRing, FileDown, Send } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { useState } from "react";
 import { StatusChip } from "@/components/crm/status-chip";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card, CardBody } from "@/components/ui/card";
 import { Field, Select } from "@/components/ui/input";
@@ -14,9 +14,9 @@ import {
   MAX_OVERDUE_REMINDERS,
   OVERDUE_EVERY,
   REMINDER_DAYS_BEFORE,
-  type ReminderSettings,
   type SkipReason,
-} from "@/lib/payment-reminders";
+} from "@/lib/payment-reminder-options";
+import type { ReminderSettings } from "@/lib/payment-reminders";
 import {
   pauseRemindersAction,
   saveReminderSettingsAction,

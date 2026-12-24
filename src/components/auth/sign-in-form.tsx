@@ -7,7 +7,7 @@ import { Field, Input } from "@/components/ui/input";
 import { Alert } from "@/components/ui/misc";
 import { authClient } from "@/lib/auth-client";
 import { hardNavigate } from "@/lib/navigate";
-import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/password";
+import { PASSWORD_MAX, PASSWORD_MIN } from "@/lib/password-rules";
 
 const linkClass =
   "text-brand-700 hover:text-brand-900 inline-flex min-h-10 items-center rounded-lg hover:underline focus-visible:ring-2 focus-visible:ring-brand-600 focus-visible:outline-none";

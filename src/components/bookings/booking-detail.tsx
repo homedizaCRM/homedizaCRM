@@ -7,7 +7,7 @@ import { useState } from "react";
 import { FilePicker } from "@/components/crm/file-picker";
 import { StatusChip } from "@/components/crm/status-chip";
 import { typedAmount } from "@/components/inventory/dialogs";
-import { useRun } from "@/components/leads/lead-panels";
+import { useRun } from "@/components/crm/use-run";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Field, Input, Select } from "@/components/ui/input";
