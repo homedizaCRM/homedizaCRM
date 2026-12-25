@@ -34,21 +34,28 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
     list: one(sp.list),
     page: one(sp.page),
   };
-  // Bad filter values (hand-edited URLs) fall back to the default list instead of an error page.
-  const data = await load(() =>
-    listLeads
-      .run(filters as Parameters<typeof listLeads.run>[0])
-      .catch((e: unknown) =>
-        ["validation", "not_found"].includes((e as { code?: string }).code ?? "")
-          ? listLeads.run({})
-          : Promise.reject(e),
-      ),
-  );
-  const t = await getTranslations("leads");
-  const tr = await getTranslations("referrals");
   const ctx = await load(() => getTenantContext());
-  const dupes = can(ctx, "lead.merge") ? (await load(() => duplicateCountQuery.run({}))).n : 0;
-  const winback = can(ctx, "lead.update") ? (await load(() => winbackCountQuery.run({}))).n : 0;
+  // The list and the two banner counts at once, each on its own connection.
+  const [data, t, tr, dupes, winback] = await Promise.all([
+    // Bad filter values (hand-edited URLs) fall back to the default list instead of an error page.
+    load(() =>
+      listLeads
+        .run(filters as Parameters<typeof listLeads.run>[0])
+        .catch((e: unknown) =>
+          ["validation", "not_found"].includes((e as { code?: string }).code ?? "")
+            ? listLeads.run({})
+            : Promise.reject(e),
+        ),
+    ),
+    getTranslations("leads"),
+    getTranslations("referrals"),
+    can(ctx, "lead.merge")
+      ? load(() => duplicateCountQuery.run({})).then((r) => r.n)
+      : Promise.resolve(0),
+    can(ctx, "lead.update")
+      ? load(() => winbackCountQuery.run({})).then((r) => r.n)
+      : Promise.resolve(0),
+  ]);
   const exportQuery = new URLSearchParams();
   const view = filters.view === "waiting" ? "open" : filters.view;
   if (view && ["open", "won", "lost", "all"].includes(view)) exportQuery.set("view", view);

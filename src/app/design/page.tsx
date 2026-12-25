@@ -927,6 +927,15 @@ export default async function DesignPage() {
           </p>
         </Section>
 
+        <Section title="Fewer database trips" id="db-trips">
+          <p className="text-ink-muted text-[12px]">
+            No visual change. Pages read their numbers in fewer steps: oneTrip asks several counts
+            in one database request, and withTenantRead loads independent parts of a page side by
+            side on a small read-only pool of its own, still inside the firm&apos;s walls. Overview,
+            Today, Leads and a lead open about 20&ndash;40 ms sooner.
+          </p>
+        </Section>
+
         <Section title="Firm expenses and profit (M47)" id="finance">
           <p className="text-ink-muted mb-2 text-[12px]">
             The profit page pairs two bars a month on one axis: income solid brand-600, costs

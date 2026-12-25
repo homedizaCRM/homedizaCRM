@@ -173,6 +173,7 @@ export type QueueLead = {
 };
 
 /** The next lead to call, what is waiting, and the caller's numbers today. */
+/** The caller's queue: who to call now and who is up next. */
 export async function myQueue(tx: Tx, ctx: Subject, now: Date) {
   const q = await queueRows(tx, ctx, now, 400);
   const total = Object.values(q.counts).reduce((a, b) => a + b, 0);
@@ -242,6 +243,14 @@ export async function myQueue(tx: Tx, ctx: Subject, now: Date) {
     bucket: r.bucket,
     name: nextNames.find((n) => n.id === r.id)?.name ?? "",
   }));
+  return { lead, counts: q.counts, total, upNext, settings: q.settings };
+}
+
+/**
+ * The figures beside the queue: how many leads the caller skipped, the firm's calling mode and
+ * today's call stats. Independent of the queue, so the page reads them side by side with it.
+ */
+export async function queueSide(tx: Tx, ctx: Subject, now: Date) {
   const skipped = (
     await tx
       .select({ n: sql<number>`count(*)::int` })
@@ -249,12 +258,7 @@ export async function myQueue(tx: Tx, ctx: Subject, now: Date) {
       .where(and(eq(callQueueSkips.userId, ctx.userId), sql`${callQueueSkips.until} > ${now}`))
   )[0]!.n;
   return {
-    lead,
-    counts: q.counts,
-    total,
     skipped,
-    upNext,
-    settings: q.settings,
     mode: await callingMode(tx, ctx.tenantId),
     today: (await callStats(tx, ctx, now, "me"))[0] ?? emptyStats(ctx.userId, ""),
   };

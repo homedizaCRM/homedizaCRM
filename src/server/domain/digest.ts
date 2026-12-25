@@ -1,8 +1,21 @@
 import "server-only";
-import { and, count, eq, gte, inArray, isNull, lt, lte, ne, sql } from "drizzle-orm";
+import {
+  and,
+  count,
+  eq,
+  gte,
+  inArray,
+  isNull,
+  lt,
+  lte,
+  ne,
+  sql,
+  type SQLWrapper,
+} from "drizzle-orm";
 import { z } from "zod";
 import { record, type AuditActor } from "@/server/audit";
 import { decryptOptional } from "@/server/crypto";
+import { oneTrip } from "@/server/db/batch";
 import { withTenant, type Tx } from "@/server/db/client";
 import {
   bookingPayments,
@@ -64,7 +77,6 @@ export async function buildDigest(tx: Tx, s: PolicySubject, now = new Date()): P
   const tomorrow = istDayStart(now, 1);
   const yesterday = istDayStart(now, -1);
   const canLeads = can(s, "lead.read");
-  const n = async (q: Promise<{ n: number }[]>) => (await q)[0]?.n ?? 0;
 
   const visitRows = can(s, "visit.read")
     ? await tx
@@ -84,159 +96,146 @@ export async function buildDigest(tx: Tx, s: PolicySubject, now = new Date()): P
         .orderBy(siteVisits.scheduledAt)
     : [];
 
+  // Every count below is sent in one trip (oneTrip): same transaction, scope and filters.
   const myTasks = (before: Date, from?: Date) =>
-    n(
-      tx
-        .select({ n: count() })
-        .from(tasks)
-        .innerJoin(leads, eq(leads.id, tasks.leadId))
-        .where(
-          and(
-            eq(tasks.assigneeId, s.userId),
-            isNull(tasks.doneAt),
-            lt(tasks.dueAt, before),
-            from ? gte(tasks.dueAt, from) : undefined,
-            leadVisible(s),
-          ),
+    tx
+      .select({ n: count() })
+      .from(tasks)
+      .innerJoin(leads, eq(leads.id, tasks.leadId))
+      .where(
+        and(
+          eq(tasks.assigneeId, s.userId),
+          isNull(tasks.doneAt),
+          lt(tasks.dueAt, before),
+          from ? gte(tasks.dueAt, from) : undefined,
+          leadVisible(s),
         ),
-    );
+      );
 
   const open = eq(pipelineStages.category, "open");
   const mine = and(eq(leads.ownerId, s.userId), leadVisible(s), open);
-  const counts: DigestCounts = {
-    visits: visitRows.length,
-    pickups: visitRows.filter((v) => v.pickup).length,
-    tasksToday: canLeads ? await myTasks(tomorrow, today) : 0,
-    overdue: canLeads ? await myTasks(today) : 0,
-    waiting: canLeads
-      ? await n(
-          tx
-            .select({ n: count() })
-            .from(leads)
-            .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
-            .where(
-              and(
-                mine,
-                isNull(leads.firstRespondedAt),
-                sql`${leads.firstResponseDueAt} IS NOT NULL`,
-              ),
-            ),
-        )
-      : 0,
-    hotQuiet: canLeads
-      ? await n(
-          tx
-            .select({ n: count() })
-            .from(leads)
-            .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
-            .innerJoin(leadScores, eq(leadScores.leadId, leads.id))
-            .where(
-              and(
-                mine,
-                eq(leadScores.band, "hot"),
-                lt(leads.lastActivityAt, new Date(now.getTime() - QUIET_DAYS * DAY)),
-              ),
-            ),
-        )
-      : 0,
-    wentCold: canLeads
-      ? await n(
-          tx
-            .select({ n: count() })
-            .from(leads)
-            .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
-            .innerJoin(leadScores, eq(leadScores.leadId, leads.id))
-            .where(and(mine, ne(leadScores.band, "hot"), gte(leadScores.cooledAt, yesterday))),
-        )
-      : 0,
-    paymentsDue: 0,
-    paymentsOverdue: 0,
-  };
+  const q: Record<string, SQLWrapper> = {};
+  if (canLeads) {
+    q.tasksToday = myTasks(tomorrow, today);
+    q.overdue = myTasks(today);
+    q.waiting = tx
+      .select({ n: count() })
+      .from(leads)
+      .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+      .where(
+        and(mine, isNull(leads.firstRespondedAt), sql`${leads.firstResponseDueAt} IS NOT NULL`),
+      );
+    q.hotQuiet = tx
+      .select({ n: count() })
+      .from(leads)
+      .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+      .innerJoin(leadScores, eq(leadScores.leadId, leads.id))
+      .where(
+        and(
+          mine,
+          eq(leadScores.band, "hot"),
+          lt(leads.lastActivityAt, new Date(now.getTime() - QUIET_DAYS * DAY)),
+        ),
+      );
+    q.wentCold = tx
+      .select({ n: count() })
+      .from(leads)
+      .innerJoin(pipelineStages, eq(pipelineStages.id, leads.stageId))
+      .innerJoin(leadScores, eq(leadScores.leadId, leads.id))
+      .where(and(mine, ne(leadScores.band, "hot"), gte(leadScores.cooledAt, yesterday)));
+  }
 
   if (can(s, "booking.read")) {
     const due = (from: string | null, to: string) =>
-      n(
-        tx
-          .select({ n: count() })
-          .from(bookingPayments)
-          .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
-          .where(
-            and(
-              bookingScope(s, bookings.ownerId),
-              sql`${bookings.stage} NOT IN ('tentative', 'cancelled')`,
-              sql`${bookingPayments.receivedPaise} < ${bookingPayments.amountPaise}`,
-              from ? gte(bookingPayments.dueOn, from) : undefined,
-              from ? lte(bookingPayments.dueOn, to) : lt(bookingPayments.dueOn, to),
-            ),
+      tx
+        .select({ n: count() })
+        .from(bookingPayments)
+        .innerJoin(bookings, eq(bookings.id, bookingPayments.bookingId))
+        .where(
+          and(
+            bookingScope(s, bookings.ownerId),
+            sql`${bookings.stage} NOT IN ('tentative', 'cancelled')`,
+            sql`${bookingPayments.receivedPaise} < ${bookingPayments.amountPaise}`,
+            from ? gte(bookingPayments.dueOn, from) : undefined,
+            from ? lte(bookingPayments.dueOn, to) : lt(bookingPayments.dueOn, to),
           ),
-      );
+        );
     const todayKey = istDateKey(today);
-    counts.paymentsDue = await due(todayKey, istDateKey(istDayStart(now, PAYMENT_WINDOW_DAYS)));
-    counts.paymentsOverdue = await due(null, todayKey);
+    q.paymentsDue = due(todayKey, istDateKey(istDayStart(now, PAYMENT_WINDOW_DAYS)));
+    q.paymentsOverdue = due(null, todayKey);
   }
 
-  if (can(s, "lead.read.team") || can(s, "lead.read.all")) {
+  const seeTeam = can(s, "lead.read.team") || can(s, "lead.read.all");
+  const seeTeamBookings = seeTeam && can(s, "booking.read");
+  if (seeTeam) {
     const visible = leadVisible(s);
     const between = (col: Parameters<typeof gte>[0]) => and(gte(col, yesterday), lt(col, today));
     const visitsBy = (status: "done" | "no_show") =>
-      n(
-        tx
-          .select({ n: count() })
-          .from(siteVisits)
-          .innerJoin(leads, eq(leads.id, siteVisits.leadId))
-          .where(and(visible, eq(siteVisits.status, status), between(siteVisits.scheduledAt))),
+      tx
+        .select({ n: count() })
+        .from(siteVisits)
+        .innerJoin(leads, eq(leads.id, siteVisits.leadId))
+        .where(and(visible, eq(siteVisits.status, status), between(siteVisits.scheduledAt)));
+    if (seeTeamBookings) {
+      const booked = and(
+        bookingScope(s, bookings.ownerId),
+        sql`${bookings.stage} NOT IN ('tentative', 'cancelled')`,
+        between(bookings.createdAt),
       );
-    const booked = can(s, "booking.read")
-      ? (
-          await tx
-            .select({
-              n: count(),
-              value: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text`,
-            })
-            .from(bookings)
-            .where(
-              and(
-                bookingScope(s, bookings.ownerId),
-                sql`${bookings.stage} NOT IN ('tentative', 'cancelled')`,
-                between(bookings.createdAt),
-              ),
-            )
-        )[0]
-      : undefined;
-    counts.team = {
-      newLeads: await n(
-        tx
-          .select({ n: count() })
-          .from(leads)
-          .where(and(visible, between(leads.createdAt))),
-      ),
-      visitsDone: await visitsBy("done"),
-      noShows: await visitsBy("no_show"),
-      bookings: booked?.n ?? 0,
-      bookingValuePaise: booked?.value ?? "0",
-      visitsToday: await n(
-        tx
-          .select({ n: count() })
-          .from(siteVisits)
-          .innerJoin(leads, eq(leads.id, siteVisits.leadId))
-          .where(
-            and(
-              visible,
-              gte(siteVisits.scheduledAt, today),
-              lt(siteVisits.scheduledAt, tomorrow),
-              inArray(siteVisits.status, ["scheduled", "confirmed"]),
-            ),
-          ),
-      ),
-      overdueTasks: await n(
-        tx
-          .select({ n: count() })
-          .from(tasks)
-          .innerJoin(leads, eq(leads.id, tasks.leadId))
-          .where(and(visible, isNull(tasks.doneAt), lt(tasks.dueAt, today))),
-      ),
-    };
+      q.teamBookings = tx.select({ n: count() }).from(bookings).where(booked);
+      q.teamBookingValue = tx
+        .select({ v: sql<string>`coalesce(sum(${bookings.agreementValuePaise}), 0)::text` })
+        .from(bookings)
+        .where(booked);
+    }
+    q.teamNewLeads = tx
+      .select({ n: count() })
+      .from(leads)
+      .where(and(visible, between(leads.createdAt)));
+    q.teamVisitsDone = visitsBy("done");
+    q.teamNoShows = visitsBy("no_show");
+    q.teamVisitsToday = tx
+      .select({ n: count() })
+      .from(siteVisits)
+      .innerJoin(leads, eq(leads.id, siteVisits.leadId))
+      .where(
+        and(
+          visible,
+          gte(siteVisits.scheduledAt, today),
+          lt(siteVisits.scheduledAt, tomorrow),
+          inArray(siteVisits.status, ["scheduled", "confirmed"]),
+        ),
+      );
+    q.teamOverdueTasks = tx
+      .select({ n: count() })
+      .from(tasks)
+      .innerJoin(leads, eq(leads.id, tasks.leadId))
+      .where(and(visible, isNull(tasks.doneAt), lt(tasks.dueAt, today)));
   }
+
+  const r = await oneTrip(tx, q);
+  const num = (k: string) => (r[k] === null || r[k] === undefined ? 0 : Number(r[k]));
+  const counts: DigestCounts = {
+    visits: visitRows.length,
+    pickups: visitRows.filter((v) => v.pickup).length,
+    tasksToday: num("tasksToday"),
+    overdue: num("overdue"),
+    waiting: num("waiting"),
+    hotQuiet: num("hotQuiet"),
+    wentCold: num("wentCold"),
+    paymentsDue: num("paymentsDue"),
+    paymentsOverdue: num("paymentsOverdue"),
+  };
+  if (seeTeam)
+    counts.team = {
+      newLeads: num("teamNewLeads"),
+      visitsDone: num("teamVisitsDone"),
+      noShows: num("teamNoShows"),
+      bookings: num("teamBookings"),
+      bookingValuePaise: typeof r.teamBookingValue === "string" ? r.teamBookingValue : "0",
+      visitsToday: num("teamVisitsToday"),
+      overdueTasks: num("teamOverdueTasks"),
+    };
 
   const first = visitRows[0];
   return {
@@ -524,27 +523,37 @@ export async function setFirmDigest(
 /** What the Today card shows: the member's digest now, their switch and the last email. */
 export async function myDigest(tx: Tx, s: PolicySubject, now = new Date()) {
   const d = await buildDigest(tx, s, now);
-  const [m] = await tx
-    .select({ email: memberships.digestEmail })
-    .from(memberships)
-    .where(eq(memberships.userId, s.userId));
-  const [settings] = await tx
-    .select({ enabled: tenantSettings.digestEnabled })
-    .from(tenantSettings)
-    .limit(1);
+  // Three settings in one trip; the last sent digest keeps its own query (it returns a date).
+  const one = await oneTrip(tx, {
+    email: tx
+      .select({ email: memberships.digestEmail })
+      .from(memberships)
+      // This firm's row only: someone in two firms can read their own membership in both.
+      .where(
+        and(eq(memberships.userId, s.userId), sql`${memberships.tenantId} = app_current_tenant()`),
+      ),
+    enabled: tx.select({ enabled: tenantSettings.digestEnabled }).from(tenantSettings).limit(1),
+    firm: tx
+      .select({ name: tenants.name })
+      .from(tenants)
+      .where(sql`${tenants.id} = app_current_tenant()`),
+  });
   const [last] = await tx
     .select({ day: dailyDigests.day, status: dailyDigests.status, sentAt: dailyDigests.sentAt })
     .from(dailyDigests)
     .where(and(eq(dailyDigests.userId, s.userId), eq(dailyDigests.status, "sent")))
     .orderBy(sql`${dailyDigests.day} desc`)
     .limit(1);
-  const [firm] = await tx.select({ name: tenants.name }).from(tenants).limit(1);
   return {
     ...d,
-    preview: digestEmail(d, firm?.name ?? "", new URL("/today", env().APP_URL).toString()),
+    preview: digestEmail(
+      d,
+      typeof one.firm === "string" ? one.firm : "",
+      new URL("/today", env().APP_URL).toString(),
+    ),
     empty: isEmptyDigest(d.counts),
-    email: m?.email ?? true,
-    firmOn: settings?.enabled ?? true,
+    email: typeof one.email === "boolean" ? one.email : true,
+    firmOn: typeof one.enabled === "boolean" ? one.enabled : true,
     lastSentAt: last?.sentAt ?? null,
   };
 }

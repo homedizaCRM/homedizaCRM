@@ -134,7 +134,9 @@ export default async function TodayPage() {
     );
   }
   const month = thisMonth();
-  const [t, projects, day, board, scores, digest] = await Promise.all([
+  // Everything at once: each read runs on its own connection, so the page waits for the slowest
+  // one, not for all of them in turn.
+  const [t, projects, day, board, scores, digest, winback, priceNews] = await Promise.all([
     getTranslations("today"),
     can(ctx, "inventory.read") ? load(() => listProjects.run({})) : Promise.resolve([]),
     load(() => myDay.run({})),
@@ -144,14 +146,15 @@ export default async function TodayPage() {
     can(ctx, "lead.read") ? load(() => todayScoresQuery.run({})) : Promise.resolve(null),
     // M32: the morning digest card.
     load(() => myDigestQuery.run({})),
-  ]);
-  // M36: lost leads worth another try.
-  const winback = can(ctx, "lead.update") ? (await load(() => winbackCountQuery.run({}))).n : 0;
-  // M37: projects whose prices moved or that got new homes, not told to buyers yet.
-  const priceNews =
+    // M36: lost leads worth another try.
+    can(ctx, "lead.update")
+      ? load(() => winbackCountQuery.run({})).then((r) => r.n)
+      : Promise.resolve(0),
+    // M37: projects whose prices moved or that got new homes, not told to buyers yet.
     can(ctx, "lead.update") && can(ctx, "inventory.read")
-      ? (await load(() => priceNewsCountQuery.run({}))).n
-      : 0;
+      ? load(() => priceNewsCountQuery.run({})).then((r) => r.n)
+      : Promise.resolve(0),
+  ]);
   const mine = board?.rows.find((r) => r.me && r.target) ?? null;
   const firstName = (ctx.userName || ctx.email).split(/\s+/)[0];
   return (

@@ -27,6 +27,10 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
   const t = await getTranslations("reports");
   const tAll = await getTranslations();
   const tab = TABS.find((x) => x === sp.tab) ?? "dashboard";
+  const period = PERIODS.find((p) => p === sp.period) ?? "month";
+  // The dashboard starts at the same time as the options instead of after them.
+  const dashboard = tab === "dashboard" ? load(() => dashboardQuery.run({ period })) : null;
+  dashboard?.catch(() => undefined); // awaited below; this only stops an early failure going unhandled
   const options = await load(() => reportOptions.run({}));
 
   const nav = (
@@ -191,8 +195,7 @@ export default async function ReportsPage({ searchParams }: { searchParams: Prom
     );
   }
 
-  const period = PERIODS.find((p) => p === sp.period) ?? "month";
-  const d = await load(() => dashboardQuery.run({ period }));
+  const d = await (dashboard ?? load(() => dashboardQuery.run({ period })));
   return (
     <>
       {header}

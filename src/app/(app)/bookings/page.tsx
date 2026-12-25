@@ -13,6 +13,8 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
+import { getTenantContext } from "@/server/context";
+import { can } from "@/server/policy";
 import { BookingStageChip, InvoiceStatusChip } from "@/components/bookings/chips";
 import { BookingSearch } from "@/components/bookings/booking-search";
 import { CommissionRules, NewBookingButton } from "@/components/bookings/booking-forms";
@@ -58,12 +60,17 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const t = await getTranslations("bookings");
   const tr = await getTranslations("referrals");
   const today = istDateKey(new Date());
-  const list = await load(() =>
-    bookingList.run({
-      stage: STAGES.find((s) => s === sp.stage) ?? "active",
-      ...(one(sp.q) ? { q: one(sp.q).slice(0, 80) } : {}),
-    }),
-  );
+  // The list and the form options at once (the options need only the permission, not the list).
+  const ctx = await load(() => getTenantContext());
+  const [list, options] = await Promise.all([
+    load(() =>
+      bookingList.run({
+        stage: STAGES.find((s) => s === sp.stage) ?? "active",
+        ...(one(sp.q) ? { q: one(sp.q).slice(0, 80) } : {}),
+      }),
+    ),
+    can(ctx, "booking.manage") ? load(() => bookingOptions.run({})) : Promise.resolve(null),
+  ]);
   const tabs = [
     "bookings",
     "loans",
@@ -75,7 +82,6 @@ export default async function BookingsPage({ searchParams }: { searchParams: Pro
   const tab = tabs.find((x) => x === sp.tab) ?? "bookings";
   const prefillLead = isUuid(one(sp.lead)) ? one(sp.lead) : undefined;
   const prefillUnit = isUuid(one(sp.unit)) ? one(sp.unit) : undefined;
-  const options = list.can.manage ? await load(() => bookingOptions.run({})) : null;
 
   const nav = (
     <nav

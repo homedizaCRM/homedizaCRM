@@ -1,6 +1,7 @@
 import "server-only";
 import { z } from "zod";
-import { callStats, myQueue } from "@/server/domain/call-queue";
+import { withTenantRead } from "@/server/db/client";
+import { callStats, myQueue, queueSide } from "@/server/domain/call-queue";
 import { defineQuery } from "@/server/ops/define";
 import { can } from "@/server/policy";
 import { hasCallPhone } from "./followups";
@@ -15,11 +16,18 @@ export const callQueueQuery = defineQuery({
   probe: () => ({}),
   handler: async ({ tx, ctx }) => {
     const now = new Date();
-    const q = await myQueue(tx, ctx, now);
+    // The queue in this transaction; the side figures at the same time in a read-only one.
+    const [q, side] = await Promise.all([
+      myQueue(tx, ctx, now),
+      withTenantRead({ tenantId: ctx.tenantId, userId: ctx.userId }, async (t) => ({
+        ...(await queueSide(t, ctx, now)),
+        myPhone: await hasCallPhone(t, ctx.userId),
+      })),
+    ]);
     return {
       ...q,
+      ...side,
       now,
-      myPhone: await hasCallPhone(tx, ctx.userId),
       recent: q.lead ? (await timelineFor(tx, ctx, q.lead.id, 4)).timeline : [],
       can: { team: can(ctx, "report.read"), settings: can(ctx, "settings.manage") },
     };

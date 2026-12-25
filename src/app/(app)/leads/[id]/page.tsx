@@ -22,10 +22,14 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export default async function LeadPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
   if (!UUID.test(id)) notFound();
-  // Everything the screen needs, fetched at once rather than one after another.
-  const [d, opts, f, m, leadCustom, registration, quotes, score, referral, eoi, offers] =
+  // Everything the screen needs, fetched at once rather than one after another. The contact's
+  // custom fields need the contact id, so they start as soon as the lead arrives, while the
+  // other panels are still loading.
+  const lead = load(() => getLead.run({ leadId: id }));
+  const contactCustom = lead.then((d) => customPanel("contact", d.contact.id));
+  const [d, opts, f, m, leadCustom, registration, quotes, score, referral, eoi, offers, cc] =
     await Promise.all([
-      load(() => getLead.run({ leadId: id })),
+      lead,
       load(() => leadFormOptions.run({})),
       load(() => leadFollowups.run({ leadId: id })),
       load(() => leadMatches.run({ leadId: id })),
@@ -36,8 +40,9 @@ export default async function LeadPage({ params }: { params: Promise<{ id: strin
       load(() => leadReferralQuery.run({ leadId: id })),
       load(() => leadEoisQuery.run({ leadId: id })),
       load(() => leadOffersQuery.run({ leadId: id })),
+      contactCustom,
     ]);
-  const custom = { lead: leadCustom, contact: await customPanel("contact", d.contact.id) };
+  const custom = { lead: leadCustom, contact: cc };
   return (
     <LeadDetailView
       d={d}
